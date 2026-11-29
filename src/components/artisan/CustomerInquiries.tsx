@@ -9,6 +9,7 @@ import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { messagingService, type Conversation, type Message } from "@/lib/apiServices";
 import MessageAttachmentView from "@/components/marketplace/MessageAttachmentView";
+import { loadAdminInbox, publicMessageHistory } from "@/lib/messagingInbox";
 import { cn } from "@/lib/utils";
 
 interface InquiryRow {
@@ -36,8 +37,7 @@ const CustomerInquiries = () => {
     setLoading(true);
     try {
       // Provider-side only — never personal buyer threads.
-      const res = await messagingService.listConversations({ as: "provider" });
-      const convs = res.data ?? [];
+      const convs = await loadAdminInbox(page => messagingService.listConversations({ as: "provider", page, pageSize: 100 }));
       setInquiries(
         convs.map((c) => ({
           conversation: c,
@@ -67,7 +67,9 @@ const CustomerInquiries = () => {
     if (loadedMessages[conversationId]) return;
     try {
       const msgs = await messagingService.getMessages(conversationId);
-      const data = msgs.data ?? [];
+      const data = publicMessageHistory(msgs.data ?? []);
+      await messagingService.markRead(conversationId).catch(() => undefined);
+      setInquiries(prev => prev.map(row => row.conversation.id === conversationId ? { ...row, conversation: { ...row.conversation, unreadCount: 0 } } : row));
       setLoadedMessages((prev) => ({ ...prev, [conversationId]: data }));
       setInquiries((prev) =>
         prev.map((row) =>
@@ -135,12 +137,8 @@ const CustomerInquiries = () => {
         const isSaving = savingId === conversation.id;
         const isOpen = expandedId === conversation.id;
         const history = loadedMessages[conversation.id] ?? messages;
-        const customerMsgs = history.filter(
-          (m) => m.senderRole === "customer" || m.senderType === "customer",
-        );
-        const adminMsgs = history.filter(
-          (m) => m.senderRole === "admin" || m.senderType === "provider",
-        );
+        const publicHistory = publicMessageHistory(history);
+        const hasSupportReply = publicHistory.some(m => m.senderRole === "admin" || m.senderType === "provider");
         // No listingId on Conversation yet — use a stable inquiry label.
         const subject = "Customer inquiry";
 
@@ -169,6 +167,7 @@ const CustomerInquiries = () => {
                       <h3 className="font-semibold truncate">
                         {conversation.customerName ?? "Customer"}
                       </h3>
+                      {conversation.unreadCount > 0 ? <Badge>{conversation.unreadCount} unread</Badge> : null}
                       {statusBadge(conv.status)}
                     </div>
                     <p className="text-xs text-muted-foreground truncate">Re: {subject}</p>
@@ -184,39 +183,16 @@ const CustomerInquiries = () => {
 
               <CollapsibleContent>
                 <div className="border-t px-4 pb-4 pt-3 space-y-3" data-testid="artisan-inquiry-body">
-                  {customerMsgs.map((m) => (
-                    <div key={m.id} className="bg-muted rounded-lg p-3 text-sm space-y-2">
-                      <p className="text-xs text-muted-foreground mb-1">Customer</p>
-                      {m.content ? <p>{m.content}</p> : null}
-                      {m.attachment ? (
-                        <MessageAttachmentView
-                          attachment={m.attachment}
-                          durationMs={m.durationMs}
-                          compact
-                        />
-                      ) : null}
-                    </div>
-                  ))}
-
-                  {adminMsgs.length > 0 ? (
-                    adminMsgs.map((m) => (
-                      <div key={m.id} className="bg-primary/10 rounded-lg p-3 text-sm space-y-2">
-                        <p className="text-xs text-muted-foreground mb-1">MoE Support reply</p>
-                        {m.content ? <p>{m.content}</p> : null}
-                        {m.attachment ? (
-                          <MessageAttachmentView
-                            attachment={m.attachment}
-                            durationMs={m.durationMs}
-                            compact
-                          />
-                        ) : null}
+                  <div className="max-h-80 overflow-y-auto overscroll-contain space-y-3">
+                    {publicHistory.map(m => (
+                      <div key={m.id} className={cn("min-w-0 rounded-lg p-3 text-sm space-y-2", m.senderRole === "admin" || m.senderType === "provider" ? "bg-primary/10" : "bg-muted")}>
+                        <p className="text-xs text-muted-foreground">{m.senderRole === "admin" || m.senderType === "provider" ? "MoE Support reply" : conversation.customerName || "Customer"}</p>
+                        {m.content ? <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{m.content}</p> : null}
+                        {m.attachment ? <MessageAttachmentView attachment={m.attachment} durationMs={m.durationMs} compact /> : null}
                       </div>
-                    ))
-                  ) : (
-                    <p className="text-sm text-muted-foreground italic">
-                      Awaiting MoE Support response
-                    </p>
-                  )}
+                    ))}
+                  </div>
+                  {!hasSupportReply ? <p className="text-sm text-muted-foreground italic">Awaiting MoE Support response</p> : null}
 
                   {savedNote ? (
                     <div

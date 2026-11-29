@@ -21,6 +21,7 @@ import {
 import { toast } from "@/hooks/use-toast";
 import { messagingService } from "@/lib/apiServices";
 import { useAuth } from "@/contexts/AuthContext";
+import { loadMessagingInbox, conversationName } from "@/lib/messagingInbox";
 import ChatThread from "@/components/marketplace/ChatThread";
 
 interface Conversation {
@@ -32,12 +33,16 @@ interface Conversation {
   unread: boolean;
   createdBy?: number;
   createdAt?: string;
+  viewerContext?: "as_customer" | "as_provider";
 }
 
 const LOCAL_STUB_TTL_MS = 30 * 60 * 1000;
 
 const Messages = () => {
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [clearing, setClearing] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
@@ -46,28 +51,6 @@ const Messages = () => {
   const { user } = useAuth();
   const listKey = `conversations_${user?.id != null ? String(user.id) : "guest"}`;
   const scope = user?.id != null ? String(user.id) : "guest";
-  const tombstoneKey = `conversations_tombstones_${scope}`;
-  const clearedAtKey = `conversations_cleared_at_${scope}`;
-
-  const readTombstones = (): Set<number> => {
-    try {
-      const raw = localStorage.getItem(tombstoneKey);
-      const arr = raw ? JSON.parse(raw) : [];
-      return new Set(Array.isArray(arr) ? arr.map((n: unknown) => Number(n)).filter((n) => Number.isFinite(n)) : []);
-    } catch { return new Set(); }
-  };
-  const writeTombstones = (set: Set<number>) => {
-    try { localStorage.setItem(tombstoneKey, JSON.stringify([...set])); } catch { /* noop */ }
-  };
-  const addTombstone = (id: number) => {
-    const s = readTombstones();
-    s.add(id);
-    writeTombstones(s);
-  };
-  const readClearedAt = (): number => {
-    try { return Number(localStorage.getItem(clearedAtKey)) || 0; } catch { return 0; }
-  };
-
   useEffect(() => {
     let cancelled = false;
 
@@ -85,6 +68,7 @@ const Messages = () => {
           unread: !!c.unread,
           createdBy: c.createdBy,
           createdAt: c.createdAt,
+          viewerContext: c.viewerContext,
         }));
       } catch {
         return [];
@@ -94,21 +78,13 @@ const Messages = () => {
     const loadConversations = async () => {
       const local = readLocal();
       try {
-        const res = await messagingService.listConversations({ as: "customer" });
+        const res = await loadMessagingInbox(user?.role, messagingService.listConversations);
         if (cancelled) return;
-        const tombstones = readTombstones();
-        const clearedAt = readClearedAt();
-        const server: Conversation[] = res.data
-          .filter((c) => !tombstones.has(c.id))
-          .filter((c) => {
-            if (!clearedAt) return true;
-            const t = new Date(c.lastMessageTime).getTime();
-            return Number.isFinite(t) ? t > clearedAt : true;
-          })
-          .map((c) => ({
+        const server: Conversation[] = res.data.map((c) => ({
           id: c.id,
           providerId: c.providerId,
-          providerName: c.providerName,
+          providerName: conversationName(c),
+          viewerContext: c.viewerContext,
           lastMessage: c.lastMessage,
           lastMessageTime: c.lastMessageTime,
           unread: c.unreadCount > 0,
@@ -116,10 +92,10 @@ const Messages = () => {
         // Issue #1 — strict merge. Only keep local stub if created by current
         // user within last 30 min AND server hasn't surfaced it yet. Prevents
         // cross-account stale leakage.
-        const seen = new Set(server.map((c) => c.providerId));
+        const seen = new Set(server.filter(c => c.viewerContext !== "as_provider").map((c) => c.providerId));
         const now = Date.now();
         const keptLocal = local.filter((c) => {
-          if (seen.has(c.providerId)) return false;
+          if (c.id || seen.has(c.providerId) || c.viewerContext === "as_provider") return false;
           if (!user?.id || c.createdBy !== user.id) return false;
           if (!c.createdAt) return false;
           return now - new Date(c.createdAt).getTime() < LOCAL_STUB_TTL_MS;
@@ -127,21 +103,27 @@ const Messages = () => {
         const merged = [...server, ...keptLocal];
         try { localStorage.setItem(listKey, JSON.stringify(merged)); } catch { /* noop */ }
         setConversations(merged);
+        setLoadError(false);
       } catch {
-        if (!cancelled) setConversations(local);
+        if (!cancelled) { setConversations(local); setLoadError(true); }
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     };
 
+    setLoading(true);
     loadConversations();
+    const interval = window.setInterval(loadConversations, 30000);
     const onVisible = () => {
       if (document.visibilityState === "visible") loadConversations();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
+      window.clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [listKey, user?.id]);
+  }, [listKey, user?.id, user?.role]);
 
   useEffect(() => {
     const cid =
@@ -155,7 +137,7 @@ const Messages = () => {
   const handleOpenConversation = (conversation: Conversation) => {
     setSelectedConversation(conversation);
     setConversations((prev) =>
-      prev.map((c) => (c.providerId === conversation.providerId ? { ...c, unread: false } : c)),
+      prev.map((c) => (c.id === conversation.id ? { ...c, unread: false } : c)),
     );
   };
 
@@ -172,43 +154,22 @@ const Messages = () => {
   };
 
   const handleClearAll = async () => {
-    setSelectedConversation(null);
+    if (clearing) return;
     setClearing(true);
     try {
       const res = await messagingService.deleteAllConversations({ as: "customer" });
       clearLocalConversationCache();
-      try { localStorage.setItem(clearedAtKey, String(Date.now())); } catch { /* noop */ }
-      // Also tombstone every currently-known server id in case the backend
-      // returns the same rows again before the cleared-at filter would help.
-      const s = readTombstones();
-      conversations.forEach((c) => { if (c.id != null) s.add(c.id); });
-      writeTombstones(s);
-      setConversations([]);
-      toast({
-        title: "Conversations cleared",
-        description: `${res?.deleted ?? 0} conversation${(res?.deleted ?? 0) === 1 ? "" : "s"} removed.`,
-      });
-    } catch (err: any) {
-      // Even if backend endpoint isn't deployed yet, wipe local cache so QA can proceed.
-      clearLocalConversationCache();
-      try { localStorage.setItem(clearedAtKey, String(Date.now())); } catch { /* noop */ }
-      const s = readTombstones();
-      conversations.forEach((c) => { if (c.id != null) s.add(c.id); });
-      writeTombstones(s);
-      setConversations([]);
-      toast({
-        title: "Local cache cleared",
-        description: "Backend delete failed — server conversations may reappear on refresh.",
-        variant: "destructive",
-      });
-    } finally {
-      setClearing(false);
-    }
+      setConversations(prev => prev.filter(c => c.viewerContext === "as_provider"));
+      if (selectedConversation?.viewerContext !== "as_provider") setSelectedConversation(null);
+      toast({ title: "Personal conversations cleared", description: `${res?.deleted ?? 0} conversations removed.` });
+    } catch (err: unknown) {
+      toast({ title: "Conversations were not cleared", description: err instanceof Error ? err.message : "Please try again.", variant: "destructive" });
+    } finally { setClearing(false); }
   };
 
   const handleDeleteOne = async (conversation: Conversation, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (selectedConversation?.providerId === conversation.providerId) setSelectedConversation(null);
+    if (conversation.viewerContext === "as_provider") return;
     if (!conversation.id) {
       setConversations((prev) => prev.filter((c) => c.providerId !== conversation.providerId));
       try {
@@ -219,24 +180,14 @@ const Messages = () => {
     setDeletingId(conversation.id);
     try {
       await messagingService.deleteConversation(conversation.id);
-      addTombstone(conversation.id);
+      if (selectedConversation?.id === conversation.id) setSelectedConversation(null);
       setConversations((prev) => prev.filter((c) => c.id !== conversation.id));
       try {
         localStorage.removeItem(`conversation_${scope}_${conversation.providerId}`);
       } catch { /* noop */ }
       toast({ title: "Conversation deleted" });
-    } catch {
-      // Backend may not yet implement DELETE — tombstone locally so the row
-      // doesn't reappear on refresh and QA can keep testing.
-      addTombstone(conversation.id);
-      setConversations((prev) => prev.filter((c) => c.id !== conversation.id));
-      try {
-        localStorage.removeItem(`conversation_${scope}_${conversation.providerId}`);
-      } catch { /* noop */ }
-      toast({
-        title: "Conversation hidden",
-        description: "Removed from your inbox (backend delete pending).",
-      });
+    } catch (err: unknown) {
+      toast({ title: "Conversation was not deleted", description: err instanceof Error ? err.message : "Please try again.", variant: "destructive" });
     } finally {
       setDeletingId(null);
     }
@@ -252,19 +203,19 @@ const Messages = () => {
               <h1 className="text-3xl font-display font-bold mb-2">Messages</h1>
               <p className="text-muted-foreground">Your conversations with service providers</p>
             </div>
-            {conversations.length > 0 && (
+            {conversations.some(c => c.viewerContext !== "as_provider") && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button variant="outline" size="sm" disabled={clearing} aria-label="Clear all conversations">
+                  <Button variant="outline" size="sm" disabled={clearing} aria-label="Clear personal conversations">
                     <Trash2 className="h-4 w-4 mr-2" />
                     {clearing ? "Clearing..." : "Clear all"}
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Clear all conversations?</AlertDialogTitle>
+                    <AlertDialogTitle>Clear personal conversations?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      This permanently deletes every conversation and message in your inbox. This action cannot be undone.
+                      This removes your personal conversations from your inbox. Incoming customer inquiries are not affected.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -276,7 +227,7 @@ const Messages = () => {
             )}
           </div>
 
-          {conversations.length === 0 ? (
+          {loading ? <p className="py-8 text-muted-foreground">Loading conversations…</p> : loadError && conversations.length === 0 ? <p className="py-8 text-destructive">Could not load conversations. Please refresh to try again.</p> : conversations.length === 0 ? (
             <Card className="commerce-empty">
               <div className="flex flex-col items-center gap-4">
                 <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center">
@@ -304,7 +255,7 @@ const Messages = () => {
                       variant="ghost"
                       className="h-auto min-w-0 flex-1 justify-start whitespace-normal rounded-none p-4 text-left"
                       aria-label={`Open conversation with ${conversation.providerName}`}
-                      aria-pressed={selectedConversation?.providerId === conversation.providerId}
+                      aria-pressed={selectedConversation?.id === conversation.id}
                       onClick={() => handleOpenConversation(conversation)}
                     >
                     <div className="flex w-full min-w-0 items-start gap-3">
@@ -320,12 +271,13 @@ const Messages = () => {
                             {new Date(conversation.lastMessageTime).toLocaleDateString()}
                           </span>
                         </div>
+                        <p className="text-xs text-muted-foreground">{conversation.viewerContext === "as_provider" ? "Customer Inquiry" : "Personal conversation"}</p>
                         <p className="text-sm text-muted-foreground truncate">{conversation.lastMessage}</p>
                       </div>
                       {conversation.unread && <Badge variant="default" className="shrink-0">New</Badge>}
                     </div>
                     </Button>
-                      <Button
+                      {conversation.viewerContext !== "as_provider" && <Button
                         variant="ghost"
                         size="icon"
                         className="shrink-0 text-muted-foreground hover:text-destructive"
@@ -334,7 +286,7 @@ const Messages = () => {
                         aria-label={`Delete conversation with ${conversation.providerName}`}
                       >
                         <Trash2 className="h-4 w-4" />
-                      </Button>
+                      </Button>}
                   </div>
                 ))}
               </aside>
@@ -344,7 +296,7 @@ const Messages = () => {
                     <div className="flex shrink-0 items-center justify-between gap-3 border-b bg-card px-4 py-3">
                       <div className="min-w-0">
                         <h2 className="font-semibold break-words">Re: {selectedConversation.providerName}</h2>
-                        <p className="text-sm text-muted-foreground">Replies from MoE Support</p>
+                        <p className="text-sm text-muted-foreground">{selectedConversation.viewerContext === "as_provider" ? "Customer Inquiry · MOE Support manages replies" : "Replies from MoE Support"}</p>
                       </div>
                       <Button variant="outline" size="sm" className="md:hidden" onClick={() => setSelectedConversation(null)}>Back</Button>
                     </div>
@@ -353,6 +305,9 @@ const Messages = () => {
                       providerId={selectedConversation.providerId}
                       providerName={selectedConversation.providerName}
                       initialConversationId={selectedConversation.id}
+                      viewerContext={selectedConversation.viewerContext}
+                      draft={drafts[String(selectedConversation.id ?? selectedConversation.providerId)] ?? ""}
+                      onDraftChange={value => setDrafts(prev => ({ ...prev, [String(selectedConversation.id ?? selectedConversation.providerId)]: value }))}
                       embedded
                     />
                   </>

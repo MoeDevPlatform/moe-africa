@@ -37,7 +37,7 @@ const conversations = [
   },
 ];
 
-async function mockAdminMessaging(page: Page) {
+async function mockAdminMessaging(page: Page, outcome: "success" | "partial" | "failed" = "success") {
   let active = [...conversations];
   let attachmentSent = false;
 
@@ -66,11 +66,12 @@ async function mockAdminMessaging(page: Page) {
     }
     if (request.method() === "POST" && url.pathname === "/admin/conversations/bulk-delete") {
       const body = request.postDataJSON() as { ids: number[] };
-      active = active.filter((item) => !body.ids.includes(item.id));
+      const deletedIds = outcome === "failed" ? [] : outcome === "partial" ? body.ids.slice(0, 1) : body.ids;
+      active = active.filter((item) => !deletedIds.includes(item.id));
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ success: true, deleted: body.ids.length }),
+        body: JSON.stringify({ success: outcome !== "failed", deleted: deletedIds.length, deletedIds }),
       });
       return;
     }
@@ -129,6 +130,32 @@ test.describe("Admin messaging regression", () => {
     await page.getByTestId("admin-messages-bulk-delete").click();
     await page.getByTestId("admin-messages-bulk-delete-confirm").click();
     await expect(page.getByText("Archived 1 conversation")).toBeVisible();
+  });
+
+  test("partial bulk archive preserves failed selection after refresh", async ({ page }) => {
+    await authenticateOrderUi(page, { role: "admin", email: "phase4.admin@local.test", password: "password123" });
+    await mockAdminMessaging(page, "partial");
+    await page.goto("/admin/messages");
+    await page.getByTestId("admin-messages-select-all").click();
+    await page.getByTestId("admin-messages-bulk-delete").click();
+    await page.getByTestId("admin-messages-bulk-delete-confirm").click();
+    await expect(page.getByTestId("admin-message-row")).toHaveCount(1);
+    await expect(page.getByTestId("admin-messages-selected-count")).toHaveText("1 selected");
+    await page.reload();
+    await expect(page.getByTestId("admin-message-row")).toHaveCount(1);
+    await expect(page.getByTestId("admin-message-row")).toHaveAttribute("data-conversation-id", "42");
+  });
+
+  test("failed bulk archive retains rows and selected IDs", async ({ page }) => {
+    await authenticateOrderUi(page, { role: "admin", email: "phase4.admin@local.test", password: "password123" });
+    await mockAdminMessaging(page, "failed");
+    await page.goto("/admin/messages");
+    await page.getByTestId("admin-messages-select-all").click();
+    await page.getByTestId("admin-messages-bulk-delete").click();
+    await page.getByTestId("admin-messages-bulk-delete-confirm").click();
+    await expect(page.getByTestId("admin-message-row")).toHaveCount(2);
+    await expect(page.getByTestId("admin-messages-selected-count")).toHaveText("2 selected");
+    await expect(page.getByTestId("admin-messages-bulk-delete-dialog")).toBeVisible();
   });
 
   test("thread stages and sends an attachment while voice controls remain available", async ({ page }) => {

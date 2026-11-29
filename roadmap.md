@@ -1,4 +1,9 @@
 # Commerce frontend sprint
+- [x] Verification brief frontend: trace missing live name/key metadata, preserve replacement identity, improve selected-document guides and add focused checks.
+- [x] Messaging brief frontend: restore incoming inquiry visibility, correct admin filtered-page selection/deletion, and expand shared multiline/media presentation.
+- [x] Separate server contracts and review report for both briefs; 80 rule tests passed, real read-only desktop/mobile checks and isolated submission flows completed.
+- [ ] Verification name persistence/server upload enforcement: external NestJS changes in backend-changes/05-verification-document-names.md must be applied; no backend source access or permission to mutate production documents.
+- [ ] Messaging archive/privacy/storage server checks: external contracts in backend-changes/06-messaging-visibility-and-bulk-delete.md need disposable records and approval for mutations; existing live image delivery remains unconfirmed.
 - [x] Final refinement: shared width/gutters, density, surface depth and interactive states.
 - [x] Final refinement: product gallery, storefront, cart, inbox and account/dashboard presentation.
 - [x] Final refinement: public desktop/tablet/mobile preview checks; authenticated dashboard/populated account and inbox checks blocked by unavailable session (documented in docs/final-visual-refinement.md).

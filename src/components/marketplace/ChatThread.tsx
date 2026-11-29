@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import MessageComposerInput from "@/components/marketplace/MessageComposerInput";
+import { publicMessageHistory } from "@/lib/messagingInbox";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Send,
@@ -64,6 +65,7 @@ interface ChatThreadProps {
   initialConversationId?: number;
   /** Compact layout for small containers (e.g. modal use). */
   compact?: boolean;
+  viewerContext?: "as_customer" | "as_provider";
   /** Fill a parent panel: no duplicate header, text composer with a Send button. */
   embedded?: boolean;
   /** Controlled draft text (preserved across expand/minimize). */
@@ -117,7 +119,8 @@ function AuthImage({ path, alt }: { path: string; alt: string }) {
       decoding="async"
       src={src}
       alt={alt}
-      className="max-w-[200px] rounded-lg mb-1"
+      onError={(e) => { e.currentTarget.src = "/placeholder.svg"; }}
+      className="max-h-56 max-w-full w-auto object-contain rounded-md mb-1"
     />
   );
 }
@@ -221,6 +224,7 @@ const ChatThread = ({
   providerName,
   initialConversationId,
   compact,
+  viewerContext,
   embedded,
   draft,
   onDraftChange,
@@ -254,24 +258,10 @@ const ChatThread = ({
   const isSelfChat =
     user?.role === "artisan" && user?.artisanProfile?.id === providerId;
 
-  if (isSelfChat) {
-    return (
-      <div className={cn("flex flex-col items-center justify-center bg-card text-center px-6", embedded ? "h-full min-h-0" : "border rounded-lg overflow-hidden", !embedded && (compact ? "h-[500px]" : "h-[calc(100vh-220px)] min-h-[400px]"))}>
-        <Avatar className="h-16 w-16 mb-4">
-          <AvatarFallback className="bg-muted text-muted-foreground text-2xl">
-            {providerName.charAt(0).toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
-        <h3 className="font-semibold text-lg mb-1">Your Storefront</h3>
-        <p className="text-sm text-muted-foreground max-w-xs">
-          You can&apos;t start a conversation with your own business. Customers will message you here.
-        </p>
-      </div>
-    );
-  }
+  const incomingInquiry = viewerContext === "as_provider" || (isSelfChat && Boolean(initialConversationId));
 
   const userScope = user?.id != null ? String(user.id) : "guest";
-  const convKey = `conversation_${userScope}_${providerId}`;
+  const convKey = `conversation_${userScope}_${initialConversationId ?? `provider_${providerId}`}`;
   const listKey = `conversations_${userScope}`;
 
   useEffect(() => {
@@ -334,7 +324,7 @@ const ChatThread = ({
         .getMessages(conversationId)
         .then((res) => {
           if (cancelled) return;
-          const serverMessages = res?.data ?? [];
+          const serverMessages = publicMessageHistory(res?.data ?? []);
           if (!Array.isArray(serverMessages)) {
             setHistoryStatus("ready");
             return;
@@ -353,7 +343,7 @@ const ChatThread = ({
                 id: `srv_${sid}`,
                 serverId: sid,
                 senderId: m.senderId != null ? String(m.senderId) : String(providerId),
-                senderName: resolveMessageSenderName(m, providerName, true),
+                senderName: resolveMessageSenderName(m, providerName, !incomingInquiry),
                 text: m.content ?? "",
                 timestamp: m.sentAt ? new Date(m.sentAt) : new Date(),
                 isCustomer: m.senderType === "customer",
@@ -364,8 +354,8 @@ const ChatThread = ({
                 readAt: m.readAt ?? null,
                 status: "sent",
               };
-              if (byServerId.has(sid)) {
-                const idx = byServerId.get(sid)!;
+              const idx = byServerId.get(sid);
+              if (idx !== undefined) {
                 const existing = next[idx];
                 if (
                   existing.readAt !== mapped.readAt ||
@@ -409,10 +399,10 @@ const ChatThread = ({
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [conversationId, providerId, providerName, historyAttempt]);
+  }, [conversationId, providerId, providerName, historyAttempt, incomingInquiry]);
 
   useEffect(() => {
-    if (messages.length > 0) {
+    if (messages.length > 0 && !incomingInquiry) {
       try { localStorage.setItem(convKey, JSON.stringify(messages)); } catch { /* noop */ }
 
       try {
@@ -428,13 +418,13 @@ const ChatThread = ({
           createdBy: user?.id,
           createdAt: new Date().toISOString(),
         };
-        const idx = Array.isArray(list) ? list.findIndex((c: { providerId: number }) => c.providerId === providerId) : -1;
+        const idx = Array.isArray(list) ? list.findIndex((c: { id?: number; providerId: number }) => conversationId ? c.id === conversationId : !c.id && c.providerId === providerId) : -1;
         const next = Array.isArray(list) ? [...list] : [];
         if (idx >= 0) next[idx] = entry; else next.push(entry);
         localStorage.setItem(listKey, JSON.stringify(next));
       } catch { /* noop */ }
     }
-  }, [messages, convKey, listKey, conversationId, providerId, providerName, user?.id]);
+  }, [messages, convKey, listKey, conversationId, providerId, providerName, user?.id, incomingInquiry]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -510,19 +500,20 @@ const ChatThread = ({
   const handleSendMessage = async (retry?: ChatMessage) => {
     const content = (retry?.text ?? newMessage).trim();
     const file = retry ? undefined : pending?.file;
-    if (!content && !file) return;
+    if (incomingInquiry || isSelfChat || (!content && !file)) return;
     if (sending || sendingLockRef.current || sendingVoice) return;
     sendingLockRef.current = true;
 
-    const localId = retry?.id ?? `local_${Date.now()}`;
-    const clientKey = retry?.clientKey ?? newClientKey();
+    const previousFailure = !retry ? messages.find(m => m.status === "failed" && m.type !== "voice" && m.text === (content || file?.name) && m.attachmentName === file?.name) : undefined;
+    const localId = retry?.id ?? previousFailure?.id ?? `local_${Date.now()}`;
+    const clientKey = retry?.clientKey ?? previousFailure?.clientKey ?? newClientKey();
     const type: ChatMessage["type"] = file
       ? file.type.startsWith("image/")
         ? "image"
         : "file"
       : retry?.type ?? "text";
 
-    if (!retry) {
+    if (!retry && !previousFailure) {
       const message: ChatMessage = {
         id: localId,
         senderId: "customer",
@@ -542,7 +533,6 @@ const ChatThread = ({
         uploadProgress: file ? 0 : undefined,
       };
       setMessages((prev) => [...prev, message]);
-      setNewMessage("");
     } else {
       setMessages((prev) =>
         prev.map((m) =>
@@ -595,6 +585,7 @@ const ChatThread = ({
       }
 
       persistLocalSuccess(localId, serverMsg);
+      if (newMessage.trim() === content) setNewMessage("");
       // Avoid toast spam for ordinary chat sends — only surface failures / attachment success.
     } catch (err) {
       persistLocalFailure(localId);
@@ -618,9 +609,10 @@ const ChatThread = ({
   };
 
   const handleSendVoice = async (draft: VoiceDraft, retryLocalId?: string) => {
-    if (sending || sendingVoice) {
+    if (incomingInquiry || isSelfChat || sending || sendingLockRef.current || sendingVoice) {
       throw new Error("Send already in progress");
     }
+    sendingLockRef.current = true;
     const localId = retryLocalId ?? `local_voice_${Date.now()}`;
     const previewLabel = `🎤 Voice message (${formatRecordingTime(draft.durationMs)})`;
     voiceDraftsRef.current.set(localId, draft);
@@ -683,14 +675,8 @@ const ChatThread = ({
       toast.error(message || "Voice note failed to send");
       throw err;
     } finally {
+      sendingLockRef.current = false;
       setSendingVoice(false);
-    }
-  };
-
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      void handleSendMessage();
     }
   };
 
@@ -739,16 +725,16 @@ const ChatThread = ({
       return (
         <div className="space-y-1">
           {message.attachmentUrl ? (
-            <button type="button" className="block text-left" onClick={() => void openAttachment(message)}>
+            <Button variant="ghost" type="button" aria-label={`Open image ${message.attachmentName || "attachment"}`} className="block h-auto max-w-full p-0 text-left" onClick={() => void openAttachment(message)}>
               <AuthImage
                 path={message.attachmentUrl}
                 alt={message.attachmentName || "Shared image"}
               />
-            </button>
+            </Button>
           ) : null}
-          <p className="text-xs opacity-70">{message.attachmentName}</p>
+          <p className="text-xs opacity-70 break-words [overflow-wrap:anywhere]">{message.attachmentName}</p>
           {message.text && message.text !== message.attachmentName ? (
-            <p className="text-sm whitespace-pre-wrap">{message.text}</p>
+            <p className="text-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{message.text}</p>
           ) : null}
           {message.status === "sending" && message.uploadProgress != null ? (
             <p className="text-xs opacity-70">Uploading {message.uploadProgress}%</p>
@@ -784,14 +770,14 @@ const ChatThread = ({
             onClick={() => void openAttachment(message)}
           >
             <FileText className="h-4 w-4 shrink-0" />
-            <span className="text-sm">{message.attachmentName || "Attachment"}</span>
+            <span className="min-w-0 text-sm break-words [overflow-wrap:anywhere]">{message.attachmentName || "Attachment"}</span>
             <Download className="h-3.5 w-3.5 shrink-0 opacity-70" />
           </button>
           {message.attachmentBytes != null ? (
             <p className="text-xs opacity-70">{formatBytes(message.attachmentBytes)}</p>
           ) : null}
           {message.text && message.text !== message.attachmentName ? (
-            <p className="text-sm whitespace-pre-wrap">{message.text}</p>
+            <p className="text-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{message.text}</p>
           ) : null}
           {message.status === "sending" && message.uploadProgress != null ? (
             <p className="text-xs opacity-70">Uploading {message.uploadProgress}%</p>
@@ -799,7 +785,7 @@ const ChatThread = ({
         </div>
       );
     }
-    return <p className="text-sm whitespace-pre-wrap">{message.text}</p>;
+    return <p className="text-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{message.text}</p>;
   };
 
   const renderStatusIcon = (message: ChatMessage) => {
@@ -841,17 +827,17 @@ const ChatThread = ({
           <p>No messages yet. Start a conversation!</p>
         </div>
       ) : (
-        messages.map((message) => (
+        messages.slice().sort((a,b) => a.timestamp.getTime() - b.timestamp.getTime()).map((message) => (
           <div key={message.id} className={`flex gap-3 ${message.isCustomer ? "flex-row-reverse" : ""}`}>
             <Avatar className="h-8 w-8">
               <AvatarFallback className={message.isCustomer ? "bg-secondary" : "bg-primary text-primary-foreground"}>
                 {message.senderName.charAt(0).toUpperCase()}
               </AvatarFallback>
             </Avatar>
-            <div className={`flex flex-col gap-1 max-w-[70%] ${message.isCustomer ? "items-end" : ""}`}>
+            <div className={`min-w-0 flex flex-col gap-1 max-w-[80%] ${message.isCustomer ? "items-end" : ""}`}>
               <div
                 className={cn(
-                  "rounded-2xl px-4 py-2",
+                  "min-w-0 max-w-full rounded-lg px-3 py-2 [overflow-wrap:anywhere]",
                   message.isCustomer ? "bg-primary text-primary-foreground" : "bg-muted",
                 )}
               >
@@ -901,7 +887,7 @@ const ChatThread = ({
       data-testid="messages-panel-pending-attachment"
     >
       {pending.previewUrl ? (
-        <img src={pending.previewUrl} alt="" className="h-10 w-10 rounded object-cover" />
+        <img src={pending.previewUrl} alt="Selected attachment preview" onError={(e) => { e.currentTarget.src = "/placeholder.svg"; }} className="h-10 w-10 rounded object-cover" />
       ) : (
         <Paperclip className="h-4 w-4 shrink-0" />
       )}
@@ -937,7 +923,7 @@ const ChatThread = ({
         data-testid="messages-panel-file-input"
         onChange={handleFilePick}
       />
-      <div className={cn("flex gap-2 items-center", voiceComposerActive && "flex-col items-stretch")}>
+      <div className={cn("flex gap-2 items-end", voiceComposerActive && "flex-col items-stretch")}>
         {!voiceComposerActive ? (
           <Button
             type="button"
@@ -968,14 +954,11 @@ const ChatThread = ({
         />
         {!voiceComposerActive ? (
           <>
-            <Input
-              placeholder="Type your message..."
+            <MessageComposerInput
               value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
-              onKeyPress={handleKeyPress}
-              className="flex-1"
-              aria-label="Message text"
-              data-testid="messages-panel-input"
+              onChange={setNewMessage}
+              onSend={() => void handleSendMessage()}
+              testId="messages-panel-input"
               disabled={sending || sendingVoice}
             />
             {embedded ? (
@@ -1007,6 +990,22 @@ const ChatThread = ({
     </div>
   );
 
+  if (isSelfChat && !initialConversationId) {
+    return (
+      <div className={cn("flex flex-col items-center justify-center bg-card text-center px-6", embedded ? "h-full min-h-0" : "border rounded-lg overflow-hidden", !embedded && (compact ? "h-[500px]" : "h-[calc(100vh-220px)] min-h-[400px]"))}>
+        <Avatar className="h-16 w-16 mb-4">
+          <AvatarFallback className="bg-muted text-muted-foreground text-2xl">
+            {providerName.charAt(0).toUpperCase()}
+          </AvatarFallback>
+        </Avatar>
+        <h3 className="font-semibold text-lg mb-1">Your Storefront</h3>
+        <p className="text-sm text-muted-foreground max-w-xs">
+          You can&apos;t start a conversation with your own business. Customers will message you here.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(
@@ -1027,7 +1026,7 @@ const ChatThread = ({
           <div>
             <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Chatting with</p>
             <h2 className="font-semibold leading-tight">Re: {providerName}</h2>
-            <p className="text-xs text-muted-foreground">Replies from MoE Support</p>
+            <p className="text-xs text-muted-foreground">{incomingInquiry ? "Customer Inquiry · Replies managed by MOE Support" : "Replies from MoE Support"}</p>
             <p className="text-xs text-muted-foreground">Service Provider</p>
           </div>
         </div>
@@ -1047,8 +1046,8 @@ const ChatThread = ({
         </ScrollArea>
       )}
 
-      {pendingBar}
-      {composer}
+      {!incomingInquiry && pendingBar}
+      {incomingInquiry ? <p className="shrink-0 border-t px-4 py-3 text-sm text-muted-foreground">Customer Inquiry · Replies are managed by MOE Support.</p> : composer}
     </div>
   );
 };

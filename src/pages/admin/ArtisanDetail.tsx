@@ -37,6 +37,7 @@ import {
   type ArtisanReviewApi,
 } from "@/lib/apiServices";
 import { Star } from "lucide-react";
+import { verificationDocumentTitle, VERIFICATION_DOCUMENT_LABELS } from "@/lib/verificationDocumentMetadata";
 
 const Row = ({ label, value }: { label: string; value: React.ReactNode }) => (
   <div className="grid grid-cols-3 gap-4 py-2 border-b border-border/60 last:border-0">
@@ -404,7 +405,10 @@ const ArtisanDetailPage = () => {
                   documents.map((doc) => (
                     <div key={doc.id} className="rounded-lg border p-4 space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-medium capitalize">{doc.type.replace(/_/g, " ")}{doc.documentName ? ` — ${doc.documentName}` : ""}</p>
+                        <div className="min-w-0">
+                          <p className="font-medium break-words">{verificationDocumentTitle(doc)}</p>
+                          {doc.type === "other" && doc.documentName ? <p className="text-xs text-muted-foreground">{VERIFICATION_DOCUMENT_LABELS[doc.type]}</p> : null}
+                        </div>
                         <Badge variant="outline" className="capitalize">{doc.status}</Badge>
                       </div>
                       {doc.fileUrl && (
@@ -414,7 +418,8 @@ const ArtisanDetailPage = () => {
                             <a href={doc.fileUrl} target="_blank" rel="noreferrer" className="block">
                               <img
                                 src={doc.fileUrl}
-                                alt={`${doc.type} verification`}
+                                alt={`${verificationDocumentTitle(doc)} verification`}
+                                onError={(e) => { e.currentTarget.src = "/placeholder.svg"; }}
                                 className="max-h-48 rounded-md border object-contain bg-muted/30"
                               />
                             </a>

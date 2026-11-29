@@ -5,6 +5,8 @@ import MarketplaceNavbar from "@/components/marketplace/Navbar";
 import MarketplaceFooter from "@/components/marketplace/Footer";
 import ChatThread from "@/components/marketplace/ChatThread";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/contexts/AuthContext";
+import { loadMessagingInbox, conversationName } from "@/lib/messagingInbox";
 import { messagingService } from "@/lib/apiServices";
 
 /**
@@ -15,6 +17,8 @@ const MessageThread = () => {
   const { conversationId } = useParams<{ conversationId: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const [viewerContext, setViewerContext] = useState<"as_customer" | "as_provider">("as_customer");
 
   const queryProviderId = Number(searchParams.get("providerId")) || null;
   const queryProviderName = searchParams.get("providerName") || "";
@@ -28,7 +32,7 @@ const MessageThread = () => {
   const numericConversationId = conversationId ? Number(conversationId) : NaN;
 
   useEffect(() => {
-    if (queryProviderId) {
+    if (queryProviderId && !Number.isFinite(numericConversationId)) {
       setIsLoading(false);
       setNotFound(false);
       return;
@@ -52,7 +56,8 @@ const MessageThread = () => {
         const one = await messagingService.getConversation(numericConversationId);
         if (!cancelled && one?.providerId) {
           setProviderId(one.providerId);
-          setProviderName(one.providerName || one.artisanName || "Artisan");
+          setProviderName(conversationName(one));
+          setViewerContext(one.viewerContext ?? (user?.role === "artisan" && one.providerId === user.artisanProfile?.id ? "as_provider" : "as_customer"));
           resolved = true;
         }
       } catch {
@@ -60,11 +65,12 @@ const MessageThread = () => {
       }
       if (!resolved && !cancelled) {
         try {
-          const res = await messagingService.listConversations({ as: "customer" });
+          const res = await loadMessagingInbox(user?.role, messagingService.listConversations);
           const match = (res?.data ?? []).find((c) => c.id === numericConversationId);
           if (!cancelled && match?.providerId) {
             setProviderId(match.providerId);
-            setProviderName(match.providerName || "Artisan");
+            setProviderName(conversationName(match));
+            setViewerContext(match.viewerContext ?? "as_customer");
             resolved = true;
           }
         } catch {
@@ -80,7 +86,7 @@ const MessageThread = () => {
     return () => {
       cancelled = true;
     };
-  }, [numericConversationId, queryProviderId]);
+  }, [numericConversationId, queryProviderId, user?.role, user?.artisanProfile?.id]);
 
   return (
     <div className="marketplace-page customer-page messages-page min-h-screen flex flex-col">
@@ -116,6 +122,7 @@ const MessageThread = () => {
           </div>
         ) : (
           <ChatThread
+            viewerContext={viewerContext}
             providerId={providerId}
             providerName={providerName || "Artisan"}
             initialConversationId={

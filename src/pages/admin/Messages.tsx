@@ -5,7 +5,9 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import MessageComposerInput from "@/components/marketplace/MessageComposerInput";
+import MessageAttachmentView from "@/components/marketplace/MessageAttachmentView";
+import { confirmedDeletedIds, loadAdminInbox } from "@/lib/messagingInbox";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
@@ -105,19 +107,21 @@ const AdminMessages = () => {
   const [pendingBulkDelete, setPendingBulkDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [category, setCategory] = useState<CategoryKey>("all");
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [page, setPage] = useState(1);
+  const listRequestRef = useRef(0);
+  const sendLockRef = useRef(false);
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const deletingLockRef = useRef(false);
   const activeTab = CATEGORY_TABS.find((t) => t.key === category) ?? CATEGORY_TABS[0];
   const filtered = useMemo(
-    () => conversations.filter(activeTab.match),
-    [conversations, activeTab],
+    () => conversations.filter(activeTab.match).filter(c => !searchQuery || [c.customerName, c.customerEmail, c.contactEmail, c.artisanName, c.providerName, c.lastMessage, String(c.ticketId ?? c.id)].join(" ").toLowerCase().includes(searchQuery.toLowerCase())),
+    [conversations, activeTab, searchQuery],
   );
   const visibleRows = useMemo(
-    () => filtered.slice(0, visibleCount),
-    [filtered, visibleCount],
+    () => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [filtered, page],
   );
   const visibleSelectableIds = useMemo(
     () => visibleRows.filter(isSelectableConversation).map((c) => c.id),
@@ -138,16 +142,18 @@ const AdminMessages = () => {
   const loadList = (q?: string, opts?: { clearSelection?: boolean }) => {
     setIsLoading(true);
     const query = (q ?? searchQuery).trim();
+    const requestId = ++listRequestRef.current;
     const shouldClearSelection = opts?.clearSelection !== false;
+    if (shouldClearSelection) clearSelection();
     Promise.all([
-      adminMessagingService.listConversations({
-        pageSize: 100,
-        ...(query ? { q: query } : {}),
-      }),
+      loadAdminInbox(page => adminMessagingService.listConversations({
+        page, pageSize: 100, ...(query ? { q: query } : {}),
+      })),
       adminService.listContactMessages(),
     ])
       .then(([convRes, tickets]) => {
-        const convRows: InboxRow[] = (convRes.data ?? []).map((c) => ({
+        if (requestId !== listRequestRef.current) return;
+        const convRows: InboxRow[] = convRes.map((c) => ({
           ...c,
           source: c.source ?? "conversation",
         }));
@@ -185,7 +191,7 @@ const AdminMessages = () => {
         }
       })
       .catch((e: Error) => toast.error(e.message || "Failed to load conversations"))
-      .finally(() => setIsLoading(false));
+      .finally(() => { if (requestId === listRequestRef.current) setIsLoading(false); });
   };
 
   useEffect(() => {
@@ -196,8 +202,12 @@ const AdminMessages = () => {
   useEffect(() => {
     // Clear selection when tab/filter changes so hidden rows are never bulk-acted.
     clearSelection();
-    setVisibleCount(PAGE_SIZE);
+    setPage(1);
   }, [category]);
+
+  useEffect(() => {
+    setPage(p => Math.min(p, Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))));
+  }, [filtered.length]);
 
   useEffect(() => {
     if (!conversationId) {
@@ -232,7 +242,8 @@ const AdminMessages = () => {
   }, [conversationId, conversations]);
 
   const handleSendReply = async () => {
-    if (!conversationId || (!reply.trim() && !replyAttachment) || sendingVoice) return;
+    if (!conversationId || Number(conversationId) <= 0 || (!reply.trim() && !replyAttachment) || sending || sendingVoice || sendLockRef.current) return;
+    sendLockRef.current = true;
     setSending(true);
     try {
       if (replyAttachment) {
@@ -254,6 +265,7 @@ const AdminMessages = () => {
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "Failed to send reply");
     } finally {
+      sendLockRef.current = false;
       setSending(false);
     }
   };
@@ -270,7 +282,7 @@ const AdminMessages = () => {
   };
 
   const handleSendVoice = async (draft: VoiceDraft) => {
-    if (!conversationId || sending || sendingVoice) {
+    if (!conversationId || sending || sendingVoice || sendLockRef.current) {
       throw new Error("Send already in progress");
     }
     setSendingVoice(true);
@@ -330,8 +342,10 @@ const AdminMessages = () => {
     e.preventDefault();
     const next = searchInput.trim();
     setSearchQuery(next);
-    setVisibleCount(PAGE_SIZE);
+    setPage(1);
     // Search context changed — clear prior selection to avoid deleting hidden rows.
+    clearSelection();
+    setPendingBulkDelete(false);
     loadList(next, { clearSelection: true });
   };
 
@@ -348,7 +362,8 @@ const AdminMessages = () => {
     deletingLockRef.current = true;
     setDeleting(true);
     try {
-      await adminMessagingService.deleteConversation(removed.id);
+      const response = await adminMessagingService.deleteConversation(removed.id);
+      if (response?.success === false) throw new Error("The server did not archive this conversation.");
       setConversations((prev) => prev.filter((c) => c.id !== removed.id));
       setSelectedIds((prev) => {
         if (!prev.has(removed.id)) return prev;
@@ -380,17 +395,16 @@ const AdminMessages = () => {
     setDeleting(true);
     try {
       const res = await adminMessagingService.bulkDeleteConversations(ids);
-      const deletedCount = res.deleted ?? ids.length;
-      setConversations((prev) => prev.filter((c) => !ids.includes(c.id)));
-      clearSelection();
+      const deletedIds = confirmedDeletedIds(ids, res);
+      if (deletedIds.length === 0) throw new Error("The server did not confirm which conversations were archived. Your selection is retained; refresh before retrying.");
+      const removedIds = new Set(deletedIds);
+      setConversations(prev => prev.filter(c => !removedIds.has(c.id)));
+      setSelectedIds(prev => new Set([...prev].filter(id => !removedIds.has(id))));
       setPendingBulkDelete(false);
-      toast.success(
-        `Archived ${deletedCount} conversation${deletedCount === 1 ? "" : "s"}`,
-      );
-      if (conversationId && ids.includes(Number(conversationId))) {
-        navigate("/admin/messages");
-      }
-      loadList(undefined, { clearSelection: true });
+      toast.success(`Archived ${deletedIds.length} conversation${deletedIds.length === 1 ? "" : "s"}`);
+      if (deletedIds.length < ids.length) toast.error("Some conversations were not archived. Their selection is retained.");
+      if (conversationId && removedIds.has(Number(conversationId))) navigate("/admin/messages");
+      loadList(undefined, { clearSelection: false });
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Bulk delete failed");
       // Preserve selection for retry; leave confirmation dialog open.
@@ -437,11 +451,11 @@ const AdminMessages = () => {
                 </Card>
               )}
 
-              <Card className="p-4 space-y-3 max-h-[50vh] overflow-y-auto">
+              <Card className="p-4 space-y-3 max-h-[50vh] overflow-y-auto overscroll-contain">
                 {thread.messages.map((m) => (
                   <div
                     key={m.id}
-                    className={`text-sm p-3 rounded-lg ${
+                    className={`min-w-0 text-sm p-3 rounded-lg [overflow-wrap:anywhere] ${
                       m.senderRole === "admin" || m.senderType === "provider"
                         ? "bg-primary/10 ml-8"
                         : "bg-muted mr-8"
@@ -452,32 +466,8 @@ const AdminMessages = () => {
                         ? "MoE Support"
                         : thread.conversation.customerName}
                     </p>
-                    {m.content ? <p>{m.content}</p> : null}
-                    {m.attachment?.kind === "voice" ? (
-                      <div className="mt-2">
-                        <VoiceMessagePlayer
-                          attachmentPath={m.attachment.url}
-                          durationMs={m.attachment.durationMs ?? m.durationMs}
-                        />
-                      </div>
-                    ) : m.attachment ? (
-                      <button
-                        type="button"
-                        className="text-xs underline mt-1 inline-block text-left"
-                        onClick={async () => {
-                          try {
-                            const blobUrl = await messagingService.fetchAttachmentBlobUrl(
-                              m.attachment!.url,
-                            );
-                            window.open(blobUrl, "_blank", "noopener,noreferrer");
-                          } catch {
-                            toast.error("Could not open attachment");
-                          }
-                        }}
-                      >
-                        {m.attachment.kind === "image" ? "View image" : "Download"}: {m.attachment.name}
-                      </button>
-                    ) : null}
+                    {m.content ? <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{m.content}</p> : null}
+                    {m.attachment ? <MessageAttachmentView attachment={m.attachment} durationMs={m.durationMs} compact /> : null}
                     <p className="text-xs text-muted-foreground mt-1">
                       {new Date(m.sentAt).toLocaleString()}
                     </p>
@@ -488,11 +478,9 @@ const AdminMessages = () => {
               {thread.conversation.source !== "contact_us" && (
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Reply as MoE Support</label>
-                  <Textarea
-                    value={reply}
-                    onChange={(e) => setReply(e.target.value)}
-                    placeholder="Type your reply to the customer..."
-                    rows={4}
+                  <MessageComposerInput
+                    value={reply} onChange={setReply} onSend={() => void handleSendReply()}
+                    placeholder="Type your reply to the customer..." label="Reply as MOE Support"
                     disabled={sending || sendingVoice}
                   />
                   <input
@@ -590,6 +578,7 @@ const AdminMessages = () => {
           <div className="relative flex-1 min-w-[220px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
+              disabled={deleting}
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search name, email, artisan, subject, ID, message…"
@@ -597,7 +586,7 @@ const AdminMessages = () => {
               aria-label="Search conversations"
             />
           </div>
-          <Button type="submit" variant="secondary" disabled={isLoading}>
+          <Button type="submit" variant="secondary" disabled={isLoading || deleting}>
             Search
           </Button>
           {searchQuery ? (
@@ -607,7 +596,7 @@ const AdminMessages = () => {
               onClick={() => {
                 setSearchInput("");
                 setSearchQuery("");
-                setVisibleCount(PAGE_SIZE);
+                setPage(1);
                 loadList("", { clearSelection: true });
               }}
             >
@@ -625,6 +614,7 @@ const AdminMessages = () => {
                 <button
                   key={t.key}
                   role="tab"
+                  disabled={deleting}
                   aria-selected={active}
                   onClick={() => setCategory(t.key)}
                   className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
@@ -653,6 +643,7 @@ const AdminMessages = () => {
               type="button"
               variant="outline"
               size="sm"
+              disabled={deleting}
               onClick={clearSelection}
               data-testid="admin-messages-clear-selection"
             >
@@ -663,7 +654,7 @@ const AdminMessages = () => {
               variant="destructive"
               size="sm"
               onClick={() => setPendingBulkDelete(true)}
-              disabled={deleting}
+              disabled={deleting || isLoading}
               data-testid="admin-messages-bulk-delete"
             >
               <Trash2 className="h-4 w-4 mr-1" />
@@ -686,6 +677,7 @@ const AdminMessages = () => {
               <div className="flex items-center gap-2 px-1">
                 <Checkbox
                   id="admin-messages-select-all"
+                  disabled={deleting}
                   checked={selectAllChecked}
                   onCheckedChange={(v) => toggleSelectAllVisible(v === true)}
                   aria-label="Select all on this page"
@@ -705,8 +697,8 @@ const AdminMessages = () => {
                   data-testid="admin-message-row"
                   data-conversation-id={c.id}
                 >
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                    <div className="flex w-full items-start gap-3 min-w-0 flex-1">
                       {selectable ? (
                         <div
                           className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center"
@@ -714,6 +706,7 @@ const AdminMessages = () => {
                           onPointerDown={(e) => e.stopPropagation()}
                         >
                           <Checkbox
+                            disabled={deleting}
                             checked={selectedIds.has(c.id)}
                             onCheckedChange={(v) => toggleSelect(c.id, v === true)}
                             aria-label={`Select conversation ${c.id}`}
@@ -754,7 +747,7 @@ const AdminMessages = () => {
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-start gap-2 shrink-0">
+                    <div className="flex w-full items-start justify-between gap-2 shrink-0 sm:w-auto">
                       <div className="text-right">
                         <Badge variant="secondary">
                           {STATUS_LABELS[c.status ?? "unread"] ?? c.status}
@@ -791,13 +784,13 @@ const AdminMessages = () => {
                 </Card>
               );
             })}
-            {filtered.length > visibleCount && (
-              <div className="flex justify-center pt-2">
-                <Button variant="outline" onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}>
-                  Show more ({filtered.length - visibleCount} remaining)
-                </Button>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3" aria-label="Message pagination">
+              <span className="text-sm text-muted-foreground">Page {page} of {Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))} · {filtered.length} messages</span>
+              <div className="flex gap-2">
+                <Button variant="outline" disabled={page === 1 || deleting} onClick={() => { clearSelection(); setPage(p => p - 1); }}>Previous</Button>
+                <Button variant="outline" disabled={page * PAGE_SIZE >= filtered.length || deleting} onClick={() => { clearSelection(); setPage(p => p + 1); }}>Next</Button>
               </div>
-            )}
+            </div>
           </div>
         )}
       </div>

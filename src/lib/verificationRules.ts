@@ -5,12 +5,12 @@ export type BusinessType = "individual" | "registered_business";
 /** Stable identity: one slot per fixed type, one per named "Other" document. */
 export function documentKey(type: VerificationDocumentType, name?: string | null): string {
   if (type !== "other") return type;
-  const slug = (name ?? "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const slug = (name ?? "").trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
   return `other:${slug}`;
 }
 
 export function keyOf(doc: VerificationDocument): string {
-  return doc.documentKey || documentKey(doc.type, doc.documentName);
+  return doc.documentKey || (doc.type === "other" && !doc.documentName?.trim() ? `other:legacy:${doc.id}` : documentKey(doc.type, doc.documentName));
 }
 
 /** Collapse repeated rows (same id) and keep the latest submission per identity as the active one. */

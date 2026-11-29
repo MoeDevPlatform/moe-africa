@@ -13,11 +13,32 @@ test("simulated orders are excluded from genuine artisan earnings inputs", () =>
   ).toEqual(["10", "12"]);
 });
 import type { VerificationDocument } from "../src/lib/apiServices";
+import { mapVerificationDocument } from "../src/lib/verificationDocumentMetadata";
 
 const doc = (id: number, type: VerificationDocument["type"], status: VerificationDocument["status"], at: string, documentName?: string): VerificationDocument =>
   ({ id, type, status, uploadedAt: at, documentName });
 
 describe("upload rules", () => {
+  test("custom names and replacement identity survive API list mapping", () => {
+    const raw = { id: 8, type: "other", status: "pending", documentName: "Tailoring guild certificate", documentKey: "other:tailoring-guild-certificate", uploadedAt: "2026-11-24" };
+    const mapped = mapVerificationDocument(raw);
+    expect(mapped.documentName).toBe("Tailoring guild certificate");
+    expect(mapped.documentKey).toBe("other:tailoring-guild-certificate");
+  });
+  test("legacy unnamed documents remain separate without invented names", () => {
+    const docs = [1,2].map(id => mapVerificationDocument({ id, type: "other", status: "pending", name: "file.pdf" }));
+    expect(docs.map(d => d.documentName)).toEqual([null,null]);
+    expect(groupDocuments(docs)).toHaveLength(2);
+  });
+  test("rejected named replacement keeps its document identity and history", () => {
+    const original = { ...doc(1, "other", "rejected", "2026-01-01", "Guild certificate"), documentKey: "other:original-key" };
+    const replacement = { ...original, id: 2, status: "pending" as const, uploadedAt: "2026-02-01" };
+    const grouped = groupDocuments([original,replacement]);
+    expect(grouped).toHaveLength(1);
+    expect(grouped[0].active.documentName).toBe("Guild certificate");
+    expect(grouped[0].history[0].id).toBe(1);
+    expect(uploadDecision([original,replacement], "other:original-key").allowed).toBe(false);
+  });
   test("not submitted → upload allowed", () => expect(uploadDecision([], "cac")).toEqual({ allowed: true, replace: false }));
   test("pending → blocked", () => expect(uploadDecision([doc(1, "cac", "pending", "2026-01-01")], "cac").allowed).toBe(false));
   test("approved → blocked", () => expect(uploadDecision([doc(1, "id", "approved", "2026-01-01")], "id").allowed).toBe(false));

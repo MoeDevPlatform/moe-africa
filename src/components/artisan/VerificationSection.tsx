@@ -17,39 +17,42 @@ import {
 } from "@/lib/apiServices";
 import {
   documentKey,
+  keyOf,
   documentationScore,
   groupDocuments,
   uploadDecision,
   type BusinessType,
 } from "@/lib/verificationRules";
+import { verificationDocumentTitle as docTitle, VERIFICATION_DOCUMENT_LABELS as DOC_LABELS } from "@/lib/verificationDocumentMetadata";
 import { useAuth } from "@/contexts/AuthContext";
 
-const DOC_LABELS: Record<VerificationDocumentType, string> = {
-  cac: "CAC registration",
-  id: "Government ID",
-  address_proof: "Proof of address",
-  other: "Other document",
-};
-
-const GUIDANCE: Record<VerificationDocumentType, { purpose: string; steps: string[]; rejections: string[] }> = {
+const GUIDANCE: Record<VerificationDocumentType, { purpose: string; who: string; visible: string; steps: string[]; rejections: string[] }> = {
   id: {
+    who: "Every artisan, including the authorised representative of a registered business.",
+    visible: "Full name, photograph, document number and validity dates where applicable; include both sides if needed in one PDF.",
     purpose: "Confirms the identity of the person running this storefront.",
     steps: ["Use a valid National ID, passport, driver's licence or voter's card.", "Photograph the full card on a flat surface in good light.", "Make sure your name, photo and expiry date are readable."],
     rejections: ["Expired document", "Blurry or cropped photo", "Name doesn't match your account"],
   },
   address_proof: {
+    who: "Every artisan verifying their business or residential operating address.",
+    visible: "Your name, full address, issuer and issue date; explain any different account-holder name.",
     purpose: "Confirms where your business operates.",
-    steps: ["Use a utility bill, bank statement or tenancy agreement from the last 3 months.", "Your name and address must be visible."],
+    steps: ["Use a utility bill, bank statement or tenancy agreement from the last 3 months.", "Your name and address must be visible.", "Scan all relevant pages into one PDF, or photograph the full page without shadows or cropped edges."],
     rejections: ["Older than 3 months", "Address not visible", "Different name with no explanation"],
   },
   cac: {
+    who: "Registered businesses; individual artisans do not need this document.",
+    visible: "Registered business name, RC/BN number, registration date and issuing authority.",
     purpose: "Confirms your business is registered with the Corporate Affairs Commission. Only needed for registered businesses.",
-    steps: ["Upload the CAC certificate or status report.", "The business name and RC/BN number must be readable."],
+    steps: ["Upload the CAC certificate or status report.", "The business name and RC/BN number must be readable.", "Use a clear original PDF or scan every relevant page at a readable resolution without cutting off the margins."],
     rejections: ["Business name doesn't match your storefront", "Registration number unreadable", "Partial page"],
   },
   other: {
+    who: "Artisans providing optional, relevant supporting evidence such as a trade licence or qualification.",
+    visible: "A descriptive document name before upload, holder or business name, issuer, relevant certification details and validity dates where applicable.",
     purpose: "Any extra supporting document, such as a trade licence or certification.",
-    steps: ["Give the document a clear name, e.g. \"Tailoring guild certificate\".", "Upload one file per document."],
+    steps: ["Give the document a clear name, e.g. \"Tailoring guild certificate\".", "Upload one file per document.", "Scan the entire page or photograph it in even light; keep every corner visible and avoid glare or filters."],
     rejections: ["Missing or unclear name", "Unrelated to your business", "Unreadable file"],
   },
 };
@@ -71,8 +74,6 @@ const statusBadge = (status: VerificationDocument["status"]) => {
   return <Badge variant="secondary">Pending review</Badge>;
 };
 
-const docTitle = (d: VerificationDocument) => (d.type === "other" && d.documentName ? d.documentName : DOC_LABELS[d.type] ?? d.type);
-
 const VerificationSection = () => {
   const { user } = useAuth();
   const btKey = `moe_business_type:${user?.id ?? "anon"}`;
@@ -81,25 +82,36 @@ const VerificationSection = () => {
   const [loading, setLoading] = useState(true);
   const [docType, setDocType] = useState<VerificationDocumentType>("id");
   const [docName, setDocName] = useState("");
+  const [replacement, setReplacement] = useState<VerificationDocument | null>(null);
+  const [guideOpen, setGuideOpen] = useState("guide");
+  const [loadError, setLoadError] = useState(false);
   const [uploading, setUploading] = useState(false);
   const inFlight = useRef(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = () => {
     setLoading(true);
-    verificationService.listMine().then(setDocs).catch(() => toast.error("Could not load verification documents")).finally(() => setLoading(false));
+    setLoadError(false);
+    verificationService.listMine().then(setDocs).catch(() => { setLoadError(true); toast.error("Could not load verification documents"); }).finally(() => setLoading(false));
   };
   useEffect(load, []);
   useEffect(() => localStorage.setItem(btKey, businessType), [btKey, businessType]);
 
-  const currentKey = documentKey(docType, docName);
+  const currentKey = replacement ? keyOf(replacement) : documentKey(docType, docName);
   const decision = docType === "other" && !docName.trim() ? null : uploadDecision(docs, currentKey);
   const score = documentationScore(docs, businessType);
   const groups = groupDocuments(docs);
 
-  const startUpload = (type: VerificationDocumentType, name = "") => {
-    setDocType(type);
-    setDocName(name);
+  const startUpload = (doc: VerificationDocument) => {
+    setReplacement(doc);
+    setDocType(doc.type);
+    setDocName(doc.documentName ?? "");
+    setGuideOpen("guide");
+    if (doc.type === "other" && !doc.documentName?.trim()) {
+      toast.info("This older document has no saved name. Enter its descriptive name before replacing it.");
+      requestAnimationFrame(() => document.getElementById("doc-name")?.focus());
+      return;
+    }
     requestAnimationFrame(() => fileRef.current?.click());
   };
 
@@ -115,7 +127,10 @@ const VerificationSection = () => {
       const created = await verificationService.upload(docType, file, docType === "other" ? { documentName: docName.trim(), documentKey: currentKey } : undefined);
       // Merge the one created record, then reconcile with the server list (deduped by id).
       setDocs((prev) => [...prev.filter((x) => x.id !== created.id), created]);
-      toast.success(d.replace ? "Replacement submitted for review" : "Document uploaded");
+      if (docType === "other" && (created.documentName !== docName.trim() || created.documentKey !== currentKey)) {
+        toast.warning("Uploaded, but the server did not return the document name or identity. It must retain these before replacement is reliable.");
+      } else toast.success(d.replace ? "Replacement submitted for review" : "Document uploaded");
+      setReplacement(null);
       if (docType === "other") setDocName("");
       load();
     } catch (e: unknown) {
@@ -174,7 +189,7 @@ const VerificationSection = () => {
           <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
             <div className="space-y-2">
               <Label htmlFor="doc-type">Document type</Label>
-              <Select value={docType} onValueChange={(v) => { setDocType(v as VerificationDocumentType); setDocName(""); }}>
+              <Select value={docType} onValueChange={(v) => { setDocType(v as VerificationDocumentType); setDocName(""); setReplacement(null); setGuideOpen("guide"); }}>
                 <SelectTrigger id="doc-type"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {(Object.keys(DOC_LABELS) as VerificationDocumentType[]).map((t) => <SelectItem key={t} value={t}>{DOC_LABELS[t]}</SelectItem>)}
@@ -184,24 +199,26 @@ const VerificationSection = () => {
             {docType === "other" ? (
               <div className="space-y-2">
                 <Label htmlFor="doc-name">Document name (required)</Label>
-                <Input id="doc-name" value={docName} maxLength={80} onChange={(e) => setDocName(e.target.value)} placeholder="e.g. Trade licence" />
+                <Input id="doc-name" readOnly={Boolean(replacement?.documentName)} value={docName} maxLength={80} onChange={(e) => setDocName(e.target.value)} placeholder="e.g. Trade licence" />
               </div>
             ) : <div className="hidden sm:block" />}
             <input ref={fileRef} type="file" accept={VERIFICATION_ACCEPT_ATTR} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleUpload(f); }} />
-            <Button type="button" variant="outline" className="gap-2" disabled={uploading || !decision?.allowed} onClick={() => fileRef.current?.click()}>
+            <Button type="button" variant="outline" className="gap-2" disabled={loading || loadError || uploading || !decision?.allowed} onClick={() => fileRef.current?.click()}>
               {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : decision?.allowed && decision.replace ? <RefreshCw className="h-4 w-4" /> : <Upload className="h-4 w-4" />}
               {decision?.allowed && decision.replace ? "Replace document" : "Upload document"}
             </Button>
           </div>
           {decision && !decision.allowed ? <p className="text-sm text-muted-foreground">{decision.reason}</p> : null}
 
-          <Accordion type="single" collapsible>
+          <Accordion type="single" collapsible value={guideOpen} onValueChange={setGuideOpen}>
             <AccordionItem value="guide">
               <AccordionTrigger>How to prepare: {DOC_LABELS[docType]}</AccordionTrigger>
               <AccordionContent>
-                <div className="grid gap-4 sm:grid-cols-[1fr_240px]">
+                <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_240px]">
                   <div className="space-y-3 text-sm">
                     <p>{guide.purpose}</p>
+                    <p><strong>Who should upload:</strong> {guide.who}</p>
+                    <p><strong>Must be visible:</strong> {guide.visible}</p>
                     <ol className="list-decimal space-y-1 pl-5">{guide.steps.map((s) => <li key={s}>{s}</li>)}</ol>
                     <p className="text-muted-foreground">Accepted: JPEG, PNG, WebP or PDF · max 5MB · one file per upload.</p>
                     <div>
@@ -225,6 +242,8 @@ const VerificationSection = () => {
         <CardContent>
           {loading ? (
             <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+          ) : loadError ? (
+            <div className="space-y-2"><p className="text-sm text-destructive">Documents could not be loaded.</p><Button variant="outline" onClick={load}>Try again</Button></div>
           ) : groups.length === 0 ? (
             <p className="text-sm text-muted-foreground">No documents uploaded yet.</p>
           ) : (
@@ -233,7 +252,8 @@ const VerificationSection = () => {
                 <li key={key} className="space-y-2 rounded-lg border p-3" data-testid="verification-doc">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <p className="text-sm font-medium">{docTitle(active)}</p>
+                      <p className="text-sm font-medium break-words">{docTitle(active)}</p>
+                      {active.type === "other" ? <p className="text-xs text-muted-foreground">Other document{!active.documentName ? " · no custom name saved" : ""}</p> : null}
                       <p className="text-xs text-muted-foreground">Uploaded {new Date(active.uploadedAt).toLocaleString()}</p>
                       {active.status === "rejected" && active.adminNotes ? (
                         <p className="mt-2 text-xs text-destructive">Reason: {active.adminNotes}</p>
@@ -243,7 +263,7 @@ const VerificationSection = () => {
                       {statusBadge(active.status)}
                       {active.fileUrl ? <a href={active.fileUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline">View</a> : null}
                       {active.status === "rejected" ? (
-                        <Button size="sm" variant="outline" disabled={uploading} onClick={() => startUpload(active.type, active.documentName ?? "")}>
+                        <Button size="sm" variant="outline" disabled={uploading} onClick={() => startUpload(active)}>
                           <RefreshCw className="mr-1 h-3.5 w-3.5" />Replace document
                         </Button>
                       ) : null}

@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { messagingService, type Conversation } from "@/lib/apiServices";
 import { useMessagingDock, type MessagingDockTarget } from "@/contexts/MessagingDockContext";
 import ChatThread from "@/components/marketplace/ChatThread";
+import { loadMessagingInbox, conversationName } from "@/lib/messagingInbox";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -78,9 +79,7 @@ const FloatingMessagesButton = () => {
     }
     let cancelled = false;
     const load = () => {
-      messagingService
-        // Personal inbox only — never inbound provider inquiries.
-        .listConversations({ as: "customer" })
+      loadMessagingInbox(user?.role, messagingService.listConversations)
         .then((res) => {
           if (cancelled) return;
           const total = (res.data ?? []).reduce(
@@ -99,7 +98,7 @@ const FloatingMessagesButton = () => {
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [visible, canCountUnread, location.pathname, open]);
+  }, [visible, canCountUnread, location.pathname, open, user?.id, user?.role]);
 
   useEffect(() => {
     if (!open) return;
@@ -132,8 +131,7 @@ const FloatingMessagesButton = () => {
     }
 
     setListStatus("loading");
-    messagingService
-      .listConversations({ as: "customer" })
+    loadMessagingInbox(user?.role, messagingService.listConversations)
       .then((res) => {
         if (cancelled) return;
         const rows = [...(res.data ?? [])].sort(
@@ -151,7 +149,7 @@ const FloatingMessagesButton = () => {
     return () => {
       cancelled = true;
     };
-  }, [shouldLoadList, isAuthenticated, listAttempt]);
+  }, [shouldLoadList, isAuthenticated, listAttempt, user?.id, user?.role]);
 
   const conversationList = useMemo(() => {
     if (!isAuthenticated) {
@@ -195,7 +193,7 @@ const FloatingMessagesButton = () => {
       <ul className="divide-y divide-border">
         {conversations.map((conversation) => {
           const unreadCount = Number(conversation.unreadCount) || 0;
-          const name = conversation.providerName || "Artisan";
+          const name = conversationName(conversation);
           const isActive =
             active?.conversationId === conversation.id ||
             (!active?.conversationId && active?.providerId === conversation.providerId);
@@ -213,6 +211,7 @@ const FloatingMessagesButton = () => {
                     conversationId: conversation.id,
                     providerId: conversation.providerId,
                     providerName: name,
+                    viewerContext: conversation.viewerContext,
                   })
                 }
               >
@@ -228,6 +227,7 @@ const FloatingMessagesButton = () => {
                       {formatWhen(conversation.lastMessageTime)}
                     </span>
                   </span>
+                  <span className="block text-xs text-muted-foreground">{conversation.viewerContext === "as_provider" ? "Customer Inquiry" : "Personal conversation"}</span>
                   <span className="mt-0.5 flex items-center gap-2">
                     <span className="text-sm text-muted-foreground truncate flex-1">
                       {conversation.lastMessage || "No messages yet"}
@@ -273,7 +273,7 @@ const FloatingMessagesButton = () => {
     setOpen(true);
   };
 
-  const title = active ? `Re: ${active.providerName}` : "Messages";
+  const title = active ? `${active.viewerContext === "as_provider" ? "Customer Inquiry" : "Re"}: ${active.providerName}` : "Messages";
 
   const thread =
     active && activeDraftKey ? (
@@ -283,6 +283,7 @@ const FloatingMessagesButton = () => {
         providerId={active.providerId}
         providerName={active.providerName}
         initialConversationId={active.conversationId}
+        viewerContext={active.viewerContext}
         draft={drafts[activeDraftKey] ?? ""}
         onDraftChange={(value) =>
           setDrafts((prev) => ({ ...prev, [activeDraftKey]: value }))
@@ -426,7 +427,7 @@ const FloatingMessagesButton = () => {
                       </Avatar>
                       <div className="min-w-0">
                         <p className="font-semibold truncate">Re: {active.providerName}</p>
-                        <p className="text-xs text-muted-foreground">Replies from MoE Support</p>
+                        <p className="text-xs text-muted-foreground">{active.viewerContext === "as_provider" ? "Customer Inquiry · MOE Support manages replies" : "Replies from MoE Support"}</p>
                       </div>
                     </div>
                     <div className="flex-1 min-h-0 flex flex-col">{thread}</div>

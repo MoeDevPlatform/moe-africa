@@ -7,6 +7,7 @@
  */
 
 import { apiGet, apiPost, apiPatch, apiPut, apiDelete, MoeApiError } from "./moeApi";
+import { mapVerificationDocument as mapVerificationDoc } from "./verificationDocumentMetadata";
 import { FALLBACK_IMAGE } from "./imageFallback";
 import { normalizeProductPreviews } from "./productPreviews";
 import { uniqueArtisanListings } from "./artisanListings";
@@ -2095,8 +2096,8 @@ export const messagingService = {
   // We normalize here so callers can rely on a consistent { data } shape.
   listConversations: async (
     params?: { page?: number; pageSize?: number; as?: ConversationListAs },
-  ): Promise<{ data: Conversation[] }> => {
-    const res = await apiGet<Conversation[] | { data?: Conversation[]; items?: Conversation[] }>(
+  ): Promise<{ data: Conversation[]; pagination?: Pagination }> => {
+    const res = await apiGet<Conversation[] | { data?: Conversation[]; items?: Conversation[]; pagination?: Pagination }>(
       "/conversations",
       params as Record<string, unknown>,
     );
@@ -2104,7 +2105,7 @@ export const messagingService = {
       ? res
       : (res as { data?: Conversation[]; items?: Conversation[] })?.data ??
         (res as { items?: Conversation[] })?.items ?? [];
-    return { data };
+    return { data, pagination: !Array.isArray(res) ? (res as { pagination?: Pagination }).pagination : undefined };
   },
   getConversation: (conversationId: number) =>
     apiGet<Conversation>(`/conversations/${conversationId}`),
@@ -2345,7 +2346,7 @@ export const adminMessagingService = {
   deleteConversation: (id: number) =>
     apiDelete<{ success: boolean }>(`/admin/conversations/${id}`),
   bulkDeleteConversations: (ids: number[]) =>
-    apiPost<{ success: boolean; deleted: number }>(
+    apiPost<{ success: boolean; deleted: number; deletedIds?: number[]; failedIds?: number[] }>(
       `/admin/conversations/bulk-delete`,
       { ids },
     ),
@@ -2919,49 +2920,11 @@ export interface VerificationDocument {
   documentKey?: string | null;
 }
 
-function mapVerificationDoc(raw: Record<string, unknown>): VerificationDocument {
-  const rawStatus = String(raw.status ?? "pending");
-  const status = (
-    rawStatus === "accepted" ? "approved" : rawStatus
-  ) as VerificationDocumentStatus;
-  const type = String(raw.fileType ?? raw.type ?? "other") as VerificationDocumentType;
-  return {
-    id: Number(raw.id),
-    type,
-    status,
-    fileUrl: typeof raw.fileUrl === "string" ? raw.fileUrl : undefined,
-    adminNotes:
-      typeof raw.adminNotes === "string"
-        ? raw.adminNotes
-        : typeof raw.notes === "string"
-          ? raw.notes
-          : null,
-    uploadedAt:
-      typeof raw.uploadedAt === "string"
-        ? raw.uploadedAt
-        : typeof raw.createdAt === "string"
-          ? raw.createdAt
-          : new Date().toISOString(),
-    documentName: typeof raw.documentName === "string" ? raw.documentName : typeof raw.name === "string" ? raw.name : null,
-    documentKey: typeof raw.documentKey === "string" ? raw.documentKey : null,
-  };
-}
-
 export const verificationService = {
   listMine: async (): Promise<VerificationDocument[]> => {
-    try {
-      const res = await apiGet<
-        VerificationDocument[] | { data: Record<string, unknown>[] } | Record<string, unknown>[]
-      >("/artisans/verification/documents");
-      const rows = Array.isArray(res)
-        ? res
-        : Array.isArray((res as { data?: unknown }).data)
-          ? ((res as { data: Record<string, unknown>[] }).data)
-          : [];
-      return rows.map((r) => mapVerificationDoc(r as Record<string, unknown>));
-    } catch {
-      return [];
-    }
+    const res = await apiGet<Record<string, unknown>[] | { data: Record<string, unknown>[] }>("/artisans/verification/documents");
+    const rows = Array.isArray(res) ? res : res.data ?? [];
+    return rows.map(mapVerificationDoc);
   },
   upload: async (
     type: VerificationDocumentType,
@@ -2970,11 +2933,12 @@ export const verificationService = {
     meta?: { documentName?: string; documentKey?: string },
   ): Promise<VerificationDocument> => {
     validateVerificationUploadFile(file);
+    if (type === "other" && !meta?.documentName?.trim()) throw new MoeApiError("Enter a descriptive document name first", 400);
     const formData = new FormData();
     formData.append("file", file);
     formData.append("fileType", type);
     formData.append("type", type);
-    if (type === "other" && meta?.documentName) formData.append("documentName", meta.documentName);
+    if (type === "other" && meta?.documentName) formData.append("documentName", meta.documentName.trim());
     if (type === "other" && meta?.documentKey) formData.append("documentKey", meta.documentKey);
     const base = (import.meta.env?.VITE_API_BASE_URL ??
       import.meta.env?.VITE_MOE_API_BASE_URL ??
@@ -2990,7 +2954,7 @@ export const verificationService = {
       throw new MoeApiError(body.message || "Upload failed", res.status);
     }
     const json = await res.json();
-    return mapVerificationDoc(json as Record<string, unknown>);
+    return mapVerificationDoc((json.data ?? json) as Record<string, unknown>);
   },
 };
 

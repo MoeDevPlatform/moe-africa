@@ -1,3 +1,4 @@
+import { authenticateOrderUi } from "../helpers/orderUiAuth";
 import { test, expect, type Page } from "@playwright/test";
 
 /**
@@ -38,17 +39,7 @@ const inboundInquiry = {
 };
 
 async function signIn(page: Page, email: string, password: string) {
-  await page.goto("/auth", { waitUntil: "domcontentloaded" });
-  await page.locator("#signin-email").fill(email);
-  await page.locator("#signin-password").fill(password);
-  const login = page.waitForResponse(
-    (response) => response.url().includes("/auth/login") && response.request().method() === "POST",
-    { timeout: 30_000 },
-  );
-  await page.getByRole("button", { name: /^sign in$/i }).click();
-  const res = await login;
-  expect(res.ok(), `login failed ${res.status()}`).toBeTruthy();
-  await page.waitForURL(/\/(marketplace|artisan|admin)/, { timeout: 30_000 });
+  await authenticateOrderUi(page, { role: email === ARTISAN_EMAIL ? "artisan" : "admin", email, password });
 }
 
 test.describe("Messaging classification + admin management", () => {
@@ -59,7 +50,7 @@ test.describe("Messaging classification + admin management", () => {
     test.skip(!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(base), "Local app only");
   });
 
-  test("floating messages requests as=customer and never shows inbound inquiries", async ({
+  test("floating messages includes personal threads and incoming customer inquiries", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -92,9 +83,10 @@ test.describe("Messaging classification + admin management", () => {
     await expect(panel).toBeVisible();
     await page.getByTestId("messages-panel-expand").click();
     await expect(panel.getByText("Other Studio")).toBeVisible({ timeout: 10_000 });
-    await expect(panel.getByText("Buyer One")).toHaveCount(0);
+    await expect(panel.getByText("Buyer One")).toBeVisible();
+    await expect(panel.getByText("Customer Inquiry", { exact: true })).toBeVisible();
     expect(asParams.some((v) => v === "customer")).toBeTruthy();
-    expect(asParams.every((v) => v !== "provider")).toBeTruthy();
+    expect(asParams.some((v) => v === "provider")).toBeTruthy();
   });
 
   test("customer inquiries uses as=provider, collapses by default, expands one card", async ({
@@ -107,7 +99,10 @@ test.describe("Messaging classification + admin management", () => {
       const url = new URL(route.request().url());
       const method = route.request().method();
       if (method === "GET" && /\/conversations\/?$/.test(url.pathname)) {
-        expect(url.searchParams.get("as")).toBe("provider");
+        if (url.searchParams.get("as") !== "provider") {
+          await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+          return;
+        }
         await route.fulfill({
           status: 200,
           contentType: "application/json",
@@ -143,7 +138,7 @@ test.describe("Messaging classification + admin management", () => {
 
     await cards.nth(0).getByTestId("artisan-inquiry-toggle").click();
     await expect(page.getByTestId("artisan-inquiry-body")).toHaveCount(1);
-    await expect(page.getByText("Interested in your piece")).toBeVisible();
+    await expect(page.getByTestId("artisan-inquiry-body").getByText("Interested in your piece")).toBeVisible();
 
     await cards.nth(1).getByTestId("artisan-inquiry-toggle").click();
     await expect(page.getByTestId("artisan-inquiry-body")).toHaveCount(1);

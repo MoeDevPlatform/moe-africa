@@ -4,6 +4,7 @@ export interface MessagingDockTarget {
   providerId: number;
   providerName: string;
   conversationId?: number;
+  viewerContext?: "as_customer" | "as_provider";
 }
 
 interface DockRequest {

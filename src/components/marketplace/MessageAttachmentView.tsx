@@ -27,6 +27,7 @@ const MessageAttachmentView = ({
     if (attachment.kind !== "image") return;
     let active = true;
     let blobUrl: string | null = null;
+    setImageUrl(null);
     setLoading(true);
     messagingService
       .fetchAttachmentBlobUrl(attachment.url)
@@ -70,10 +71,10 @@ const MessageAttachmentView = ({
 
   if (attachment.kind === "image") {
     return (
-      <button
+      <Button variant="ghost"
         type="button"
         onClick={() => void openAttachment()}
-        className="block max-w-xs overflow-hidden rounded-md border text-left"
+        className="block h-auto max-w-full whitespace-normal overflow-hidden rounded-md border p-0 text-left"
         aria-label={`Open image ${attachment.name}`}
       >
         {loading ? (
@@ -81,20 +82,20 @@ const MessageAttachmentView = ({
             <Loader2 className="h-5 w-5 animate-spin" />
           </span>
         ) : imageUrl ? (
-          <img src={imageUrl} alt={attachment.name || "Shared image"} className="max-h-56 w-auto object-cover" />
+          <img src={imageUrl} alt={attachment.name || "Shared image"} onError={(e) => { e.currentTarget.src = "/placeholder.svg"; }} className="max-h-56 max-w-full w-auto object-contain" />
         ) : (
           <span className="flex items-center gap-2 p-3 text-xs">
             <ImageIcon className="h-4 w-4" /> Image unavailable
           </span>
         )}
-      </button>
+      </Button>
     );
   }
 
   return (
-    <Button type="button" variant="outline" size="sm" onClick={() => void openAttachment()}>
+    <Button type="button" variant="outline" size="sm" className="h-auto max-w-full whitespace-normal text-left" onClick={() => void openAttachment()}>
       <FileText className="mr-2 h-4 w-4" />
-      <span className="max-w-48 truncate">{attachment.name || "Attachment"}</span>
+      <span className="min-w-0 break-words [overflow-wrap:anywhere]">{attachment.name || "Attachment"}</span>
       <Download className="ml-2 h-3.5 w-3.5" />
     </Button>
   );
