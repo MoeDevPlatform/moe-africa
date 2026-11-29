@@ -24,6 +24,7 @@ import { toast } from "sonner";
 import { Product } from "@/data/mockData";
 import CustomerInquiries from "@/components/artisan/CustomerInquiries";
 import VerificationSection from "@/components/artisan/VerificationSection";
+import ArtisanProductPerformance from "@/components/artisan/ArtisanProductPerformance";
 import ArtisanEarningsPanel from "@/components/artisan/ArtisanEarningsPanel";
 import ProfileCompletionCard from "@/components/artisan/ProfileCompletionCard";
 import ArtisanOrdersPanel from "@/components/artisan/ArtisanOrdersPanel";
@@ -553,6 +554,9 @@ const ArtisanDashboard = () => {
             <TabsTrigger value="verification" className="flex items-center gap-2 flex-1">
               <CheckCircle className="h-4 w-4" /> Verification
             </TabsTrigger>
+            <TabsTrigger value="performance" className="flex items-center gap-2 flex-1">
+              <BarChart3 className="h-4 w-4" /> Performance
+            </TabsTrigger>
             <TabsTrigger value="earnings" className="flex items-center gap-2 flex-1">
               <Wallet className="h-4 w-4" /> Earnings &amp; Payouts
             </TabsTrigger>
@@ -691,6 +695,10 @@ const ArtisanDashboard = () => {
 
           <TabsContent value="verification">
             <VerificationSection />
+          </TabsContent>
+
+          <TabsContent value="performance">
+            <ArtisanProductPerformance />
           </TabsContent>
 
           <TabsContent value="earnings">

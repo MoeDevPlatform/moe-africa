@@ -483,3 +483,30 @@ export function validateSizeProfiles(
   void types;
   return null;
 }
+
+const pickDefined = <T extends object>(source: T, keys: (keyof T)[]): T =>
+  Object.fromEntries(keys.filter((key) => source[key] !== undefined).map((key) => [key, source[key]])) as unknown as T;
+
+/**
+ * Strip system-managed properties (version, createdAt, updatedAt, productId…)
+ * before a size profile is sent to the server. The product DTO uses
+ * forbidNonWhitelisted, so loaded profiles must be reduced to editable fields.
+ * IDs are kept so existing profiles, sizes and fit choices are updated in place.
+ */
+export function toEditableSizeProfiles(profiles: ProductSizeProfile[] | null | undefined): ProductSizeProfile[] {
+  if (!Array.isArray(profiles)) return [];
+  return profiles.map((profile) => ({
+    ...(pickDefined(profile, [
+      "id", "audience", "productType", "sizingSystem", "unit", "isMadeToMeasure", "instructions", "illustrationUrl",
+    ]) as ProductSizeProfile),
+    measurementDefinitions: (profile.measurementDefinitions ?? []).map(
+      (item) => pickDefined(item, ["key", "label", "kind", "required", "guidance"]) as SizeMeasurementDefinition,
+    ),
+    sizes: (profile.sizes ?? []).map(
+      (size) => pickDefined(size, ["id", "label", "measurements", "position"]) as ProductSizeOption,
+    ),
+    fitChoices: (profile.fitChoices ?? []).map(
+      (fit) => pickDefined(fit, ["id", "label", "description", "illustrationUrl", "position"]) as ProductFitChoice,
+    ),
+  }));
+}

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { Info, Ruler } from "lucide-react";
+import { Ruler } from "lucide-react";
+import SizeGuideDialog from "@/components/marketplace/SizeGuideDialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { audienceLabel, type ProductAudience } from "@/lib/productAudience";
 import {
@@ -74,11 +74,9 @@ const ProductSizingSelector = ({ profiles = [], onSelectionChange }: ProductSizi
             Choose the audience before selecting a size.
           </p>
         </div>
-        {!profile.isMadeToMeasure && (
-          <Button type="button" variant="outline" size="sm" onClick={() => setGuideOpen(true)}>
-            <Ruler className="mr-2 h-4 w-4" /> Size guide
-          </Button>
-        )}
+        <Button type="button" variant="link" size="sm" className="h-auto px-0 underline-offset-4" onClick={() => setGuideOpen(true)}>
+          <Ruler className="mr-1.5 h-4 w-4" /> Size guide
+        </Button>
       </div>
 
       {availableProfiles.length > 1 && (
@@ -142,34 +140,7 @@ const ProductSizingSelector = ({ profiles = [], onSelectionChange }: ProductSizi
         </fieldset>
       )}
 
-      <Dialog open={guideOpen} onOpenChange={setGuideOpen}>
-        <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{audienceLabel(profile.audience)} size guide</DialogTitle>
-            <DialogDescription>{profile.sizingSystem} · Measurements in {profile.unit === "cm" ? "centimetres" : "inches"}</DialogDescription>
-          </DialogHeader>
-          <div className="rounded-lg border bg-muted/30 p-3 text-sm">
-            <p className="flex items-center gap-2 font-medium"><Info className="h-4 w-4" /> How to read this guide</p>
-            <p className="mt-1 text-muted-foreground">Body measurements describe the customer. Finished-garment measurements describe the completed item and may include ease.</p>
-            {profile.instructions && <p className="mt-2">{profile.instructions}</p>}
-          </div>
-          <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead className="bg-muted/60">
-                <tr><th className="px-3 py-2 text-left">Size</th>{profile.measurementDefinitions.map((definition) => <th key={definition.key} className="px-3 py-2 text-left">{definition.label}<span className="block text-[10px] font-normal text-muted-foreground">{definition.kind === "body" ? "Body" : "Garment"}</span></th>)}</tr>
-              </thead>
-              <tbody>
-                {profile.sizes.map((size) => (
-                  <tr key={size.id} className="border-t"><th className="px-3 py-2 text-left">{size.label}</th>{profile.measurementDefinitions.map((definition) => { const value = size.measurements[definition.key]; return <td key={definition.key} className="px-3 py-2">{typeof value === "number" ? value : value ? `${value.min}–${value.max}` : "—"} {value ? profile.unit : ""}</td>; })}</tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {profile.measurementDefinitions.map((definition) => <div key={definition.key} className="rounded-lg border p-3 text-sm"><p className="font-medium">{definition.label}</p><p className="text-xs text-muted-foreground">{definition.guidance || "Follow the artisan’s measurement instructions."}</p></div>)}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <SizeGuideDialog open={guideOpen} onOpenChange={setGuideOpen} profile={profile} selectedSizeId={sizeId} />
     </div>
   );
 };

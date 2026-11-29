@@ -1,0 +1,244 @@
+import { useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, Download, ExternalLink, FileText, Search, X } from "lucide-react";
+import { toast } from "sonner";
+import AdminLayout from "@/components/admin/AdminLayout";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { adminService, type VerificationDocumentType } from "@/lib/apiServices";
+import { loadArtisanDirectory } from "@/lib/adminArtisanDirectory";
+import { filterVerificationQueue, loadVerificationQueue, queueCounts, type QueueFilters, type QueueItem } from "@/lib/verificationQueue";
+import { verificationDocumentTitle, VERIFICATION_DOCUMENT_LABELS } from "@/lib/verificationDocumentMetadata";
+import { keyOf } from "@/lib/verificationRules";
+import { cn } from "@/lib/utils";
+
+const STATUS_TABS = [
+  { value: "pending", label: "Pending" },
+  { value: "approved", label: "Approved" },
+  { value: "rejected", label: "Rejected" },
+  { value: "all", label: "All" },
+] as const;
+const PAGE_SIZE = 15;
+const isPdf = (url?: string) => !!url && /\.pdf($|\?)/i.test(url);
+const fmt = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+const statusBadge = (s: string) =>
+  s === "approved" ? <Badge className="bg-primary text-primary-foreground">Approved</Badge>
+  : s === "rejected" ? <Badge variant="destructive">Rejected</Badge>
+  : <Badge variant="secondary">Pending</Badge>;
+
+const Verification = () => {
+  const qc = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const filters: QueueFilters = {
+    status: (params.get("status") as QueueFilters["status"]) ?? "pending",
+    type: (params.get("type") as QueueFilters["type"]) ?? "all",
+    q: params.get("q") ?? "",
+    from: params.get("from") ?? undefined,
+    to: params.get("to") ?? undefined,
+  };
+  const page = Math.max(1, Number(params.get("page") ?? 1));
+  const set = (next: Record<string, string | null>) => setParams((prev) => {
+    const p = new URLSearchParams(prev);
+    for (const [k, v] of Object.entries(next)) v === null || v === "" ? p.delete(k) : p.set(k, v);
+    if (!("page" in next)) p.delete("page");
+    return p;
+  }, { replace: true });
+
+  const queue = useQuery({
+    queryKey: ["admin-verification-queue"],
+    queryFn: async () => {
+      const artisans = await loadArtisanDirectory((p) => adminService.listArtisans({ page: p, pageSize: 20 }));
+      return loadVerificationQueue(artisans, (id) => adminService.listArtisanVerificationDocuments(id));
+    },
+    staleTime: 60_000,
+  });
+
+  const all = queue.data?.items ?? [];
+  const counts = queueCounts(all);
+  const filtered = useMemo(() => filterVerificationQueue(all, filters), [all, filters.status, filters.type, filters.q, filters.from, filters.to]); // eslint-disable-line react-hooks/exhaustive-deps
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const rows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  const [openId, setOpenId] = useState<number | null>(null);
+  const open = all.find((i) => i.doc.id === openId) ?? null;
+  const history = open ? all.filter((i) => i.artisan.id === open.artisan.id && keyOf(i.doc) === keyOf(open.doc) && i.doc.id !== open.doc.id) : [];
+  const artisanDocs = open ? all.filter((i) => i.artisan.id === open.artisan.id) : [];
+  const [rejecting, setRejecting] = useState<QueueItem | null>(null);
+  const [reason, setReason] = useState("");
+  const [search, setSearch] = useState(filters.q);
+
+  const review = useMutation({
+    mutationFn: ({ item, status, notes }: { item: QueueItem; status: "approved" | "rejected"; notes?: string }) =>
+      adminService.reviewVerificationDocument(item.artisan.id, item.doc.id, { status, adminNotes: notes }),
+    onSuccess: (_d, v) => {
+      toast.success(v.status === "approved" ? "Document approved" : "Document rejected — the artisan can upload a replacement");
+      setRejecting(null); setReason("");
+      qc.invalidateQueries({ queryKey: ["admin-verification-queue"] });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Couldn't update the document"),
+  });
+
+  return (
+    <AdminLayout>
+      <div className="space-y-5">
+        <div>
+          <h1 className="text-2xl font-display font-bold">Document Verification</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Review artisan documents. Approve or reject with a reason the artisan will see.</p>
+        </div>
+
+        <div role="tablist" aria-label="Document status" className="flex flex-wrap gap-1 border-b">
+          {STATUS_TABS.map((t) => (
+            <button key={t.value} role="tab" aria-selected={filters.status === t.value} onClick={() => set({ status: t.value })}
+              className={cn("-mb-px border-b-2 px-3 py-2 text-sm", filters.status === t.value ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
+              {t.label}{t.value !== "all" && queue.data ? <span className="ml-1.5 text-xs text-muted-foreground">{counts[t.value]}</span> : null}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_180px_150px_150px]">
+          <form className="relative" onSubmit={(e) => { e.preventDefault(); set({ q: search.trim() }); }}>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} onBlur={() => set({ q: search.trim() })} placeholder="Search artisan or document name" aria-label="Search artisan or document name" className="pl-9" />
+          </form>
+          <Select value={filters.type} onValueChange={(v) => set({ type: v === "all" ? null : v })}>
+            <SelectTrigger aria-label="Document type"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All document types</SelectItem>
+              {(Object.keys(VERIFICATION_DOCUMENT_LABELS) as VerificationDocumentType[]).map((t) => <SelectItem key={t} value={t}>{VERIFICATION_DOCUMENT_LABELS[t]}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Input type="date" aria-label="Submitted from" value={filters.from ?? ""} onChange={(e) => set({ from: e.target.value })} />
+          <Input type="date" aria-label="Submitted to" value={filters.to ?? ""} onChange={(e) => set({ to: e.target.value })} />
+        </div>
+
+        {queue.data?.failed ? <p className="text-xs text-destructive">Documents for {queue.data.failed} artisan(s) couldn't be loaded.</p> : null}
+
+        <div className="max-w-full overflow-x-auto rounded-lg border">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/50 text-left">
+              <tr><th className="px-3 py-2 font-medium">Artisan</th><th className="px-3 py-2 font-medium">Document</th><th className="px-3 py-2 font-medium">Submitted</th><th className="px-3 py-2 font-medium">Status</th><th className="px-3 py-2" /></tr>
+            </thead>
+            <tbody>
+              {queue.isLoading ? Array.from({ length: 6 }, (_, i) => <tr key={i} className="border-t"><td colSpan={5} className="px-3 py-3"><Skeleton className="h-4 w-full" /></td></tr>)
+              : queue.isError ? <tr><td colSpan={5} className="px-3 py-8 text-center">Couldn't load documents. <Button variant="link" className="h-auto p-0" onClick={() => queue.refetch()}>Retry</Button></td></tr>
+              : rows.length === 0 ? <tr><td colSpan={5} className="px-3 py-10 text-center text-muted-foreground">No documents match these filters.</td></tr>
+              : rows.map((item) => (
+                <tr key={item.doc.id} className="cursor-pointer border-t hover:bg-muted/40" onClick={() => setOpenId(item.doc.id)}>
+                  <td className="px-3 py-2"><p className="font-medium">{item.artisan.brandName || item.artisan.name}</p><p className="text-xs text-muted-foreground">{item.artisan.name}</p></td>
+                  <td className="px-3 py-2"><p className="break-words">{verificationDocumentTitle(item.doc)}</p>{item.doc.type === "other" && <p className="text-xs text-muted-foreground">Other document</p>}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{fmt(item.doc.uploadedAt)}</td>
+                  <td className="px-3 py-2">{statusBadge(item.doc.status)}</td>
+                  <td className="px-3 py-2 text-right"><Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); setOpenId(item.doc.id); }}>Review</Button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">Page {page} of {totalPages} · {filtered.length} documents</span>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => set({ page: String(page - 1) })}>Previous</Button>
+              <Button size="sm" variant="outline" disabled={page >= totalPages} onClick={() => set({ page: String(page + 1) })}>Next</Button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <Sheet open={!!open} onOpenChange={(o) => !o && setOpenId(null)}>
+        <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+          {open && (
+            <div className="space-y-5">
+              <SheetHeader>
+                <SheetTitle className="break-words">{verificationDocumentTitle(open.doc)}</SheetTitle>
+                <SheetDescription>{VERIFICATION_DOCUMENT_LABELS[open.doc.type]} · submitted {fmt(open.doc.uploadedAt)}</SheetDescription>
+              </SheetHeader>
+              <div className="flex items-center justify-between gap-3 rounded-md border p-3 text-sm">
+                <div className="min-w-0">
+                  <p className="font-medium">{open.artisan.brandName || open.artisan.name}</p>
+                  <p className="truncate text-xs text-muted-foreground">{open.artisan.name} · {open.artisan.email}</p>
+                </div>
+                <Button asChild size="sm" variant="ghost"><Link to={`/admin/artisans/${open.artisan.id}`}>Profile</Link></Button>
+              </div>
+
+              <div className="space-y-2">
+                {open.doc.fileUrl ? (isPdf(open.doc.fileUrl) ? (
+                  <div className="flex items-center gap-3 rounded-md border bg-muted/30 p-4 text-sm"><FileText className="h-8 w-8 text-muted-foreground" /><span>PDF document — open it to inspect.</span></div>
+                ) : (
+                  <a href={open.doc.fileUrl} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-md border bg-muted/30">
+                    <img src={open.doc.fileUrl} alt={verificationDocumentTitle(open.doc)} className="max-h-[420px] w-full object-contain" onError={(e) => { e.currentTarget.src = "/placeholder.svg"; }} />
+                  </a>
+                )) : <p className="text-sm text-muted-foreground">No file attached.</p>}
+                {open.doc.fileUrl && (
+                  <div className="flex gap-2">
+                    <Button asChild size="sm" variant="outline"><a href={open.doc.fileUrl} target="_blank" rel="noreferrer"><ExternalLink className="mr-1.5 h-4 w-4" />Full size</a></Button>
+                    <Button asChild size="sm" variant="outline"><a href={open.doc.fileUrl} download target="_blank" rel="noreferrer"><Download className="mr-1.5 h-4 w-4" />Download</a></Button>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 text-sm">Status: {statusBadge(open.doc.status)}</div>
+              {open.doc.adminNotes && <p className="rounded-md bg-muted/50 p-3 text-sm"><span className="font-medium">Review note:</span> {open.doc.adminNotes}</p>}
+
+              {open.doc.status === "pending" && (
+                <div className="flex gap-2">
+                  <Button onClick={() => review.mutate({ item: open, status: "approved" })} disabled={review.isPending}><Check className="mr-1.5 h-4 w-4" />Approve</Button>
+                  <Button variant="outline" className="text-destructive" onClick={() => { setRejecting(open); setReason(""); }} disabled={review.isPending}><X className="mr-1.5 h-4 w-4" />Reject</Button>
+                </div>
+              )}
+
+              <section>
+                <h3 className="mb-2 text-sm font-semibold">Previous submissions</h3>
+                {history.length === 0 ? <p className="text-sm text-muted-foreground">No earlier submissions of this document.</p> : (
+                  <ul className="divide-y rounded-md border text-sm">
+                    {history.map((h) => <li key={h.doc.id} className="flex items-center justify-between gap-2 px-3 py-2"><span>{fmt(h.doc.uploadedAt)}{h.doc.adminNotes ? ` · ${h.doc.adminNotes}` : ""}</span>{statusBadge(h.doc.status)}</li>)}
+                  </ul>
+                )}
+              </section>
+
+              <section>
+                <h3 className="mb-2 text-sm font-semibold">All documents from this artisan</h3>
+                <ul className="divide-y rounded-md border text-sm">
+                  {artisanDocs.map((d) => (
+                    <li key={d.doc.id}><button type="button" onClick={() => setOpenId(d.doc.id)} className={cn("flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-muted/40", d.doc.id === open.doc.id && "bg-muted/50")}><span className="break-words">{verificationDocumentTitle(d.doc)}</span>{statusBadge(d.doc.status)}</button></li>
+                  ))}
+                </ul>
+              </section>
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      <Dialog open={!!rejecting} onOpenChange={(o) => !o && setRejecting(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reject document</DialogTitle>
+            <DialogDescription>The artisan sees this reason and can upload a corrected replacement.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="reject-reason">Reason</Label>
+            <Textarea id="reject-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. The address is cut off at the bottom of the page." rows={4} />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRejecting(null)}>Cancel</Button>
+            <Button variant="destructive" disabled={reason.trim().length < 5 || review.isPending} onClick={() => rejecting && review.mutate({ item: rejecting, status: "rejected", notes: reason.trim() })}>
+              {review.isPending ? "Rejecting…" : "Reject document"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </AdminLayout>
+  );
+};
+
+export default Verification;

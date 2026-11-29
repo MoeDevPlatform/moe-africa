@@ -18,6 +18,7 @@ import {
   Sparkles,
   Activity,
   FlaskConical,
+  ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -51,12 +52,26 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
     testOrdersService.config().then(() => setTestOrdersAvailable(true)).catch(() => setTestOrdersAvailable(false));
   }, []);
 
-  const navigation = [
+  type NavItem = { name: string; href: string; icon: typeof Users; badge?: number; children?: { name: string; href: string }[] };
+  const navigation: NavItem[] = [
     { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
     { name: "Users", href: "/admin/users", icon: Users },
-    { name: "Artisans", href: "/admin/artisans", icon: Users },
-    { name: "Artisan Scores", href: "/admin/artisans/scores", icon: Gauge },
-    { name: "Products", href: "/admin/products", icon: Package },
+    {
+      name: "Artisans", href: "/admin/artisans", icon: Users,
+      children: [
+        { name: "Artisan View", href: "/admin/artisans" },
+        { name: "Artisan Performance", href: "/admin/artisans/performance" },
+        { name: "Artisan Scores", href: "/admin/artisans/scores" },
+        { name: "Document Verification", href: "/admin/verification" },
+      ],
+    },
+    {
+      name: "Products", href: "/admin/products", icon: Package,
+      children: [
+        { name: "Product View", href: "/admin/products" },
+        { name: "Product Performance", href: "/admin/products/performance" },
+      ],
+    },
     { name: "Sections", href: "/admin/sections", icon: LayoutList },
     { name: "Categories", href: "/admin/categories", icon: FolderTree },
     { name: "Customer Messages", href: "/admin/messages", icon: MessageSquare, badge: unreadMessages },
@@ -69,6 +84,15 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
     { name: "Behaviour", href: "/admin/behaviour", icon: Activity },
     { name: "Settings", href: "/admin/settings", icon: SettingsIcon },
   ];
+
+  const SUB_PAGES = ["/admin/artisans/performance", "/admin/artisans/scores", "/admin/products/performance", "/admin/verification"];
+  const isChildActive = (href: string) => {
+    const path = location.pathname;
+    if (SUB_PAGES.includes(href)) return path === href || path.startsWith(`${href}/`);
+    // "View" entries own the list and its detail pages, but not sibling sub-pages.
+    return (path === href || path.startsWith(`${href}/`)) && !SUB_PAGES.some((sp) => path === sp || path.startsWith(`${sp}/`));
+  };
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   const handleLogout = () => {
     logout();
@@ -106,13 +130,49 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
 
           <nav className="flex-1 min-h-0 overflow-y-auto space-y-1 px-4 py-6">
             {navigation.map((item) => {
-              const isActive =
-                item.href === "/admin/artisans"
-                  ? location.pathname === "/admin/artisans" ||
-                    (/^\/admin\/artisans\/\d+/.test(location.pathname) &&
-                      !location.pathname.startsWith("/admin/artisans/scores"))
-                  : location.pathname === item.href ||
-                    location.pathname.startsWith(`${item.href}/`);
+              if (item.children) {
+                const groupActive = item.children.some((c) => isChildActive(c.href));
+                const isOpen = expanded[item.name] ?? groupActive;
+                return (
+                  <div key={item.name}>
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => setExpanded((e) => ({ ...e, [item.name]: !isOpen }))}
+                      className={cn(
+                        "flex w-full items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors",
+                        groupActive ? "text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                      )}
+                    >
+                      <item.icon className="h-5 w-5 shrink-0" />
+                      <span className="flex-1 text-left">{item.name}</span>
+                      <ChevronDown className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")} />
+                    </button>
+                    {isOpen && (
+                      <div className="ml-6 mt-1 space-y-1 border-l border-border pl-3">
+                        {item.children.map((child) => {
+                          const active = isChildActive(child.href);
+                          return (
+                            <Link
+                              key={child.href}
+                              to={child.href}
+                              aria-current={active ? "page" : undefined}
+                              onClick={() => setSidebarOpen(false)}
+                              className={cn(
+                                "block rounded-md px-3 py-2 text-sm transition-colors",
+                                active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                              )}
+                            >
+                              {child.name}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+              const isActive = location.pathname === item.href || location.pathname.startsWith(`${item.href}/`);
               return (
                 <Link
                   key={item.name}

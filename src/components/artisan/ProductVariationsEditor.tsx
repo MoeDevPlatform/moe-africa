@@ -210,6 +210,9 @@ const ProductVariationsEditor = ({
                             variant="secondary"
                             className="gap-1 pr-1"
                           >
+                            {opt.colorHex ? (
+                              <span aria-hidden="true" className="h-3.5 w-3.5 rounded-full border border-border" style={{ backgroundColor: opt.colorHex }} />
+                            ) : null}
                             {opt.label}
                             {opt.priceOverride != null
                               ? ` · ₦${opt.priceOverride.toLocaleString()}`

@@ -29,6 +29,9 @@ import AdminDisputes from "./pages/admin/Disputes";
 import AdminCustomOrders from "./pages/admin/CustomOrders";
 import AdminBehaviour from "./pages/admin/Behaviour";
 import AdminTestOrders from "./pages/admin/TestOrders";
+import AdminProductPerformance from "./pages/admin/ProductPerformance";
+import AdminArtisanPerformance from "./pages/admin/ArtisanPerformance";
+import AdminVerification from "./pages/admin/Verification";
 import NotFound from "./pages/NotFound";
 import Landing from "./pages/marketplace/Landing";
 import MarketplaceHome from "./pages/marketplace/Home";
@@ -171,11 +174,14 @@ const App = () => (
                   <Route path="/admin" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><Dashboard /></ProtectedRoute>} />
                   <Route path="/admin/dashboard" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><Dashboard /></ProtectedRoute>} />
                   <Route path="/admin/artisans/scores" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><AdminArtisanScores /></ProtectedRoute>} />
+                  <Route path="/admin/artisans/performance" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><AdminArtisanPerformance /></ProtectedRoute>} />
+                  <Route path="/admin/verification" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><AdminVerification /></ProtectedRoute>} />
                   <Route path="/admin/artisans" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><Artisans /></ProtectedRoute>} />
                   <Route path="/admin/artisans/:id" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><ArtisanDetailAdmin /></ProtectedRoute>} />
                   <Route path="/admin/sections" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><AdminSections /></ProtectedRoute>} />
                   <Route path="/admin/sections/:sectionKey" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><AdminSectionDetail /></ProtectedRoute>} />
                   <Route path="/admin/providers" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><Artisans /></ProtectedRoute>} />
+                  <Route path="/admin/products/performance" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><AdminProductPerformance /></ProtectedRoute>} />
                   <Route path="/admin/products" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><Products /></ProtectedRoute>} />
                   <Route path="/admin/products/:id" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><ProductDetailAdmin /></ProtectedRoute>} />
                   <Route path="/admin/users" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><Users /></ProtectedRoute>} />

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ArtisanMetricVisibility from "@/components/admin/ArtisanMetricVisibility";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,6 +64,8 @@ const Settings = () => {
             Admin account security and session controls for {user?.email ?? "this account"}.
           </p>
         </div>
+
+        <ArtisanMetricVisibility />
 
         <Card>
           <CardHeader>

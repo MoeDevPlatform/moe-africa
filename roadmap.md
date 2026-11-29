@@ -1,3 +1,14 @@
+# Frontend implementation brief (verification, size guide, performance)
+- [x] Product edit error: size profiles sent without system fields.
+- [x] Customer Size Guide with type-specific illustration, cm/in, made-to-measure/one-size states.
+- [x] Colour options show swatch + name (product page, editor chips).
+- [x] Document-specific SAMPLE illustrations in verification guides.
+- [x] Admin Document Verification queue (tabs, search, type/date filters, detail with history, approve/reject with reason).
+- [x] Admin nav dropdowns; Product/Artisan Performance pages; artisan Performance tab; metric visibility settings — all show "not available yet" until server endpoints exist (backend-changes/07).
+- [ ] Product revisions + admin comparison: waiting on server contract (backend-changes/07).
+- [ ] 30-day periodic review reminders: waiting on server contract (backend-changes/07).
+- [ ] Add Product step-1 classification path + SEO guidance: not started this round.
+
 # Commerce frontend sprint
 - [x] Verification brief frontend: trace missing live name/key metadata, preserve replacement identity, improve selected-document guides and add focused checks.
 - [x] Messaging brief frontend: restore incoming inquiry visibility, correct admin filtered-page selection/deletion, and expand shared multiline/media presentation.

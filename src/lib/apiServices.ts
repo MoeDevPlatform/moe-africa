@@ -10,6 +10,7 @@ import { apiGet, apiPost, apiPatch, apiPut, apiDelete, MoeApiError } from "./moe
 import { mapVerificationDocument as mapVerificationDoc } from "./verificationDocumentMetadata";
 import { FALLBACK_IMAGE } from "./imageFallback";
 import { normalizeProductPreviews } from "./productPreviews";
+import { toEditableSizeProfiles } from "./productSizing";
 import { uniqueArtisanListings } from "./artisanListings";
 import { normalizeVariationTypes, type ProductVariationTypeDef } from "./productVariations";
 import {
@@ -3216,7 +3217,7 @@ export const adminService = {
     id: number,
     designedFor: string[],
     sizeProfiles: import("@/lib/productSizing").ProductSizeProfile[],
-  ) => apiPatch<Product>(`/admin/products/${id}/sizing`, { designedFor, sizeProfiles }),
+  ) => apiPatch<Product>(`/admin/products/${id}/sizing`, { designedFor, sizeProfiles: toEditableSizeProfiles(sizeProfiles) }),
   bulkUpdateProductAudience: (items: Array<{ id: number; designedFor: string[] }>) =>
     apiPost<{ updated: number }>("/admin/products/classification/bulk-approve", { items }),
   /** Admin product image upload (Cloudinary `moe/products`). Field name: `file`. */

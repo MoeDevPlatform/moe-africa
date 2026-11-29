@@ -129,20 +129,22 @@ const ProductVariationSelector = ({
                         key={opt.value}
                         type="button"
                         data-testid={testId}
-                        aria-label={opt.label}
                         aria-pressed={selected}
                         disabled={soldOut}
                         onClick={() => {
                           if (!soldOut) setValue(type.typeName, opt.value);
                         }}
                         className={cn(
-                          "h-10 w-10 rounded-full border-2 transition-all relative overflow-hidden",
-                          selected ? "border-primary scale-105 selected" : "border-transparent",
+                          "relative inline-flex items-center gap-2 overflow-hidden rounded-full border py-1 pl-1 pr-3 text-sm transition-colors",
+                          selected ? "border-primary ring-2 ring-primary/30 selected" : "border-border hover:border-primary/50",
                           soldOut && "variation-option--sold-out",
                         )}
-                        style={{ backgroundColor: opt.colorHex || "#ccc" }}
                         title={soldOut ? `${opt.label} — Sold out` : opt.label}
-                      />
+                      >
+                        <span aria-hidden="true" className="h-7 w-7 shrink-0 rounded-full border border-border" style={{ backgroundColor: opt.colorHex || "hsl(var(--muted))" }} />
+                        <span className={cn(selected && "font-medium")}>{opt.label}</span>
+                        {soldOut ? <span className="text-[10px] text-muted-foreground">Sold out</span> : null}
+                      </button>
                     );
                   }
 

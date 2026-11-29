@@ -25,6 +25,7 @@ import {
 } from "@/lib/verificationRules";
 import { verificationDocumentTitle as docTitle, VERIFICATION_DOCUMENT_LABELS as DOC_LABELS } from "@/lib/verificationDocumentMetadata";
 import { useAuth } from "@/contexts/AuthContext";
+import DocumentSampleIllustration from "@/components/artisan/DocumentSampleIllustration";
 
 const GUIDANCE: Record<VerificationDocumentType, { purpose: string; who: string; visible: string; steps: string[]; rejections: string[] }> = {
   id: {
@@ -56,17 +57,6 @@ const GUIDANCE: Record<VerificationDocumentType, { purpose: string; who: string;
     rejections: ["Missing or unclear name", "Unrelated to your business", "Unreadable file"],
   },
 };
-
-/** Illustrative template only — not a real document. */
-const SampleIllustration = ({ label }: { label: string }) => (
-  <svg viewBox="0 0 240 150" role="img" aria-label={`Sample illustration of a ${label}, not a real document`} className="w-full max-w-[240px] rounded-md border bg-muted">
-    <rect x="12" y="14" width="56" height="68" rx="4" className="fill-muted-foreground/20" />
-    {[20, 36, 52, 68].map((y) => <rect key={y} x="80" y={y} width={y === 20 ? 120 : 140} height="8" rx="3" className="fill-muted-foreground/25" />)}
-    <rect x="12" y="100" width="216" height="8" rx="3" className="fill-muted-foreground/20" />
-    <rect x="12" y="116" width="160" height="8" rx="3" className="fill-muted-foreground/20" />
-    <text x="120" y="88" textAnchor="middle" transform="rotate(-18 120 88)" className="fill-destructive/70" fontSize="30" fontWeight="700">SAMPLE</text>
-  </svg>
-);
 
 const statusBadge = (status: VerificationDocument["status"]) => {
   if (status === "approved") return <Badge className="bg-primary text-primary-foreground">Approved</Badge>;
@@ -226,10 +216,7 @@ const VerificationSection = () => {
                       <ul className="list-disc pl-5 text-muted-foreground">{guide.rejections.map((r) => <li key={r}>{r}</li>)}</ul>
                     </div>
                   </div>
-                  <figure className="space-y-1">
-                    <SampleIllustration label={DOC_LABELS[docType]} />
-                    <figcaption className="text-xs text-muted-foreground">Illustration only — not a real document.</figcaption>
-                  </figure>
+                  <DocumentSampleIllustration type={docType} customName={docType === "other" ? docName : undefined} />
                 </div>
               </AccordionContent>
             </AccordionItem>

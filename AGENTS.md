@@ -15,3 +15,7 @@
 - Use the shared multiline composer and public-history normalizer across messaging views; this keeps keyboard handling, message order and private-note exclusion consistent.
 - Remove archived rows only for server-confirmed IDs, retaining unconfirmed selections; count-only partial responses cannot identify successful deletions safely.
 - Normalize verification metadata centrally and preserve server document keys on replacement; custom names are metadata, not filenames or browser-only persistence.
+- Strip size profiles to editable fields with toEditableSizeProfiles before any product write; the DTO rejects system-managed version/timestamps.
+- Performance pages go through performanceApi and PerformanceView; 404/501 shows an unavailable state and null renders as "—", so metrics are never estimated.
+- Artisan-visible metrics come only from the server's visibleMetrics; the frontend catalogue holds labels, never visibility rules.
+- Size guide illustrations are chosen from saved productType/audience and show only measurement columns with saved values.

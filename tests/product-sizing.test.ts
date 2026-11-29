@@ -79,3 +79,27 @@ describe("product-specific sizing templates", () => {
     expect(keys).toEqual(expect.arrayContaining(["waist", "inseam"]));
   });
 });
+
+import { toEditableSizeProfiles } from "../src/lib/productSizing";
+
+describe("editable size profiles for product edits", () => {
+  test("drops system-managed version/createdAt/updatedAt but keeps ids and values", () => {
+    const loaded = [{
+      id: "p1", version: 3, createdAt: "x", updatedAt: "y", productId: 9,
+      audience: "women", productType: "dress", sizingSystem: "Dress chart", unit: "cm",
+      isMadeToMeasure: false, instructions: "", measurementDefinitions: [{ key: "bust", label: "Bust", kind: "body", required: true, createdAt: "x" }],
+      sizes: [{ id: "s1", label: "M", measurements: { bust: 90 }, position: 0, createdAt: "x", profileId: "p1" }],
+      fitChoices: [{ id: "f1", label: "Regular", description: "d", updatedAt: "y" }],
+    }] as never;
+    const [out] = toEditableSizeProfiles(loaded) as unknown as Record<string, unknown>[];
+    expect(out.version).toBeUndefined();
+    expect(out.createdAt).toBeUndefined();
+    expect(out.updatedAt).toBeUndefined();
+    expect(out.productId).toBeUndefined();
+    expect(out.id).toBe("p1");
+    const size = (out.sizes as Record<string, unknown>[])[0];
+    expect(size).toEqual({ id: "s1", label: "M", measurements: { bust: 90 }, position: 0 });
+    expect((out.fitChoices as Record<string, unknown>[])[0].updatedAt).toBeUndefined();
+    expect((out.measurementDefinitions as Record<string, unknown>[])[0].createdAt).toBeUndefined();
+  });
+});

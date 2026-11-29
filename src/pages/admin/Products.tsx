@@ -76,6 +76,7 @@ import {
   getProductTypeOption,
   validateSizeProfiles,
   type ProductSizeProfile,
+  toEditableSizeProfiles,
 } from "@/lib/productSizing";
 import DesignedForField from "@/components/products/DesignedForField";
 import {
@@ -287,7 +288,7 @@ const Products = () => {
           productForm.category,
           active[0]?.productType ?? sizeProfiles[0]?.productType,
         );
-        payload.sizeProfiles = typeOption && !typeOption.sizingApplicable ? [] : active;
+        payload.sizeProfiles = typeOption && !typeOption.sizingApplicable ? [] : toEditableSizeProfiles(active);
       }
 
       await adminService.createProduct(payload);

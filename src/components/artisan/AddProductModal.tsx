@@ -21,6 +21,7 @@ import {
   getProductTypeOption,
   validateSizeProfiles,
   type ProductSizeProfile,
+  toEditableSizeProfiles,
 } from "@/lib/productSizing";
 import DesignedForField from "@/components/products/DesignedForField";
 import {
@@ -315,7 +316,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
           active[0]?.productType ?? sizeProfiles[0]?.productType,
         );
         // Non-sizing product types (bags, furniture, etc.) must not persist apparel charts.
-        payload.sizeProfiles = typeOption && !typeOption.sizingApplicable ? [] : active;
+        payload.sizeProfiles = typeOption && !typeOption.sizingApplicable ? [] : toEditableSizeProfiles(active);
       }
 
       if (isEdit && editProduct) {
@@ -366,7 +367,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="commerce-dialog max-w-2xl max-h-[calc(100dvh-3rem)] overflow-y-auto">
+      <DialogContent className="commerce-dialog w-[calc(100vw-1.5rem)] max-w-2xl max-h-[calc(100dvh-3rem)] overflow-y-auto overflow-x-hidden [&>*]:min-w-0">
         <DialogHeader>
           <DialogTitle>{isEdit ? "Edit Product" : "Add New Product"}</DialogTitle>
           <DialogDescription>

@@ -392,7 +392,7 @@ const ProductSizingEditor = ({
                       Select the sizes you sell, then fill in only the measurements shown.
                     </p>
                   ) : (
-                    <div className="overflow-x-auto rounded-lg border bg-background">
+                    <div className="max-w-full overflow-x-auto rounded-lg border bg-background">
                       <table className="min-w-full text-sm">
                         <thead className="bg-muted/50 text-left">
                           <tr>
