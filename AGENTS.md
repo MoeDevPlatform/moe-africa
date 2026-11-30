@@ -13,6 +13,7 @@
 - Keep density refinements in shared responsive page roles; gallery, summary and inbox lanes get explicit proportionate tracks so desktop spacing never shrinks mobile gutters.
 - Combine artisan customer/provider inbox scopes in the shared messaging loader and preserve conversation IDs/context; this prevents view-specific visibility and identity drift.
 - Use the shared multiline composer and public-history normalizer across messaging views; this keeps keyboard handling, message order and private-note exclusion consistent.
+- Chat scrolling uses the actual viewport and follows updates only at the thread end; saved offsets are restoration data, not scroll commands, so reading history never triggers snapback.
 - Remove archived rows only for server-confirmed IDs, retaining unconfirmed selections; count-only partial responses cannot identify successful deletions safely.
 - Admin message selection uses source-qualified keys across the complete filtered inbox before client-side pagination; preserve page selection, batch conversation archives within the confirmed server limit, require matching Contact Us confirmation IDs, and refuse capped Contact Us directories rather than claiming exhaustive coverage.
 - Normalize verification metadata centrally and preserve server document keys on replacement; custom names are metadata, not filenames or browser-only persistence.

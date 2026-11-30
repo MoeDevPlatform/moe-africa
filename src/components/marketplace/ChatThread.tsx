@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import MessageComposerInput from "@/components/marketplace/MessageComposerInput";
 import { publicMessageHistory } from "@/lib/messagingInbox";
+import { useChatScroll } from "@/hooks/useChatScroll";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Send,
@@ -240,7 +241,6 @@ const ChatThread = ({
   };
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const restoreScrollRef = useRef(true);
   const [conversationId, setConversationId] = useState<number | null>(initialConversationId ?? null);
   const [historyStatus, setHistoryStatus] = useState<"idle" | "ready" | "error">("idle");
   const [historyAttempt, setHistoryAttempt] = useState(0);
@@ -426,21 +426,14 @@ const ChatThread = ({
     }
   }, [messages, convKey, listKey, conversationId, providerId, providerName, user?.id, incomingInquiry]);
 
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    if (restoreScrollRef.current && typeof scrollTop === "number" && scrollTop > 0) {
-      el.scrollTop = scrollTop;
-      restoreScrollRef.current = false;
-      return;
-    }
-    if (restoreScrollRef.current) {
-      el.scrollTop = el.scrollHeight;
-      restoreScrollRef.current = false;
-    } else {
-      el.scrollTop = el.scrollHeight;
-    }
-  }, [messages, scrollTop]);
+  useChatScroll({
+    rootRef: scrollRef,
+    identity: convKey,
+    ready: historyStatus === "ready",
+    revision: messages,
+    savedOffset: scrollTop,
+    onOffsetChange: onScrollTopChange,
+  });
 
   const clearPending = () => {
     if (pending?.previewUrl) URL.revokeObjectURL(pending.previewUrl);
@@ -1036,7 +1029,7 @@ const ChatThread = ({
         <div
           ref={scrollRef}
           className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4"
-          onScroll={(e) => onScrollTopChange?.(e.currentTarget.scrollTop)}
+          data-testid="messages-scroll-viewport"
         >
           {messageList}
         </div>

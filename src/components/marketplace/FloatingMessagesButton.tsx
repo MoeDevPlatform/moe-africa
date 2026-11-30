@@ -288,7 +288,7 @@ const FloatingMessagesButton = () => {
         onDraftChange={(value) =>
           setDrafts((prev) => ({ ...prev, [activeDraftKey]: value }))
         }
-        scrollTop={scrollTops[activeDraftKey] ?? 0}
+        scrollTop={scrollTops[activeDraftKey]}
         onScrollTopChange={(value) =>
           setScrollTops((prev) => ({ ...prev, [activeDraftKey]: value }))
         }
