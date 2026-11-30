@@ -1,4 +1,4 @@
-import { apiGet, apiPut, MoeApiError } from "./moeApi";
+import { apiGet, apiPatch, MoeApiError } from "./moeApi";
 
 export interface PerformanceRow { id: number | string; [key: string]: unknown }
 export interface TrendPoint { date: string; [key: string]: number | string | null }
@@ -35,6 +35,7 @@ export const performanceApi = {
   adminArtisan: (id: string | number, q: PerformanceQuery) => call(() => apiGet<{ trend?: TrendPoint[]; metrics?: Record<string, unknown> }>(`/admin/performance/artisans/${id}`, clean(q))),
   myProducts: (q: PerformanceQuery) => call(() => apiGet<PerformanceResponse>("/artisans/me/performance/products", clean(q))),
   myProduct: (id: string | number, q: PerformanceQuery) => call(() => apiGet<{ trend?: TrendPoint[]; metrics?: Record<string, unknown> }>(`/artisans/me/performance/products/${id}`, clean(q))),
-  getMetricVisibility: () => call(() => apiGet<{ metrics: Record<string, boolean> }>("/admin/settings/artisan-metric-visibility")),
-  setMetricVisibility: (metrics: Record<string, boolean>) => call(() => apiPut<{ metrics: Record<string, boolean> }>("/admin/settings/artisan-metric-visibility", { metrics })),
+  getMetricVisibility: () => call(() => apiGet<{ metrics: Record<string, boolean> }>("/admin/settings/artisan-metrics")),
+  setMetricVisibility: (metrics: Record<string, boolean>) =>
+    call(() => apiPatch<{ metrics: Record<string, boolean> }>("/admin/settings/artisan-metrics", metrics)),
 };
