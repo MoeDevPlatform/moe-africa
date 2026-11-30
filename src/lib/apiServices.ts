@@ -12,7 +12,7 @@ import { FALLBACK_IMAGE } from "./imageFallback";
 import { normalizeProductPreviews } from "./productPreviews";
 import { toEditableSizeProfiles } from "./productSizing";
 import { uniqueArtisanListings } from "./artisanListings";
-import { loadAdminInbox } from "./messagingInbox";
+import { loadAdminInbox, contactDirectoryMayBeTruncated } from "./messagingInbox";
 import { normalizeVariationTypes, type ProductVariationTypeDef } from "./productVariations";
 import {
   Product,
@@ -3346,6 +3346,7 @@ export const adminService = {
       };
     };
 
+    let contactDirectoryCapped = false;
     try {
       // Preferred: GET /admin/messages (merged inbox; filter contact_us)
       const rows: Array<Record<string, unknown>> = [];
@@ -3357,9 +3358,14 @@ export const adminService = {
         rows.push(...(res.data ?? []).filter(row => row.source === "contact_us" || row.kind === "contact_us"));
         if (!Number.isFinite(res.pagination?.totalPages) || page >= (res.pagination?.totalPages ?? 1) || !res.data?.length) break;
       }
-      if (rows.length > 0) return rows.map(mapContactRow);
+      contactDirectoryCapped = contactDirectoryMayBeTruncated(rows.length);
+      if (!contactDirectoryCapped && rows.length > 0) return rows.map(mapContactRow);
     } catch {
       /* fall through */
+    }
+
+    if (contactDirectoryCapped) {
+      throw new Error("The server limits Contact Us results to 500. Complete all-page selection is unavailable until that limit is removed; no messages were archived.");
     }
 
     try {

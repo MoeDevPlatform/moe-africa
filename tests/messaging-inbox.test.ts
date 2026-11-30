@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { loadMessagingInbox, loadAdminInbox, publicMessageHistory, shouldSendOnEnter, confirmedDeletedIds } from "../src/lib/messagingInbox";
+import { loadMessagingInbox, loadAdminInbox, publicMessageHistory, shouldSendOnEnter, confirmedDeletedIds, contactDirectoryMayBeTruncated } from "../src/lib/messagingInbox";
 import type { Conversation, Message } from "../src/lib/apiServices";
 
 const conversation = (id: number): Conversation => ({ id, customerId: 2, providerId: 9, customerName: "Ada", providerName: "Studio", lastMessage: "Hello", lastMessageTime: "2026-11-24T10:00:00Z", unreadCount: 1 });
@@ -43,3 +43,8 @@ test("partial bulk archive removes only confirmed IDs", () => expect(confirmedDe
 test("failed bulk archive retains every selected ID", () => expect(confirmedDeletedIds([41,42], { success: false, deleted: 0 })).toEqual([]));
 test("ambiguous count-only partial archive does not hide unconfirmed rows", () => expect(confirmedDeletedIds([41,42], { success: true, deleted: 1 })).toEqual([]));
 test("complete legacy bulk archive confirms every requested ID", () => expect(confirmedDeletedIds([41,42], { success: true, deleted: 2 })).toEqual([41,42]));
+test("the server's 500 Contact Us cap must never be labelled a complete directory", () => {
+  expect(contactDirectoryMayBeTruncated(499)).toBe(false);
+  expect(contactDirectoryMayBeTruncated(500)).toBe(true);
+  expect(contactDirectoryMayBeTruncated(501)).toBe(true);
+});

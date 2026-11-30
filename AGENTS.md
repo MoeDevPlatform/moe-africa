@@ -14,7 +14,7 @@
 - Combine artisan customer/provider inbox scopes in the shared messaging loader and preserve conversation IDs/context; this prevents view-specific visibility and identity drift.
 - Use the shared multiline composer and public-history normalizer across messaging views; this keeps keyboard handling, message order and private-note exclusion consistent.
 - Remove archived rows only for server-confirmed IDs, retaining unconfirmed selections; count-only partial responses cannot identify successful deletions safely.
-- Admin message selection uses source-qualified keys and current-page scope; dispatch deletions only through confirmed source-specific contracts so Contact Us IDs never reach conversation archive endpoints.
+- Admin message selection uses source-qualified keys across the complete filtered inbox before client-side pagination; preserve page selection, batch conversation archives within the confirmed server limit, require matching Contact Us confirmation IDs, and refuse capped Contact Us directories rather than claiming exhaustive coverage.
 - Normalize verification metadata centrally and preserve server document keys on replacement; custom names are metadata, not filenames or browser-only persistence.
 - Strip size profiles to editable fields with toEditableSizeProfiles before any product write; the DTO rejects system-managed version/timestamps.
 - Performance pages go through performanceApi and PerformanceView; 404/501 shows an unavailable state and null renders as "—", so metrics are never estimated.

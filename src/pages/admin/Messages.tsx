@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import MessageComposerInput from "@/components/marketplace/MessageComposerInput";
 import MessageAttachmentView from "@/components/marketplace/MessageAttachmentView";
 import { loadAdminInbox } from "@/lib/messagingInbox";
-import { adminMessageKey, deleteAdminMessageTargets, retainVisibleSelection, selectedPageKeys, type AdminMessageTarget } from "@/lib/adminMessageSelection";
+import { adminMessageKey, deleteAdminMessageTargets, retainMatchingSelection, matchingMessageKeys, matchingSelectionState, selectedMessageTargets, type AdminMessageTarget } from "@/lib/adminMessageSelection";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
@@ -133,19 +133,14 @@ const AdminMessages = () => {
     () => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
     [filtered, page],
   );
-  const visibleSelectableIds = useMemo(
-    () => selectedPageKeys(visibleRows.filter(isSelectableConversation), targetOf),
-    [visibleRows],
+  // The existing loader completes all server pages before client-side pagination.
+  // Selection therefore uses the filtered directory, never the display-page slice.
+  const matchingSelectableIds = useMemo(
+    () => matchingMessageKeys(filtered, targetOf),
+    [filtered],
   );
-  const allVisibleSelected =
-    visibleSelectableIds.length > 0 &&
-    visibleSelectableIds.every((id) => selectedIds.has(id));
-  const someVisibleSelected = visibleSelectableIds.some((id) => selectedIds.has(id));
-  const selectAllChecked: boolean | "indeterminate" = allVisibleSelected
-    ? true
-    : someVisibleSelected
-      ? "indeterminate"
-      : false;
+  const selectAllChecked = matchingSelectionState(selectedIds, matchingSelectableIds);
+  const selectedTargets = useMemo(() => selectedMessageTargets(filtered, selectedIds, targetOf), [filtered, selectedIds]);
 
   const clearSelection = () => setSelectedIds(new Set());
 
@@ -217,12 +212,13 @@ const AdminMessages = () => {
   }, [searchQuery]);
 
   useEffect(() => {
-    setSelectedIds(previous => retainVisibleSelection(previous, visibleSelectableIds));
-  }, [visibleSelectableIds]);
+    setSelectedIds(previous => retainMatchingSelection(previous, matchingSelectableIds));
+  }, [matchingSelectableIds]);
 
   useEffect(() => {
     // Clear selection when tab/filter changes so hidden rows are never bulk-acted.
     clearSelection();
+    setPendingBulkDelete(false);
     setPage(1);
   }, [category]);
 
@@ -347,15 +343,8 @@ const AdminMessages = () => {
     });
   };
 
-  const toggleSelectAllVisible = (checked: boolean) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      for (const id of visibleSelectableIds) {
-        if (checked) next.add(id);
-        else next.delete(id);
-      }
-      return next;
-    });
+  const toggleSelectAllMatching = (checked: boolean) => {
+    setSelectedIds(checked ? new Set(matchingSelectableIds) : new Set());
   };
 
   const handleSearchSubmit = (e: FormEvent) => {
@@ -388,7 +377,7 @@ const AdminMessages = () => {
         if (response?.success === false) throw new Error("The server did not archive this conversation.");
       } else if (targetOf(removed).kind === "contact_message") {
         const response = await adminService.archiveContactMessage(targetOf(removed).id);
-        if (response?.success === false) throw new Error("The server did not archive this Contact Us message.");
+        if (response?.success !== true || response.id !== targetOf(removed).id) throw new Error("The server did not confirm this Contact Us message was archived.");
       } else {
         throw new Error("This support ticket type cannot be archived from Customer Messages.");
       }
@@ -416,7 +405,7 @@ const AdminMessages = () => {
   const handleBulkDelete = async (e?: MouseEvent) => {
     e?.preventDefault();
     if (deletingLockRef.current) return;
-    const targets = visibleRows.filter(row => selectedIds.has(keyOf(row))).map(targetOf);
+    const targets = selectedTargets;
     if (targets.length === 0) return;
     deletingLockRef.current = true;
     ++listRequestRef.current;
@@ -433,7 +422,7 @@ const AdminMessages = () => {
       }
       if (result.failedKeys.length > 0) {
         const contactsFailed = targets.some(target => target.kind !== "conversation" && result.failedKeys.includes(adminMessageKey(target)));
-        toast.error(`${result.failedKeys.length} conversation${result.failedKeys.length === 1 ? " was" : "s were"} not archived; still selected for retry.${contactsFailed ? " Contact Us deletion needs a confirmed server operation." : " The server did not confirm deletion; refresh before retrying."}`);
+        toast.error(`${result.failedKeys.length} conversation${result.failedKeys.length === 1 ? " was" : "s were"} not archived; still selected for retry.${contactsFailed ? " Contact Us archiving was not confirmed, or this legacy support ticket is unsupported." : " The server did not confirm deletion; refresh before retrying."}`);
       }
       if (conversationId && targets.some(target => removedIds.has(adminMessageKey(target)) && target.kind === "conversation" && target.id === Number(conversationId))) navigate("/admin/messages");
     } catch (err: unknown) {
@@ -625,11 +614,14 @@ const AdminMessages = () => {
               type="button"
               variant="ghost"
               onClick={() => {
+                if (deletingLockRef.current) return;
+                setPendingBulkDelete(false);
                 setSearchInput("");
                 setSearchQuery("");
                 setPage(1);
                 loadList("", { clearSelection: true });
               }}
+              disabled={deleting}
             >
               Clear search
             </Button>
@@ -671,6 +663,9 @@ const AdminMessages = () => {
             <span className="text-sm font-medium" data-testid="admin-messages-selected-count">
               {selectedIds.size} selected
             </span>
+            <span className="text-sm text-muted-foreground" data-testid="admin-messages-selection-scope">
+              {selectAllChecked === true ? `All ${matchingSelectableIds.length} matching messages selected across all pages` : `${selectedIds.size} of ${matchingSelectableIds.length} matching messages selected across all pages`}
+            </span>
             <Button
               type="button"
               variant="outline"
@@ -705,18 +700,18 @@ const AdminMessages = () => {
           <Card className="p-8 text-center text-muted-foreground">No messages in this category</Card>
         ) : (
           <div className="space-y-2">
-            {visibleSelectableIds.length > 0 ? (
+            {matchingSelectableIds.length > 0 ? (
               <div className="flex items-center gap-2 px-1">
                 <Checkbox
                   id="admin-messages-select-all"
                   disabled={deleting}
                   checked={selectAllChecked}
-                  onCheckedChange={(v) => toggleSelectAllVisible(v === true)}
-                  aria-label="Select all on this page"
+                  onCheckedChange={(v) => toggleSelectAllMatching(v === true)}
+                  aria-label="Select all matching messages across all pages"
                   data-testid="admin-messages-select-all"
                 />
                 <label htmlFor="admin-messages-select-all" className="text-sm text-muted-foreground">
-                  Select all on this page
+                  Select all matching messages across all pages
                 </label>
               </div>
             ) : null}
@@ -820,8 +815,8 @@ const AdminMessages = () => {
             <div className="flex flex-wrap items-center justify-between gap-3 pt-3" aria-label="Message pagination">
               <span className="text-sm text-muted-foreground">Page {page} of {Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))} · {filtered.length} messages</span>
               <div className="flex gap-2">
-                <Button variant="outline" disabled={page === 1 || deleting} onClick={() => { clearSelection(); setPage(p => p - 1); }}>Previous</Button>
-                <Button variant="outline" disabled={page * PAGE_SIZE >= filtered.length || deleting} onClick={() => { clearSelection(); setPage(p => p + 1); }}>Next</Button>
+                <Button variant="outline" disabled={page === 1 || deleting} onClick={() => setPage(p => p - 1)}>Previous</Button>
+                <Button variant="outline" disabled={page * PAGE_SIZE >= filtered.length || deleting} onClick={() => setPage(p => p + 1)}>Next</Button>
               </div>
             </div>
           </div>
@@ -839,7 +834,7 @@ const AdminMessages = () => {
             <AlertDialogTitle>Archive this conversation?</AlertDialogTitle>
             <AlertDialogDescription>
               Only this conversation will be submitted for removal, following its existing retention rules.
-              {pendingDelete && targetOf(pendingDelete).kind !== "conversation" ? " Contact Us removal is awaiting a confirmed server operation; it will remain visible if unavailable." : " Message history is retained for audit."}
+              {pendingDelete && targetOf(pendingDelete).kind === "support_ticket" ? " This legacy support-ticket type has no archive operation; it will remain visible." : " Message history is retained for audit."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -867,9 +862,9 @@ const AdminMessages = () => {
               Archive {selectedIds.size} conversation{selectedIds.size === 1 ? "" : "s"}?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Selected conversations will leave active lists. Related user accounts, orders, and
+              Selected conversations across all pages will leave active lists. Related user accounts, orders, and
               products are not affected. Existing retention rules are preserved.
-              {visibleRows.some(row => selectedIds.has(keyOf(row)) && targetOf(row).kind !== "conversation") ? " Contact Us removal is awaiting a confirmed server operation; unavailable removals will remain selected." : " Message history is retained for audit."}
+              {selectedTargets.some(target => target.kind === "support_ticket") ? " Legacy support-ticket removals are unsupported and will remain selected." : " Message history is retained for audit; unconfirmed removals remain selected for retry."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

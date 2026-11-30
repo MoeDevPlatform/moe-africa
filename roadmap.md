@@ -1,6 +1,8 @@
-# Urgent admin message selection/deletion
-- [ ] Audit source identifiers and deletion contracts; fix mixed-type page selection, partial deletion and incoming-list refresh.
-- [ ] Run isolated mixed-message regression checks; document exact server requirements without touching live conversations.
+# Admin messages — all matching results
+- [x] Select all filtered results across client-side pages, preserve exclusions/navigation, clear selection on filter changes, and archive the full selection.
+- [x] Run isolated three-page mixed-source tests and report PASS/FAIL/NOT TESTED without production access or deployment — docs/admin-messages-all-pages-verification.md.
+- [x] Inspect uploaded admin/conversation server files; confirm Contact Us archive identities and batch complete conversation selections within the 200-ID server limit.
+- [ ] Remove the server's 500-record Contact Us cap / add server-owned all-matching filters and runtime-verify authorization/archive with disposable records — waiting on external server changes and isolated database access; legacy support-ticket archive remains unsupported.
 
 # Frontend implementation brief (verification, size guide, performance)
 - [x] Product edit error: size profiles sent without system fields.

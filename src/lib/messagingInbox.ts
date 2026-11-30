@@ -46,3 +46,6 @@ export async function loadAdminInbox<T extends { id: number }>(list: (page: numb
   }
   return [...new Map(rows.map(c => [c.id, c])).values()];
 }
+
+/** Uploaded admin service caps this source at 500 before pagination. */
+export const contactDirectoryMayBeTruncated = (count: number): boolean => count >= 500;
