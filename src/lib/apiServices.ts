@@ -633,6 +633,7 @@ const normalizeProduct = (raw: Record<string, any>): Product => {
       raw.provider?.isCustomOrderEligible === true,
     // Item 10 — preserve approval status for artisan dashboard / admin UI.
     ...(raw.status ? { status: raw.status } : {}),
+    ...(typeof raw.rejectionReason === "string" ? { rejectionReason: raw.rejectionReason } : {}),
     ...(raw.customisationRequired != null ? { customisationRequired: !!raw.customisationRequired } : {}),
     stockCount:
       typeof raw.stockCount === "number"

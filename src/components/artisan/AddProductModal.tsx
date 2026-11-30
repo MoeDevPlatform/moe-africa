@@ -1,5 +1,5 @@
 import { FALLBACK_IMAGE } from "@/lib/imageFallback";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from "@/components/ui/dialog";
@@ -102,7 +102,6 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
   const [variationTypes, setVariationTypes] = useState<ProductVariationTypeDef[]>([]);
   const [sizeProfiles, setSizeProfiles] = useState<ProductSizeProfile[]>([]);
   const [productType, setProductType] = useState("");
-  const firstInvalidRef = useRef<HTMLElement | null>(null);
 
   // Hydrate form when opening in edit mode (or reset when switching back to add).
   useEffect(() => {
@@ -167,7 +166,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
     setImageError("");
   }, [open, editProduct]);
 
-  const updateForm = (field: string, value: string | string[]) =>
+  const updateForm = (field: string, value: string | string[]) => {
     setForm((prev) => {
       const next = { ...prev, [field]: value };
       if (field === "category" && typeof value === "string" && value !== prev.category) {
@@ -176,6 +175,34 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
       }
       return next;
     });
+    const errorKey = field as keyof ProductFieldErrors;
+    if (["name", "description", "category", "priceMin", "priceMax", "estimatedDelivery"].includes(field)) {
+      clearFieldError(errorKey);
+    }
+  };
+
+  const clearFieldError = (field: keyof ProductFieldErrors) =>
+    setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
+
+  const focusFirstInvalid = (errors: ProductFieldErrors) => {
+    const selectors: Record<keyof ProductFieldErrors, string> = {
+      name: "#product-name",
+      description: "#product-desc",
+      category: "#product-category",
+      productType: "[data-product-type-picker] button",
+      designedFor: "[data-testid='designed-for-field'] input, [data-testid='designed-for-field'] button",
+      sizeProfiles: "[data-testid='product-sizing-editor']",
+      priceMin: "#priceMin",
+      priceMax: "#priceMax",
+      estimatedDelivery: "#delivery",
+    };
+    const key = (Object.keys(errors) as Array<keyof ProductFieldErrors>)[0];
+    if (!key) return;
+    const element = document.querySelector<HTMLElement>(selectors[key]);
+    if (!element) return;
+    element.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (key !== "sizeProfiles") element.focus({ preventScroll: true });
+  };
 
   const addTag = (tag: string) => {
     const t = tag.trim();
@@ -287,7 +314,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
     const errors = collectFieldErrors();
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
-      requestAnimationFrame(() => firstInvalidRef.current?.focus());
+      requestAnimationFrame(() => focusFirstInvalid(errors));
       return;
     }
     setFieldErrors({});
@@ -378,23 +405,30 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
   };
 
   const liveValidationErrors = collectFieldErrors();
+  const hasBlockingErrors = Object.keys(liveValidationErrors).length > 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="commerce-dialog w-[calc(100vw-1.5rem)] max-w-2xl max-h-[calc(100dvh-3rem)] overflow-y-auto overflow-x-hidden [&>*]:min-w-0">
         <DialogHeader>
           <DialogTitle>{isEdit ? "Edit Product" : "Add New Product"}</DialogTitle>
-          <DialogDescription>
+        <DialogDescription>
             {isEdit ? "Update the product details below." : "Fill in the product details below."} Fields marked with * are required.
           </DialogDescription>
         </DialogHeader>
+
+        {isEdit && editProduct?.status === "rejected" && editProduct.rejectionReason && (
+          <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm" role="note">
+            <p className="font-medium text-destructive">Rejection reason</p>
+            <p className="text-muted-foreground">{editProduct.rejectionReason}</p>
+          </div>
+        )}
 
         <div className="space-y-6 py-3">
           <div className="space-y-2">
             <Label htmlFor="product-name">Product Name *</Label>
             <Input
               id="product-name"
-              ref={(node) => { if (fieldErrors.name) firstInvalidRef.current = node; }}
               placeholder="e.g. Custom Ankara Jacket"
               value={form.name}
               onChange={(e) => updateForm("name", e.target.value)}
@@ -422,8 +456,8 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
 
           <div className="space-y-2">
             <Label>Category *</Label>
-            <Select value={form.category} onValueChange={(v) => updateForm("category", v)}>
-              <SelectTrigger>
+            <Select value={form.category} onValueChange={(v) => { updateForm("category", v); clearFieldError("category"); }}>
+              <SelectTrigger id="product-category" aria-invalid={!!fieldErrors.category}>
                 <SelectValue placeholder="Select a category" />
               </SelectTrigger>
               <SelectContent className="bg-card">
@@ -467,7 +501,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
             audiences={form.designedFor}
             value={sizeProfiles}
             onChange={setSizeProfiles}
-            onProductTypeChange={setProductType}
+            onProductTypeChange={(value) => { setProductType(value); clearFieldError("productType"); clearFieldError("sizeProfiles"); }}
             disabled={isSubmitting}
             error={fieldErrors.sizeProfiles}
           />
@@ -679,7 +713,9 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={isSubmitting || isUploading || Object.keys(liveValidationErrors).length > 0}
+            aria-disabled={hasBlockingErrors || isSubmitting || isUploading}
+            aria-describedby={hasBlockingErrors ? "product-form-validation" : undefined}
+            className={hasBlockingErrors ? "cursor-not-allowed opacity-60" : undefined}
             data-testid={isEdit ? "save-variations-btn" : "submit-product-btn"}
           >
             {isSubmitting ? (
@@ -688,8 +724,8 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
               isEdit ? "Save Changes" : "Add Product"
             )}
           </Button>
-          {Object.keys(liveValidationErrors).length > 0 && (
-            <p className="w-full text-xs text-destructive" role="status">
+          {hasBlockingErrors && (
+            <p id="product-form-validation" className="w-full text-xs text-destructive" role="status">
               Complete the required fields before saving. {Object.values(liveValidationErrors)[0]}
             </p>
           )}

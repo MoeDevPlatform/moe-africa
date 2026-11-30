@@ -32,6 +32,7 @@ export interface Product {
   isCustomOrderEligible?: boolean;
   /** Admin approval status (item 10) — only present on backend-sourced products. */
   status?: "pending" | "approved" | "rejected" | "draft";
+  rejectionReason?: string | null;
   /** When true, cart requires a customisation payload (item 7). Defaults to false. */
   customisationRequired?: boolean;
   stockCount?: number | null;
