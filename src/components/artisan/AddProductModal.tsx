@@ -1,5 +1,5 @@
 import { FALLBACK_IMAGE } from "@/lib/imageFallback";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from "@/components/ui/dialog";
@@ -19,6 +19,7 @@ import type { ProductVariationTypeDef } from "@/lib/productVariations";
 import ProductSizingEditor from "@/components/products/ProductSizingEditor";
 import {
   getProductTypeOption,
+  productTypesForCategory,
   validateSizeProfiles,
   type ProductSizeProfile,
   toEditableSizeProfiles,
@@ -66,6 +67,7 @@ type ProductFieldErrors = {
   estimatedDelivery?: string;
   designedFor?: string;
   sizeProfiles?: string;
+  productType?: string;
 };
 
 interface UploadedImage {
@@ -99,6 +101,8 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
   const [isUploading, setIsUploading] = useState(false);
   const [variationTypes, setVariationTypes] = useState<ProductVariationTypeDef[]>([]);
   const [sizeProfiles, setSizeProfiles] = useState<ProductSizeProfile[]>([]);
+  const [productType, setProductType] = useState("");
+  const firstInvalidRef = useRef<HTMLElement | null>(null);
 
   // Hydrate form when opening in edit mode (or reset when switching back to add).
   useEffect(() => {
@@ -132,6 +136,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
           ? editProduct.designedFor
           : [],
       });
+      setProductType(editProduct.productType ?? editProduct.sizeProfiles?.[0]?.productType ?? "");
       setImages(
         (editProduct.images ?? []).map((url) => ({ url, name: url, previewUrl: url })),
       );
@@ -155,6 +160,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
       setImages([]);
       setVariationTypes([]);
       setSizeProfiles([]);
+      setProductType("");
     }
     setSubmitError("");
     setFieldErrors({});
@@ -237,6 +243,9 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
     if (!form.name.trim()) errors.name = "Product name is required.";
     if (!form.description.trim()) errors.description = "Description is required.";
     if (!form.category) errors.category = "Please select a category.";
+    if (productTypesForCategory(form.category).length > 0 && !productType) {
+      errors.productType = "Choose what you are selling.";
+    }
     if (requiresProductAudience(form.category) && form.designedFor.length === 0) {
       errors.designedFor = "Select at least one audience for clothing or footwear.";
     }
@@ -278,6 +287,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
     const errors = collectFieldErrors();
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
+      requestAnimationFrame(() => firstInvalidRef.current?.focus());
       return;
     }
     setFieldErrors({});
@@ -289,6 +299,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
         description: form.description.trim(),
         category: toCategoryValue(form.category),
         designedFor: form.designedFor,
+        productType: productType || undefined,
         currency: "NGN",
         priceMin: Number(form.priceMin),
         priceMax: Number(form.priceMax),
@@ -350,6 +361,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
       setImages([]);
       setVariationTypes([]);
       setSizeProfiles([]);
+      setProductType("");
       setForm({
         name: "", description: "", category: "", priceMin: "", priceMax: "",
         materials: "", estimatedDelivery: "", tags: [], stockCount: "",
@@ -364,6 +376,8 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
       setIsSubmitting(false);
     }
   };
+
+  const liveValidationErrors = collectFieldErrors();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -380,6 +394,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
             <Label htmlFor="product-name">Product Name *</Label>
             <Input
               id="product-name"
+              ref={(node) => { if (fieldErrors.name) firstInvalidRef.current = node; }}
               placeholder="e.g. Custom Ankara Jacket"
               value={form.name}
               onChange={(e) => updateForm("name", e.target.value)}
@@ -452,9 +467,13 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
             audiences={form.designedFor}
             value={sizeProfiles}
             onChange={setSizeProfiles}
+            onProductTypeChange={setProductType}
             disabled={isSubmitting}
             error={fieldErrors.sizeProfiles}
           />
+          {fieldErrors.productType && (
+            <p className="text-xs text-destructive" role="alert">{fieldErrors.productType}</p>
+          )}
 
           <div className="space-y-2">
             <p className="text-sm font-medium">Colours, materials & other options</p>
@@ -660,9 +679,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
           </Button>
           <Button
             onClick={handleSubmit}
-            // Keep clickable when invalid so field errors (e.g. estimated delivery)
-            // can surface; only block during in-flight work.
-            disabled={isSubmitting || isUploading}
+            disabled={isSubmitting || isUploading || Object.keys(liveValidationErrors).length > 0}
             data-testid={isEdit ? "save-variations-btn" : "submit-product-btn"}
           >
             {isSubmitting ? (
@@ -671,6 +688,11 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
               isEdit ? "Save Changes" : "Add Product"
             )}
           </Button>
+          {Object.keys(liveValidationErrors).length > 0 && (
+            <p className="w-full text-xs text-destructive" role="status">
+              Complete the required fields before saving. {Object.values(liveValidationErrors)[0]}
+            </p>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

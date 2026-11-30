@@ -620,6 +620,7 @@ const normalizeProduct = (raw: Record<string, any>): Product => {
       ? { artisanName: raw.artisanName.trim() }
       : {}),
     category: (raw.category ?? "tailoring") as Product["category"],
+    productType: typeof raw.productType === "string" ? raw.productType : null,
     designedFor: Array.isArray(raw.designedFor) ? raw.designedFor : [],
     audienceClassificationStatus:
       typeof raw.audienceClassificationStatus === "string"

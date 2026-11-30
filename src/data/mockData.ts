@@ -23,6 +23,7 @@ export interface Product {
   tags: string[];
   images: string[];
   category: string;
+  productType?: string | null;
   designedFor?: Array<"men" | "women" | "children" | "unisex">;
   audienceClassificationStatus?: string;
   providerId: number;

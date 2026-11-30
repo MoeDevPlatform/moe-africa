@@ -141,6 +141,7 @@ const Products = () => {
     name: "",
     description: "",
     category: "",
+    productType: "",
     priceMin: "",
     priceMax: "",
     estimatedDelivery: "",
@@ -182,6 +183,7 @@ const Products = () => {
       name: "",
       description: "",
       category: "",
+      productType: "",
       priceMin: "",
       priceMax: "",
       estimatedDelivery: "",
@@ -266,6 +268,7 @@ const Products = () => {
         name: productForm.name.trim(),
         description: productForm.description.trim(),
         category: productForm.category || undefined,
+        productType: productForm.productType || undefined,
         priceMin: Number(productForm.priceMin) || 0,
         estimatedDelivery: productForm.estimatedDelivery.trim(),
         artisanId: Number(productForm.artisanId),
@@ -1054,7 +1057,7 @@ const Products = () => {
               <Select
                 value={productForm.category}
                 onValueChange={(v) => {
-                  setProductForm({ ...productForm, category: v });
+                  setProductForm({ ...productForm, category: v, productType: "" });
                   setSizeProfiles([]);
                 }}
               >
@@ -1087,6 +1090,7 @@ const Products = () => {
               audiences={productForm.designedFor}
               value={sizeProfiles}
               onChange={setSizeProfiles}
+              onProductTypeChange={(productType) => setProductForm((prev) => ({ ...prev, productType }))}
               disabled={adding}
             />
             <p className="text-xs text-muted-foreground">

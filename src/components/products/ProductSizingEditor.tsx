@@ -29,6 +29,7 @@ interface ProductSizingEditorProps {
   audiences: ProductAudience[];
   value: ProductSizeProfile[];
   onChange: (profiles: ProductSizeProfile[]) => void;
+  onProductTypeChange?: (productType: string) => void;
   disabled?: boolean;
   error?: string;
 }
@@ -53,6 +54,7 @@ const ProductSizingEditor = ({
   audiences,
   value,
   onChange,
+  onProductTypeChange,
   disabled,
   error,
 }: ProductSizingEditorProps) => {
@@ -91,6 +93,7 @@ const ProductSizingEditor = ({
   if (!typeOptions.length) return null;
 
   const setProductType = (productType: string) => {
+    onProductTypeChange?.(productType);
     const option = getProductTypeOption(category, productType);
     if (!option?.sizingApplicable) {
       // Non-sizing types keep a lightweight profile marker without charts.
