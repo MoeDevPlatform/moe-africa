@@ -3374,6 +3374,8 @@ export const adminService = {
       throw new Error("Contact Us messages could not be loaded. Refresh before deleting messages.");
     }
   },
+  archiveContactMessage: (id: number) =>
+    apiDelete<{ success: boolean; id: number }>(`/admin/messages/contact/${id}`),
 
   listArtisanVerificationDocuments: async (artisanUserId: number) => {
     const res = await apiGet<

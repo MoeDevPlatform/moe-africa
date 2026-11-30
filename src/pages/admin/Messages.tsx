@@ -56,15 +56,11 @@ const targetOf = (c: InboxRow): AdminMessageTarget => c.selectionTarget ?? { kin
 const keyOf = (c: InboxRow) => adminMessageKey(targetOf(c));
 const isSelectableConversation = (c: InboxRow) => Number.isSafeInteger(targetOf(c).id) && targetOf(c).id > 0;
 
-// No Contact Us archive route is documented. Never guess a destructive URL or
-// send its synthetic inbox ID to the unrelated conversation archive operation.
-const unavailableContactArchive = async (): Promise<{ success: boolean }> => {
-  throw new Error("Contact Us deletion needs the server's confirmed archive operation.");
-};
 const deleteTargets = (targets: AdminMessageTarget[]) => deleteAdminMessageTargets(targets, {
   conversations: ids => adminMessagingService.bulkDeleteConversations(ids),
-  contactMessage: unavailableContactArchive,
-  supportTicket: unavailableContactArchive,
+  contactMessage: id => adminService.archiveContactMessage(id),
+  // Legacy support-ticket rows are not part of the Contact Us archive scope.
+  supportTicket: async () => { throw new Error("This support ticket type cannot be archived from Customer Messages."); },
 });
 
 const ticketToRow = (t: SupportTicket): InboxRow => ({
@@ -390,8 +386,11 @@ const AdminMessages = () => {
       if (targetOf(removed).kind === "conversation") {
         const response = await adminMessagingService.deleteConversation(targetOf(removed).id);
         if (response?.success === false) throw new Error("The server did not archive this conversation.");
+      } else if (targetOf(removed).kind === "contact_message") {
+        const response = await adminService.archiveContactMessage(targetOf(removed).id);
+        if (response?.success === false) throw new Error("The server did not archive this Contact Us message.");
       } else {
-        await unavailableContactArchive();
+        throw new Error("This support ticket type cannot be archived from Customer Messages.");
       }
       setConversations((prev) => prev.filter((c) => keyOf(c) !== keyOf(removed)));
       setSelectedIds((prev) => {
