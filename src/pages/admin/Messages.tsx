@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import MessageComposerInput from "@/components/marketplace/MessageComposerInput";
 import MessageAttachmentView from "@/components/marketplace/MessageAttachmentView";
-import { confirmedDeletedIds, loadAdminInbox } from "@/lib/messagingInbox";
+import { loadAdminInbox } from "@/lib/messagingInbox";
+import { adminMessageKey, deleteAdminMessageTargets, retainVisibleSelection, selectedPageKeys, type AdminMessageTarget } from "@/lib/adminMessageSelection";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
@@ -49,14 +50,27 @@ import VoiceComposer from "@/components/marketplace/VoiceComposer";
 import VoiceMessagePlayer from "@/components/marketplace/VoiceMessagePlayer";
 import type { VoiceDraft } from "@/lib/voiceRecording";
 
-type InboxRow = AdminConversation & { ticketId?: number };
+type InboxRow = AdminConversation & { ticketId?: number; selectionTarget?: AdminMessageTarget };
 
-const isSelectableConversation = (c: Pick<InboxRow, "id" | "source">) =>
-  c.source !== "contact_us" && Number.isFinite(c.id) && c.id > 0;
+const targetOf = (c: InboxRow): AdminMessageTarget => c.selectionTarget ?? { kind: "conversation", id: c.id };
+const keyOf = (c: InboxRow) => adminMessageKey(targetOf(c));
+const isSelectableConversation = (c: InboxRow) => Number.isSafeInteger(targetOf(c).id) && targetOf(c).id > 0;
+
+// No Contact Us archive route is documented. Never guess a destructive URL or
+// send its synthetic inbox ID to the unrelated conversation archive operation.
+const unavailableContactArchive = async (): Promise<{ success: boolean }> => {
+  throw new Error("Contact Us deletion needs the server's confirmed archive operation.");
+};
+const deleteTargets = (targets: AdminMessageTarget[]) => deleteAdminMessageTargets(targets, {
+  conversations: ids => adminMessagingService.bulkDeleteConversations(ids),
+  contactMessage: unavailableContactArchive,
+  supportTicket: unavailableContactArchive,
+});
 
 const ticketToRow = (t: SupportTicket): InboxRow => ({
   id: -t.id,
   ticketId: t.id,
+  selectionTarget: { kind: t.adminMessageKind ?? "support_ticket", id: t.id },
   customerId: t.customerId ?? 0,
   providerId: 0,
   providerName: "MoE Support",
@@ -112,7 +126,7 @@ const AdminMessages = () => {
   const sendLockRef = useRef(false);
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const deletingLockRef = useRef(false);
   const activeTab = CATEGORY_TABS.find((t) => t.key === category) ?? CATEGORY_TABS[0];
   const filtered = useMemo(
@@ -124,7 +138,7 @@ const AdminMessages = () => {
     [filtered, page],
   );
   const visibleSelectableIds = useMemo(
-    () => visibleRows.filter(isSelectableConversation).map((c) => c.id),
+    () => selectedPageKeys(visibleRows.filter(isSelectableConversation), targetOf),
     [visibleRows],
   );
   const allVisibleSelected =
@@ -139,8 +153,9 @@ const AdminMessages = () => {
 
   const clearSelection = () => setSelectedIds(new Set());
 
-  const loadList = (q?: string, opts?: { clearSelection?: boolean }) => {
-    setIsLoading(true);
+  const loadList = (q?: string, opts?: { clearSelection?: boolean; background?: boolean }) => {
+    if (deletingLockRef.current) return;
+    if (!opts?.background) setIsLoading(true);
     const query = (q ?? searchQuery).trim();
     const requestId = ++listRequestRef.current;
     const shouldClearSelection = opts?.clearSelection !== false;
@@ -181,16 +196,16 @@ const AdminMessages = () => {
         else {
           // Drop ids that are no longer in the active list (e.g. soft-deleted elsewhere).
           const alive = new Set(
-            merged.filter(isSelectableConversation).map((c) => c.id),
+            merged.filter(isSelectableConversation).map(keyOf),
           );
           setSelectedIds((prev) => {
-            const next = new Set<number>();
+            const next = new Set<string>();
             for (const id of prev) if (alive.has(id)) next.add(id);
             return next;
           });
         }
       })
-      .catch((e: Error) => toast.error(e.message || "Failed to load conversations"))
+      .catch((e: Error) => { if (requestId === listRequestRef.current) toast.error(e.message || "Failed to load conversations"); })
       .finally(() => { if (requestId === listRequestRef.current) setIsLoading(false); });
   };
 
@@ -198,6 +213,16 @@ const AdminMessages = () => {
     loadList();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => loadList(searchQuery, { clearSelection: false, background: true }), 30_000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery]);
+
+  useEffect(() => {
+    setSelectedIds(previous => retainVisibleSelection(previous, visibleSelectableIds));
+  }, [visibleSelectableIds]);
 
   useEffect(() => {
     // Clear selection when tab/filter changes so hidden rows are never bulk-acted.
@@ -317,8 +342,7 @@ const AdminMessages = () => {
     }
   };
 
-  const toggleSelect = (id: number, checked: boolean) => {
-    if (!Number.isFinite(id) || id <= 0) return;
+  const toggleSelect = (id: string, checked: boolean) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
       if (checked) next.add(id);
@@ -355,20 +379,25 @@ const AdminMessages = () => {
     const removed = pendingDelete;
     if (!removed) return;
     if (!isSelectableConversation(removed)) {
-      toast.error("Contact Us submissions cannot be deleted here");
-      setPendingDelete(null);
+      toast.error("This message has no valid server identifier; it has not been deleted.");
       return;
     }
     deletingLockRef.current = true;
+    ++listRequestRef.current;
+    setIsLoading(false);
     setDeleting(true);
     try {
-      const response = await adminMessagingService.deleteConversation(removed.id);
-      if (response?.success === false) throw new Error("The server did not archive this conversation.");
-      setConversations((prev) => prev.filter((c) => c.id !== removed.id));
+      if (targetOf(removed).kind === "conversation") {
+        const response = await adminMessagingService.deleteConversation(targetOf(removed).id);
+        if (response?.success === false) throw new Error("The server did not archive this conversation.");
+      } else {
+        await unavailableContactArchive();
+      }
+      setConversations((prev) => prev.filter((c) => keyOf(c) !== keyOf(removed)));
       setSelectedIds((prev) => {
-        if (!prev.has(removed.id)) return prev;
+        if (!prev.has(keyOf(removed))) return prev;
         const next = new Set(prev);
-        next.delete(removed.id);
+        next.delete(keyOf(removed));
         return next;
       });
       setPendingDelete(null);
@@ -376,7 +405,6 @@ const AdminMessages = () => {
       if (conversationId && Number(conversationId) === removed.id) {
         navigate("/admin/messages");
       }
-      loadList(undefined, { clearSelection: false });
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Failed to delete conversation");
       // Keep dialog open / selection intact for retry.
@@ -389,22 +417,26 @@ const AdminMessages = () => {
   const handleBulkDelete = async (e?: MouseEvent) => {
     e?.preventDefault();
     if (deletingLockRef.current) return;
-    const ids = [...selectedIds].filter((id) => Number.isFinite(id) && id > 0);
-    if (ids.length === 0) return;
+    const targets = visibleRows.filter(row => selectedIds.has(keyOf(row))).map(targetOf);
+    if (targets.length === 0) return;
     deletingLockRef.current = true;
+    ++listRequestRef.current;
+    setIsLoading(false);
     setDeleting(true);
     try {
-      const res = await adminMessagingService.bulkDeleteConversations(ids);
-      const deletedIds = confirmedDeletedIds(ids, res);
-      if (deletedIds.length === 0) throw new Error("The server did not confirm which conversations were archived. Your selection is retained; refresh before retrying.");
-      const removedIds = new Set(deletedIds);
-      setConversations(prev => prev.filter(c => !removedIds.has(c.id)));
+      const result = await deleteTargets(targets);
+      const removedIds = new Set(result.deletedKeys);
+      setConversations(prev => prev.filter(c => !removedIds.has(keyOf(c))));
       setSelectedIds(prev => new Set([...prev].filter(id => !removedIds.has(id))));
-      setPendingBulkDelete(false);
-      toast.success(`Archived ${deletedIds.length} conversation${deletedIds.length === 1 ? "" : "s"}`);
-      if (deletedIds.length < ids.length) toast.error("Some conversations were not archived. Their selection is retained.");
-      if (conversationId && removedIds.has(Number(conversationId))) navigate("/admin/messages");
-      loadList(undefined, { clearSelection: false });
+      if (result.deletedKeys.length > 0) {
+        setPendingBulkDelete(false);
+        toast.success(`Archived ${result.deletedKeys.length} conversation${result.deletedKeys.length === 1 ? "" : "s"}`);
+      }
+      if (result.failedKeys.length > 0) {
+        const contactsFailed = targets.some(target => target.kind !== "conversation" && result.failedKeys.includes(adminMessageKey(target)));
+        toast.error(`${result.failedKeys.length} conversation${result.failedKeys.length === 1 ? " was" : "s were"} not archived; still selected for retry.${contactsFailed ? " Contact Us deletion needs a confirmed server operation." : " The server did not confirm deletion; refresh before retrying."}`);
+      }
+      if (conversationId && targets.some(target => removedIds.has(adminMessageKey(target)) && target.kind === "conversation" && target.id === Number(conversationId))) navigate("/admin/messages");
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Bulk delete failed");
       // Preserve selection for retry; leave confirmation dialog open.
@@ -611,8 +643,9 @@ const AdminMessages = () => {
               const count = conversations.filter(t.match).length;
               const active = category === t.key;
               return (
-                <button
+                <Button
                   key={t.key}
+                  variant="ghost"
                   role="tab"
                   disabled={deleting}
                   aria-selected={active}
@@ -625,7 +658,7 @@ const AdminMessages = () => {
                 >
                   {t.label}
                   <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs">{count}</span>
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -692,10 +725,11 @@ const AdminMessages = () => {
               const selectable = isSelectableConversation(c);
               return (
                 <Card
-                  key={c.id}
+                  key={keyOf(c)}
                   className="p-4 hover:border-primary transition-colors"
                   data-testid="admin-message-row"
                   data-conversation-id={c.id}
+                  data-selection-key={keyOf(c)}
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                     <div className="flex w-full items-start gap-3 min-w-0 flex-1">
@@ -707,8 +741,8 @@ const AdminMessages = () => {
                         >
                           <Checkbox
                             disabled={deleting}
-                            checked={selectedIds.has(c.id)}
-                            onCheckedChange={(v) => toggleSelect(c.id, v === true)}
+                            checked={selectedIds.has(keyOf(c))}
+                            onCheckedChange={(v) => toggleSelect(keyOf(c), v === true)}
                             aria-label={`Select conversation ${c.id}`}
                             data-testid="admin-message-select"
                             data-conversation-id={c.id}
@@ -805,8 +839,8 @@ const AdminMessages = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Archive this conversation?</AlertDialogTitle>
             <AlertDialogDescription>
-              The conversation will be removed from active lists. Messages and attachments are
-              retained for audit history and are not permanently destroyed.
+              Only this conversation will be submitted for removal, following its existing retention rules.
+              {pendingDelete && targetOf(pendingDelete).kind !== "conversation" ? " Contact Us removal is awaiting a confirmed server operation; it will remain visible if unavailable." : " Message history is retained for audit."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -835,7 +869,8 @@ const AdminMessages = () => {
             </AlertDialogTitle>
             <AlertDialogDescription>
               Selected conversations will leave active lists. Related user accounts, orders, and
-              products are not affected. Message history is retained for audit.
+              products are not affected. Existing retention rules are preserved.
+              {visibleRows.some(row => selectedIds.has(keyOf(row)) && targetOf(row).kind !== "conversation") ? " Contact Us removal is awaiting a confirmed server operation; unavailable removals will remain selected." : " Message history is retained for audit."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

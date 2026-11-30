@@ -12,6 +12,7 @@ import { FALLBACK_IMAGE } from "./imageFallback";
 import { normalizeProductPreviews } from "./productPreviews";
 import { toEditableSizeProfiles } from "./productSizing";
 import { uniqueArtisanListings } from "./artisanListings";
+import { loadAdminInbox } from "./messagingInbox";
 import { normalizeVariationTypes, type ProductVariationTypeDef } from "./productVariations";
 import {
   Product,
@@ -2448,6 +2449,8 @@ export const notificationsService = {
 
 export interface SupportTicket {
   id: number;
+  /** Admin inbox origin: IDs from these stores are not interchangeable. */
+  adminMessageKind?: "contact_message" | "support_ticket";
   customerId?: number;
   type: "contact" | "order_issue" | "report" | "return_request";
   orderId?: string;
@@ -3319,6 +3322,7 @@ export const adminService = {
       const id = Number(row.contactMessageId ?? row.id ?? 0);
       return {
         id,
+        adminMessageKind: "contact_message",
         type: "contact",
         orderId: undefined,
         subject: typeof row.subject === "string" ? row.subject : "",
@@ -3344,26 +3348,30 @@ export const adminService = {
 
     try {
       // Preferred: GET /admin/messages (merged inbox; filter contact_us)
-      const res = await apiGet<{
-        data?: Array<Record<string, unknown>>;
-      }>("/admin/messages", { pageSize: 100 });
-      const rows = (res.data ?? []).filter(
-        (r) => r.source === "contact_us" || r.kind === "contact_us",
-      );
+      const rows: Array<Record<string, unknown>> = [];
+      for (let page = 1; ; page++) {
+        const res = await apiGet<{
+          data?: Array<Record<string, unknown>>;
+          pagination?: Pagination;
+        }>("/admin/messages", { page, pageSize: 100 });
+        rows.push(...(res.data ?? []).filter(row => row.source === "contact_us" || row.kind === "contact_us"));
+        if (!Number.isFinite(res.pagination?.totalPages) || page >= (res.pagination?.totalPages ?? 1) || !res.data?.length) break;
+      }
       if (rows.length > 0) return rows.map(mapContactRow);
     } catch {
       /* fall through */
     }
 
     try {
-      const res = await apiGet<PaginatedResponse<SupportTicket> | SupportTicket[]>(
-        "/admin/support/tickets",
-        { type: "contact" },
-      );
-      if (Array.isArray(res)) return res;
-      return res.data ?? [];
+      const rows = await loadAdminInbox(async page => {
+        const res = await apiGet<PaginatedResponse<SupportTicket> | SupportTicket[]>(
+          "/admin/support/tickets", { type: "contact", page, pageSize: 100 },
+        );
+        return Array.isArray(res) ? { data: res } : res;
+      });
+      return rows.filter(row => row.type === "contact").map(row => ({ ...row, adminMessageKind: "support_ticket" as const }));
     } catch {
-      return [];
+      throw new Error("Contact Us messages could not be loaded. Refresh before deleting messages.");
     }
   },
 

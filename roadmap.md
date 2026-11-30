@@ -1,3 +1,7 @@
+# Urgent admin message selection/deletion
+- [ ] Audit source identifiers and deletion contracts; fix mixed-type page selection, partial deletion and incoming-list refresh.
+- [ ] Run isolated mixed-message regression checks; document exact server requirements without touching live conversations.
+
 # Frontend implementation brief (verification, size guide, performance)
 - [x] Product edit error: size profiles sent without system fields.
 - [x] Customer Size Guide with type-specific illustration, cm/in, made-to-measure/one-size states.
