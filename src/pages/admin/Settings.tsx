@@ -74,7 +74,7 @@ const Settings = () => {
               Security status
             </CardTitle>
             <CardDescription>
-              Only controls with a working backend are listed. Decorative toggles are not shown.
+              Account security and available configuration.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
@@ -89,10 +89,10 @@ const Settings = () => {
               <div>
                 <p className="font-medium">Failed-login lockout</p>
                 <p className="text-muted-foreground">
-                  5 consecutive failures → temporary 5-minute lock (server-enforced)
+                  Server implementation status has not been verified.
                 </p>
               </div>
-              <Badge>Active</Badge>
+              <Badge variant="outline">Not verified</Badge>
             </div>
             <div className="flex items-center justify-between gap-3 rounded-md border border-border p-3">
               <div>

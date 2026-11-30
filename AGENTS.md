@@ -19,5 +19,7 @@
 - Normalize verification metadata centrally and preserve server document keys on replacement; custom names are metadata, not filenames or browser-only persistence.
 - Strip size profiles to editable fields with toEditableSizeProfiles before any product write; the DTO rejects system-managed version/timestamps.
 - Performance pages go through performanceApi and PerformanceView; 404/501 shows an unavailable state and null renders as "—", so metrics are never estimated.
+- Product detail reports render only detail-response fields, never list-row fallbacks; query by product identity and dates to isolate loading/error state and currency amounts.
+- Metric visibility controls intersect known labels with the server's boolean catalogue and PATCH only changed keys; saved server state is restored on failure so unknown controls and false confirmations cannot appear.
 - Artisan-visible metrics come only from the server's visibleMetrics; the frontend catalogue holds labels, never visibility rules.
 - Size guide illustrations are chosen from saved productType/audience and show only measurement columns with saved values.

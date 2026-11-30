@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, BarChart3, Search } from "lucide-react";
@@ -10,14 +10,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { DATE_RANGES, formatMetric, rangeToDates, type MetricDef } from "@/lib/performanceMetrics";
-import { EndpointUnavailableError, type PerformanceQuery, type PerformanceResponse, type PerformanceRow, type TrendPoint } from "@/lib/performanceApi";
+import { EndpointUnavailableError, type PerformanceDetailResponse, type PerformanceQuery, type PerformanceResponse, type PerformanceRow, type TrendPoint } from "@/lib/performanceApi";
 
 export interface PerformanceColumn extends MetricDef { primary?: boolean }
 
 interface Props {
   queryKey: string;
   fetchList: (q: PerformanceQuery) => Promise<PerformanceResponse>;
-  fetchDetail?: (id: string | number, q: PerformanceQuery) => Promise<{ trend?: TrendPoint[]; metrics?: Record<string, unknown> }>;
+  fetchDetail?: (id: string | number, q: PerformanceQuery) => Promise<PerformanceDetailResponse>;
+  renderDetail?: (response: PerformanceDetailResponse) => ReactNode;
   /** First column (name) renderer key. */
   nameKey: string;
   nameLabel: string;
@@ -69,7 +70,7 @@ const TrendChart = ({ points, series }: { points: TrendPoint[]; series: MetricDe
   );
 };
 
-const PerformanceView = ({ queryKey, fetchList, fetchDetail, nameKey, nameLabel, columns, summary, trendSeries, filterVisible, searchPlaceholder, emptyText }: Props) => {
+const PerformanceView = ({ queryKey, fetchList, fetchDetail, renderDetail, nameKey, nameLabel, columns, summary, trendSeries, filterVisible, searchPlaceholder, emptyText }: Props) => {
   const [params, setParams] = useSearchParams();
   const range = params.get("range") ?? "30d";
   const q = params.get("q") ?? "";
@@ -89,7 +90,10 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, nameKey, nameLabel,
   const list = useQuery({ queryKey: [queryKey, query], queryFn: () => fetchList(query), retry: (n, e) => !(e instanceof EndpointUnavailableError) && n < 1 });
   const detail = useQuery({
     queryKey: [queryKey, "detail", selected?.id, query.from, query.to],
-    queryFn: () => fetchDetail!(selected!.id, query),
+    queryFn: () => {
+      if (!selected || !fetchDetail) throw new Error("No report selected.");
+      return fetchDetail(selected.id, query);
+    },
     enabled: !!selected && !!fetchDetail,
     retry: false,
   });
@@ -174,7 +178,7 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, nameKey, nameLabel,
                     ))
                   : (res?.data ?? []).length === 0
                     ? <tr><td colSpan={shownColumns.length + 1} className="px-3 py-10 text-center text-muted-foreground">{emptyText}</td></tr>
-                    : res!.data.map((row) => (
+                    : (res?.data ?? []).map((row) => (
                         <tr key={row.id} className="cursor-pointer border-t hover:bg-muted/40" onClick={() => setSelected(row)}>
                           <th scope="row" className="sticky left-0 max-w-[220px] truncate bg-background px-3 py-2 text-left font-medium">
                             <button type="button" className="truncate text-left hover:underline" onClick={(e) => { e.stopPropagation(); setSelected(row); }}>
@@ -208,15 +212,20 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, nameKey, nameLabel,
                 <SheetTitle>{String(selected[nameKey] ?? `#${selected.id}`)}</SheetTitle>
                 <SheetDescription>{DATE_RANGES.find((r) => r.value === range)?.label}</SheetDescription>
               </SheetHeader>
-              <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+              {fetchDetail && detail.isLoading ? <div role="status" aria-label="Loading product report" className="mt-5 space-y-4"><Skeleton className="h-24 w-full" /><Skeleton className="h-56 w-full" /></div> : fetchDetail && detail.isError ? (
+                <div role="alert" className="mt-5 text-sm">
+                  <p>{detail.error instanceof EndpointUnavailableError ? "This detailed report is unavailable." : "Couldn't load this report."}</p>
+                  <Button variant="outline" size="sm" className="mt-3" onClick={() => detail.refetch()}>Retry report</Button>
+                </div>
+              ) : renderDetail && detail.data ? renderDetail(detail.data) : <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
                 {shownColumns.map((c) => (
                   <div key={c.key} className="border-b pb-2">
                     <dt className="text-xs text-muted-foreground">{c.label}</dt>
-                    <dd className="font-medium tabular-nums">{formatMetric(detail.data?.metrics?.[c.key] ?? selected[c.key], c.format)}</dd>
+                    <dd className="font-medium tabular-nums">{formatMetric(fetchDetail ? detail.data?.metrics?.[c.key] : selected[c.key], c.format)}</dd>
                   </div>
                 ))}
-              </dl>
-              {fetchDetail && (
+              </dl>}
+              {fetchDetail && !renderDetail && !detail.isLoading && !detail.isError && (
                 <div className="mt-5">
                   {detail.isLoading ? <Skeleton className="h-56 w-full" /> : detail.isError ? (
                     <p className="text-sm text-muted-foreground">{detail.error instanceof EndpointUnavailableError ? "Detailed history isn't available on the server yet." : "Couldn't load detailed history."}</p>

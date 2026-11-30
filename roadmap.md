@@ -1,3 +1,10 @@
+# Product performance and admin settings integration
+- [x] Correct product detail response mapping and loading/error/empty transitions using the uploaded analytics contract (identity, image and schedule inside metrics).
+- [x] Render only server-supported metric toggles, persist changed keys, restore saved values on failed saves.
+- [x] Replace unverified lockout claims with honest status; preserve sign-in/session status and unavailable 2FA.
+- [x] Run isolated desktop/mobile API-contract and browser checks; document root causes and per-scenario results in docs/product-performance-settings-integration.md, no production changes or deployment.
+- [ ] Verify failed-login lockout and real database persistence — waiting on login-service/security contract and disposable server test environment; no production attempts/settings changes permitted.
+
 # Admin messages — all matching results
 - [x] Select all filtered results across client-side pages, preserve exclusions/navigation, clear selection on filter changes, and archive the full selection.
 - [x] Run isolated three-page mixed-source tests and report PASS/FAIL/NOT TESTED without production access or deployment — docs/admin-messages-all-pages-verification.md.

@@ -1,5 +1,6 @@
 import AdminLayout from "@/components/admin/AdminLayout";
 import PerformanceView, { type PerformanceColumn } from "@/components/performance/PerformanceView";
+import ProductPerformanceReport from "@/components/performance/ProductPerformanceReport";
 import { performanceApi } from "@/lib/performanceApi";
 import type { MetricDef } from "@/lib/performanceMetrics";
 
@@ -20,7 +21,7 @@ const COLUMNS: PerformanceColumn[] = [
 ];
 
 const SUMMARY: MetricDef[] = [
-  { key: "totalProducts", label: "Total products", format: "number", group: "Catalogue" },
+  { key: "productCount", label: "Total products", format: "number", group: "Catalogue" },
   { key: "approvedProducts", label: "Approved", format: "number", group: "Catalogue" },
   { key: "pendingApproval", label: "Pending approval", format: "number", group: "Catalogue" },
   { key: "dueForReview", label: "Due for review", format: "number", group: "Catalogue" },
@@ -51,6 +52,7 @@ const ProductPerformance = () => (
         queryKey="admin-product-performance"
         fetchList={performanceApi.adminProducts}
         fetchDetail={performanceApi.adminProduct}
+        renderDetail={response => <ProductPerformanceReport response={response} />}
         nameKey="name" nameLabel="Product"
         columns={COLUMNS} summary={SUMMARY} trendSeries={TREND}
         searchPlaceholder="Search products or artisans"
