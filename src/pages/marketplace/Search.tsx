@@ -154,29 +154,32 @@ const MarketplaceSearch = () => {
             <Input
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
-              className="h-12 rounded-full border-primary/40 pl-12 pr-24"
+              className="h-12 rounded-full border-primary/40 pl-12 pr-32"
               placeholder="Search products, artisans and services"
               aria-label="Search the marketplace"
               autoFocus={!query}
             />
-            {draft && (
-              <button
-                type="button"
-                onClick={() => {
-                  setDraft("");
-                  const next = new URLSearchParams(searchParams);
-                  next.delete("q");
-                  setSearchParams(next);
-                }}
-                className="absolute right-16 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-accent"
-                aria-label="Clear search"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            )}
-            <Button type="submit" size="sm" className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full">
-              Search
-            </Button>
+            {/* Clear and submit share one row so the gap between them can never collapse. */}
+            <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-2">
+              {draft && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraft("");
+                    const next = new URLSearchParams(searchParams);
+                    next.delete("q");
+                    setSearchParams(next);
+                  }}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+                  aria-label="Clear search"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+              <Button type="submit" size="sm" className="shrink-0 rounded-full">
+                Search
+              </Button>
+            </div>
           </form>
 
           {query && (
