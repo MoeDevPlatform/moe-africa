@@ -80,6 +80,12 @@ const ProductSizingEditor = ({
     if (audiences.length && !audiences.includes(activeAudience)) setActiveAudience(audiences[0]);
   }, [activeAudience, audiences]);
 
+  // Validation errors may be inside the advanced sizing panel; open it before
+  // the parent form scrolls the editor into view.
+  useEffect(() => {
+    if (error) setAdvancedOpen(true);
+  }, [error]);
+
   useEffect(() => {
     if (!missing.length || !isSizingCategory(category) || !sizingNeeded) return;
     onChange([

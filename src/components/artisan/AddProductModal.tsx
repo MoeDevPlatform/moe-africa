@@ -191,7 +191,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
       category: "#product-category",
       productType: "[data-product-type-picker] button",
       designedFor: "[data-testid='designed-for-field'] input, [data-testid='designed-for-field'] button",
-      sizeProfiles: "[data-testid='product-sizing-editor']",
+      sizeProfiles: "[data-testid='product-sizing-editor'] input, [data-testid='product-sizing-editor'] button",
       priceMin: "#priceMin",
       priceMax: "#priceMax",
       estimatedDelivery: "#delivery",
@@ -500,7 +500,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
             category={form.category}
             audiences={form.designedFor}
             value={sizeProfiles}
-            onChange={setSizeProfiles}
+            onChange={(profiles) => { setSizeProfiles(profiles); clearFieldError("sizeProfiles"); }}
             onProductTypeChange={(value) => { setProductType(value); clearFieldError("productType"); clearFieldError("sizeProfiles"); }}
             disabled={isSubmitting}
             error={fieldErrors.sizeProfiles}
