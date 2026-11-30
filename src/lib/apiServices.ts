@@ -3384,6 +3384,15 @@ export const adminService = {
     const rows = Array.isArray(res) ? res : (res.data ?? []);
     return rows.map((r) => mapVerificationDoc(r as Record<string, unknown>));
   },
+  getArtisanVerificationDocumentFile: async (artisanUserId: number, documentId: number): Promise<Blob> => {
+    const base = (import.meta.env?.VITE_API_BASE_URL ?? import.meta.env?.VITE_MOE_API_BASE_URL ?? "http://localhost:3000/api").replace(/\/$/, "");
+    const token = localStorage.getItem("moe_access_token");
+    const response = await fetch(`${base}/admin/artisans/${artisanUserId}/documents/${documentId}/file`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    if (!response.ok) throw new MoeApiError("Document file could not be opened", response.status);
+    return response.blob();
+  },
 
   reviewVerificationDocument: async (
     artisanUserId: number,

@@ -75,6 +75,30 @@ const Verification = () => {
   const [rejecting, setRejecting] = useState<QueueItem | null>(null);
   const [reason, setReason] = useState("");
   const [search, setSearch] = useState(filters.q);
+  const [openingFile, setOpeningFile] = useState(false);
+
+  const openDocumentFile = async (download: boolean) => {
+    if (!open) return;
+    setOpeningFile(true);
+    try {
+      const blob = await adminService.getArtisanVerificationDocumentFile(open.artisan.id, open.doc.id);
+      const url = URL.createObjectURL(blob);
+      if (download) {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${verificationDocumentTitle(open.doc)}-${open.doc.id}`;
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } else {
+        window.open(url, "_blank", "noopener,noreferrer");
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Document file could not be opened");
+    } finally {
+      setOpeningFile(false);
+    }
+  };
 
   const review = useMutation({
     mutationFn: ({ item, status, notes }: { item: QueueItem; status: "approved" | "rejected"; notes?: string }) =>
@@ -181,8 +205,8 @@ const Verification = () => {
                 )) : <p className="text-sm text-muted-foreground">No file attached.</p>}
                 {open.doc.fileUrl && (
                   <div className="flex gap-2">
-                    <Button asChild size="sm" variant="outline"><a href={open.doc.fileUrl} target="_blank" rel="noreferrer"><ExternalLink className="mr-1.5 h-4 w-4" />Full size</a></Button>
-                    <Button asChild size="sm" variant="outline"><a href={open.doc.fileUrl} download target="_blank" rel="noreferrer"><Download className="mr-1.5 h-4 w-4" />Download</a></Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => void openDocumentFile(false)} disabled={openingFile}><ExternalLink className="mr-1.5 h-4 w-4" />Full size</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => void openDocumentFile(true)} disabled={openingFile}><Download className="mr-1.5 h-4 w-4" />Download</Button>
                   </div>
                 )}
               </div>
