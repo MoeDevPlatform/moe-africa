@@ -3391,7 +3391,7 @@ export const adminService = {
     return rows.map((r) => mapVerificationDoc(r as Record<string, unknown>));
   },
   getArtisanVerificationDocumentFile: async (artisanUserId: number, documentId: number): Promise<Blob> => {
-    const base = (import.meta.env?.VITE_API_BASE_URL ?? import.meta.env?.VITE_MOE_API_BASE_URL ?? "http://localhost:3000/api").replace(/\/$/, "");
+    const base = (import.meta.env?.VITE_API_BASE_URL ?? import.meta.env?.VITE_MOE_API_BASE_URL ?? "https://moe-backend.duckdns.org").replace(/\/$/, "");
     const token = localStorage.getItem("moe_access_token");
     const response = await fetch(`${base}/admin/artisans/${artisanUserId}/documents/${documentId}/file`, {
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
