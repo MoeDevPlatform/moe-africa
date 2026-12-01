@@ -1193,6 +1193,11 @@ export interface Order {
   customerId: number;
   productId: number;
   productName: string;
+  customerName: string | null;
+  customerEmail: string | null;
+  artisanName: string | null;
+  artisanEmail: string | null;
+  currentStatus: string;
   productImage: string;
   providerId: number;
   providerName: string;
