@@ -47,13 +47,13 @@ export default function ProductPerformanceReport({ response }: { response: Perfo
         {revenues.length ? <dl className="space-y-2">{revenues.map(({ currency, amount }) => <div key={currency} className="flex justify-between gap-3 border-b pb-2 text-sm"><dt>{currency}</dt><dd className="font-semibold tabular-nums">{amount === null ? "—" : amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}</dd></div>)}</dl> : <p className="text-sm text-muted-foreground">No revenue data recorded.</p>}
       </section>
       <section>
-        <h3 className="mb-3 text-sm font-semibold">Availability review</h3>
+        <h3 className="mb-3 text-sm font-semibold">Availability checks</h3>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
           {[
             { label: "Availability", value: report.metrics.availability ?? (typeof product.stockCount === "number" ? (product.stockCount > 0 ? "available" : "out_of_stock") : null), format: "text" as const },
-            { label: "Review status", value: report.reviewSchedule.status, format: "text" as const },
-            { label: "Last review", value: report.reviewSchedule.lastReviewedAt ?? product.lastReviewAt, format: "date" as const },
-            { label: "Next review", value: report.reviewSchedule.nextReviewAt ?? report.metrics.nextReviewAt ?? product.nextReviewAt, format: "date" as const },
+            { label: "Check status", value: report.reviewSchedule.status, format: "text" as const },
+            { label: "Last availability check", value: report.reviewSchedule.lastReviewedAt ?? product.lastReviewAt, format: "date" as const },
+            { label: "Next availability check", value: report.reviewSchedule.nextReviewAt ?? report.metrics.nextReviewAt ?? product.nextReviewAt, format: "date" as const },
           ].map(field => <div key={field.label} className="border-b pb-2"><dt className="text-xs text-muted-foreground">{field.label}</dt><dd className="mt-1 break-words font-medium">{formatMetric(field.value, field.format)}</dd></div>)}
         </dl>
       </section>

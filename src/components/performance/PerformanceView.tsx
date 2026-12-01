@@ -160,7 +160,7 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, renderDetail, nameK
             <table className="w-full text-sm">
               <thead className="bg-muted/50 text-left">
                 <tr>
-                  <th scope="col" className="sticky left-0 bg-muted px-3 py-2 font-medium">{nameLabel}</th>
+                  <th scope="col" className="sticky left-0 z-10 w-56 min-w-56 bg-muted px-3 py-2 font-medium sm:w-72 sm:min-w-72">{nameLabel}</th>
                   {shownColumns.map((c) => (
                     <th key={c.key} scope="col" className="whitespace-nowrap px-3 py-2 font-medium">
                       <button type="button" onClick={() => toggleSort(c.key)} className="inline-flex items-center gap-1 hover:text-foreground" aria-label={`Sort by ${c.label}`}>
@@ -180,10 +180,10 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, renderDetail, nameK
                     ? <tr><td colSpan={shownColumns.length + 1} className="px-3 py-10 text-center text-muted-foreground">{emptyText}</td></tr>
                     : (res?.data ?? []).map((row) => (
                         <tr key={row.id} className="cursor-pointer border-t hover:bg-muted/40" onClick={() => setSelected(row)}>
-                          <th scope="row" className="sticky left-0 max-w-[220px] truncate bg-background px-3 py-2 text-left font-medium">
-                            <button type="button" className="truncate text-left hover:underline" onClick={(e) => { e.stopPropagation(); setSelected(row); }}>
+                          <th scope="row" className="sticky left-0 z-10 w-56 min-w-56 bg-background px-3 py-2 text-left align-top font-medium sm:w-72 sm:min-w-72">
+                            <Button type="button" variant="ghost" className="h-auto w-48 justify-start whitespace-normal rounded-sm p-0 text-left font-medium leading-relaxed [overflow-wrap:anywhere] hover:bg-transparent hover:underline sm:w-64" onClick={(e) => { e.stopPropagation(); setSelected(row); }}>
                               {String(row[nameKey] ?? `#${row.id}`)}
-                            </button>
+                            </Button>
                           </th>
                           {shownColumns.map((c) => <td key={c.key} className="whitespace-nowrap px-3 py-2 tabular-nums">{formatMetric(row[c.key], c.format)}</td>)}
                         </tr>
@@ -209,7 +209,7 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, renderDetail, nameK
           {selected && (
             <>
               <SheetHeader>
-                <SheetTitle>{String(selected[nameKey] ?? `#${selected.id}`)}</SheetTitle>
+                <SheetTitle className="pr-6 [overflow-wrap:anywhere]">{String(selected[nameKey] ?? `#${selected.id}`)}</SheetTitle>
                 <SheetDescription>{DATE_RANGES.find((r) => r.value === range)?.label}</SheetDescription>
               </SheetHeader>
               {fetchDetail && detail.isLoading ? <div role="status" aria-label="Loading product report" className="mt-5 space-y-4"><Skeleton className="h-24 w-full" /><Skeleton className="h-56 w-full" /></div> : fetchDetail && detail.isError ? (

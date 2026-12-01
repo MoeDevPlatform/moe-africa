@@ -1,3 +1,6 @@
+# Product performance readability
+- [x] Show complete product names without clipping and clarify availability-check dates in the table and report; desktop/tablet/mobile isolated presentation and report-opening checks passed.
+
 # Product performance and admin settings integration
 - [x] Correct product detail response mapping and loading/error/empty transitions using the uploaded analytics contract (identity, image and schedule inside metrics).
 - [x] Render only server-supported metric toggles, persist changed keys, restore saved values on failed saves.

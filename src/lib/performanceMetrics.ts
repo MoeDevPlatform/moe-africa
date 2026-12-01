@@ -20,7 +20,7 @@ export const PRODUCT_METRICS: MetricDef[] = [
   { key: "reviewCount", label: "Approved reviews", format: "number", group: "Quality" },
   { key: "disputes", label: "Disputes", format: "number", group: "Quality", sensitive: true },
   { key: "availability", label: "Availability", format: "text", group: "Catalogue" },
-  { key: "nextReviewAt", label: "Next review", format: "date", group: "Catalogue" },
+  { key: "nextReviewAt", label: "Next availability check", format: "date", group: "Catalogue" },
 ];
 
 /** Intersect labels with the actual GET catalogue; never manufacture settings. */
