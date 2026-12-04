@@ -119,7 +119,10 @@ const Products = () => {
   const [statusFilter, setStatusFilter] = useState<ProductStatus | "all">(initialStatus);
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [audienceStatusFilter, setAudienceStatusFilter] = useState<"all" | "needs_review" | "classified">("all");
-  const [revisionFilter, setRevisionFilter] = useState<"all" | "pending" | "none">("all");
+  const initialRevisionFilter = params.get("revisionStatus");
+  const [revisionFilter, setRevisionFilter] = useState<"all" | "pending" | "none">(
+    initialRevisionFilter === "pending" || initialRevisionFilter === "none" ? initialRevisionFilter : "all",
+  );
   const [sort, setSort] = useState<"newest" | "oldest" | "name">("newest");
   const [createdPreset, setCreatedPreset] = useState<CreatedPreset>("any");
   const [dateFrom, setDateFrom] = useState("");
@@ -365,6 +368,8 @@ const Products = () => {
   useEffect(() => {
     if (statusFilter === "all") params.delete("status");
     else params.set("status", statusFilter);
+    if (revisionFilter === "all") params.delete("revisionStatus");
+    else params.set("revisionStatus", revisionFilter);
     setParams(params, { replace: true });
     load(1, statusFilter, debouncedSearch, categoryFilter, sort, createdFrom, createdTo);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -544,7 +549,7 @@ const Products = () => {
           </Select>
           <Select value={revisionFilter} onValueChange={(value) => setRevisionFilter(value as "all" | "pending" | "none")}>
             <SelectTrigger className="w-full sm:w-48 bg-card"><SelectValue /></SelectTrigger>
-            <SelectContent className="bg-card"><SelectItem value="all">All revision states</SelectItem><SelectItem value="pending">Updated / pending revisions</SelectItem><SelectItem value="none">No pending revision</SelectItem></SelectContent>
+            <SelectContent className="bg-card"><SelectItem value="all">All Update Statuses</SelectItem><SelectItem value="pending">Changes Awaiting Approval</SelectItem><SelectItem value="none">No Pending Updates</SelectItem></SelectContent>
           </Select>
           <Select
             value={audienceStatusFilter}
@@ -762,9 +767,16 @@ const Products = () => {
                         {row.artisan ?? "—"}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={statusVariant(row.status)} className="capitalize">
-                          {row.status}
-                        </Badge>
+                        {row.status === "approved" && row.revisionStatus === "pending" ? (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge variant="default">Approved</Badge>
+                            <Badge variant="secondary" className="border-amber-300 bg-amber-100 text-amber-900">Pending Update</Badge>
+                          </div>
+                        ) : (
+                          <Badge variant={statusVariant(row.status)} className="capitalize">
+                            {row.status}
+                          </Badge>
+                        )}
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-sm text-muted-foreground" data-testid="product-created-at">
                         {formatAdminTimestamp(row.createdAt)}
@@ -776,6 +788,11 @@ const Products = () => {
                               <Eye className="h-4 w-4" />
                             </Link>
                           </Button>
+                          {row.revisionStatus === "pending" ? (
+                            <Button asChild size="sm" variant="outline">
+                              <Link to={`/admin/products/${row.id}`}>Review Changes</Link>
+                            </Button>
+                          ) : null}
                           {row.status !== "approved" && (
                             <Button
                               size="sm"

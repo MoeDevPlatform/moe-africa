@@ -13,12 +13,14 @@ import {
   Gauge,
   MessageSquare,
   Activity,
+  FileText,
 } from "lucide-react";
 import {
   adminService,
   adminMessagingService,
   type AdminDashboardStats,
   type AdminEventsSummary,
+  type ProductRevision,
 } from "@/lib/apiServices";
 import { apiGet } from "@/lib/moeApi";
 import { toast } from "sonner";
@@ -42,6 +44,8 @@ type ActivityItem = {
 const Dashboard = () => {
   const [stats, setStats] = useState<AdminDashboardStats | null>(null);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
+  const [pendingRevisions, setPendingRevisions] = useState<ProductRevision[]>([]);
+  const [artisanNames, setArtisanNames] = useState<Map<number, string>>(new Map());
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [eventsTeaser, setEventsTeaser] = useState<{
     last24h: number;
@@ -175,6 +179,27 @@ const Dashboard = () => {
     }
   };
 
+  const loadPendingRevisions = async () => {
+    try {
+      const [revisions, artisans] = await Promise.all([
+        adminService.listProductRevisions(),
+        adminService.listArtisans({ page: 1, pageSize: 100 }),
+      ]);
+      setPendingRevisions(revisions.slice(0, 5));
+      setArtisanNames(
+        new Map(
+          (artisans.data ?? []).map((artisan) => [
+            artisan.id,
+            artisan.brandName || artisan.businessName || artisan.name,
+          ]),
+        ),
+      );
+    } catch {
+      // Revision activity is supplemental; the rest of the dashboard remains usable.
+      setPendingRevisions([]);
+    }
+  };
+
   const load = () => {
     setIsLoading(true);
     setError(null);
@@ -182,6 +207,7 @@ const Dashboard = () => {
       adminService.getDashboard().then(setStats),
       loadActivity(),
       loadEventsTeaser(),
+      loadPendingRevisions(),
     ])
       .catch((err) => {
         const msg = err?.message || "Failed to load dashboard";
@@ -322,6 +348,41 @@ const Dashboard = () => {
             </CardContent>
           </Card>
         </div>
+
+        <Card className="border-border bg-card">
+          <CardHeader className="flex flex-row items-start justify-between gap-3">
+            <div>
+              <CardTitle className="text-xl font-display flex items-center gap-2">
+                <FileText className="h-5 w-5 text-accent" /> Product Updates Awaiting Review
+              </CardTitle>
+              <CardDescription>Recent artisan changes awaiting administrative approval</CardDescription>
+            </div>
+            <Link to="/admin/products?revisionStatus=pending" className="text-sm font-medium underline shrink-0">
+              View All
+            </Link>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {isLoading ? (
+              <Skeleton className="h-16 w-full" />
+            ) : pendingRevisions.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No product updates are awaiting review.</p>
+            ) : (
+              pendingRevisions.map((revision) => (
+                <div key={revision.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{String(revision.product?.name || `Product #${revision.productId}`)}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {artisanNames.get(revision.artisanId) || `Artisan #${revision.artisanId}`} · {new Date(revision.submittedAt).toLocaleString()}
+                    </p>
+                  </div>
+                  <Button asChild size="sm" variant="outline">
+                    <Link to={`/admin/products/${revision.productId}`}>Review Changes</Link>
+                  </Button>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
 
         <Card className="border-border bg-card">
           <CardHeader className="flex flex-row items-start justify-between gap-3">

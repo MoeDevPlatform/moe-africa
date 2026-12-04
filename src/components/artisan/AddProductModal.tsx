@@ -430,7 +430,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
         )}
         {revisionPending && (
           <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">
-            <p className="font-medium">Pending Revision</p>
+            <p className="font-medium">Awaiting Approval</p>
             <p>A product update is awaiting admin review. You can edit again after a decision has been made.</p>
           </div>
         )}
@@ -732,7 +732,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
             {isSubmitting ? (
               <><Loader2 className="h-4 w-4 animate-spin mr-2" /> {isEdit ? "Saving..." : "Adding..."}</>
             ) : (
-              revisionPending ? "Pending Revision" : isEdit ? "Save Changes" : "Add Product"
+              revisionPending ? "Awaiting Approval" : isEdit ? "Save Changes" : "Add Product"
             )}
           </Button>
           {hasBlockingErrors && (

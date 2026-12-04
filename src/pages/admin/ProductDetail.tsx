@@ -198,7 +198,7 @@ const ProductDetailPage = () => {
           <>
             {revision && (
               <Card className="mb-6 border-amber-300 bg-amber-50">
-                <CardHeader><CardTitle className="flex items-center gap-2">Updated · Pending Revision <Badge variant="secondary">{new Date(revision.submittedAt).toLocaleString()}</Badge></CardTitle></CardHeader>
+                <CardHeader><CardTitle className="flex items-center gap-2">Changes Awaiting Approval <Badge variant="secondary">{new Date(revision.submittedAt).toLocaleString()}</Badge></CardTitle></CardHeader>
                 <CardContent className="space-y-3">
                   <p className="text-sm">The live approved product remains unchanged. Changed fields: {revision.changedFields.join(", ") || "product details"}.</p>
                   <div className="grid gap-3 md:grid-cols-2"><div><p className="font-medium">Currently Live</p><pre className="max-h-64 overflow-auto rounded bg-white p-2 text-xs">{JSON.stringify(product, null, 2)}</pre></div><div><p className="font-medium">Proposed Update</p><pre className="max-h-64 overflow-auto rounded bg-white p-2 text-xs">{JSON.stringify(revision.proposedData, null, 2)}</pre></div></div>
