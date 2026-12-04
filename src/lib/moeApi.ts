@@ -29,7 +29,10 @@ export function isDemoSession() {
 export function getApiBaseUrl() {
   if (isDemoSession()) {
     // Fail closed rather than accidentally sending demo requests to production.
-    return (import.meta.env?.VITE_DEMO_API_BASE_URL as string | undefined) || "https://demo-api-not-configured.invalid";
+    const demoBase = (import.meta.env?.VITE_DEMO_API_BASE_URL as string | undefined)?.replace(/\/+$/, "");
+    const productionBase = DEFAULT_BASE_URL.replace(/\/+$/, "");
+    if (!demoBase || demoBase === productionBase) return "https://demo-api-not-configured.invalid";
+    return demoBase;
   }
   // Prefer Vite env, fall back to the documented base URL.
   const envBaseUrl = (import.meta.env?.VITE_API_BASE_URL ?? import.meta.env?.VITE_MOE_API_BASE_URL) as string | undefined;

@@ -18,7 +18,7 @@ import { z } from "zod";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CreditCard, Plus } from "lucide-react";
 import { ordersService, paymentsService, paymentMethodsService, type PaymentGatewayAvailability, type PaymentMethodApi } from "@/lib/apiServices";
-import { isDemoSession } from "@/lib/moeApi";
+import { isDemoSession, MoeApiError } from "@/lib/moeApi";
 
 const checkoutSchema = z.object({
   firstName: z.string().trim().min(1, "First name is required").max(60),
@@ -171,6 +171,14 @@ const Checkout = () => {
       return;
     }
     const choice: CheckoutPaymentChoice = gatewayOverride ?? paymentMethod;
+    if (choice === "simulated" && !simulationAvailable) {
+      toast({
+        title: "Simulation unavailable",
+        description: "Open the authorised demo session to place a simulated order.",
+        variant: "destructive",
+      });
+      return;
+    }
     const onlineGateway: "paystack" | "flutterwave" | null =
       choice === "paystack"
         ? "paystack"
@@ -270,9 +278,12 @@ const Checkout = () => {
       clearCart();
       window.location.assign(started.paymentUrl);
     } catch (err: unknown) {
+      const simulationUnavailable = choice === "simulated" && err instanceof MoeApiError && err.status === 404;
       toast({
         title: "Checkout failed",
-        description: err instanceof Error ? err.message : "Could not place order.",
+        description: simulationUnavailable
+          ? "Simulated checkout is unavailable on this API. Use the isolated staging demo session; production APIs intentionally reject simulation requests."
+          : err instanceof Error ? err.message : "Could not place order.",
         variant: "destructive",
       });
     } finally {
