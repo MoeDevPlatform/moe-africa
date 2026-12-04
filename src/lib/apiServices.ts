@@ -403,6 +403,7 @@ export interface CustomerProfile {
   phone?: string;
   avatarUrl?: string;
   role: UserRole;
+  adminCapabilities?: string[];
   artisanProfile?: ArtisanProfile;
   preferences?: UserPreference;
   createdAt: string;

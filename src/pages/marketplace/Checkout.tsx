@@ -35,7 +35,7 @@ const checkoutSchema = z.object({
 });
 
 type CheckoutFormValues = z.infer<typeof checkoutSchema>;
-type CheckoutPaymentChoice = "card" | "paystack" | "flutterwave" | "bank_transfer" | "cod";
+type CheckoutPaymentChoice = "card" | "paystack" | "flutterwave" | "bank_transfer" | "cod" | "simulated";
 
 function isGatewayCheckoutUrl(value: string): boolean {
   try {
@@ -67,6 +67,7 @@ const Checkout = () => {
   const [gatewaysLoaded, setGatewaysLoaded] = useState(false);
   const { items: cartItems, getTotalPrice, clearCart } = useCart();
   const { toast } = useToast();
+  const simulationAvailable = import.meta.env.DEV;
 
   const {
     register,
@@ -195,15 +196,29 @@ const Checkout = () => {
       let orderId = unpaidOrderId;
       if (!orderId) {
         const order = await ordersService.create({
-          items: cartItems.map((item) => ({
+          items: cartItems.map((item) => {
+            const customisation = item.customisation ? { ...item.customisation } : undefined;
+            const selectedVariations = { ...(item.selectedVariations ?? item.selectedVariants ?? {}) };
+            if (customisation?.fabric_colour && !customisation.fabric) {
+              customisation.fabric = customisation.fabric_colour;
+              delete customisation.fabric_colour;
+            }
+            for (const key of ["colour", "color", "material"] as const) {
+              if (customisation?.[key] !== undefined && selectedVariations[key] === undefined) {
+                selectedVariations[key] = customisation[key];
+                delete customisation[key];
+              }
+            }
+            return {
             productId: String(item.productId),
             quantity: item.quantity,
-            selectedVariations: item.selectedVariations ?? item.selectedVariants,
+            selectedVariations,
             selectedVariants: item.selectedVariants,
             selectedSizing: item.selectedSizing,
-            customisation: item.customisation,
+            customisation,
             rushOrder: item.rushOrder === true,
-          })),
+            };
+          }),
           shippingAddress: {
             firstName: values.firstName,
             lastName: values.lastName,
@@ -214,7 +229,7 @@ const Checkout = () => {
             state: values.state,
             country: values.country,
           },
-          paymentMethod: onlineGateway ?? (choice === "bank_transfer" ? "bank_transfer" : "cod"),
+          paymentMethod: choice === "simulated" ? "simulated" : (onlineGateway ?? (choice === "bank_transfer" ? "bank_transfer" : "cod")),
           currency: "NGN",
         });
         orderId = String(order.id);
@@ -418,6 +433,13 @@ const Checkout = () => {
                       <span className="block text-xs text-muted-foreground font-normal">Pay when your order arrives.</span>
                     </Label>
                   </div>
+                  {simulationAvailable && <div className="flex items-center space-x-2 border border-amber-400 rounded-lg p-4 bg-amber-50/60" data-testid="payment-method-simulated">
+                    <RadioGroupItem value="simulated" id="simulated" />
+                    <Label htmlFor="simulated" className="flex-1 cursor-pointer">
+                      Pay with Simulation
+                      <span className="block text-xs text-muted-foreground font-normal">Local test users only — no gateway or real charge.</span>
+                    </Label>
+                  </div>}
                 </RadioGroup>
 
                 {paymentMethod === "card" && cardGateway && (
@@ -552,7 +574,9 @@ const Checkout = () => {
                         ? "Continue to Paystack"
                         : paymentMethod === "flutterwave"
                           ? "Continue to Flutterwave"
-                          : "Place Order"}
+                      : paymentMethod === "simulated"
+                        ? "Create Simulated Test Order"
+                        : "Place Order"}
                 </Button>
 
                 <p className="text-xs text-center text-muted-foreground">

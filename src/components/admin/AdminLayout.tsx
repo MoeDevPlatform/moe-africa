@@ -38,6 +38,9 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { logout, user } = useAuth();
+  const capabilities = new Set(user?.adminCapabilities ?? []);
+  const isFinanceRecorder = capabilities.has("payout_transfer_record");
+  const isFinanceVerifier = capabilities.has("payout_transfer_verify");
 
   useEffect(() => {
     const poll = () => {
@@ -76,6 +79,10 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
     { name: "Categories", href: "/admin/categories", icon: FolderTree },
     { name: "Customer Messages", href: "/admin/messages", icon: MessageSquare, badge: unreadMessages },
     { name: "Orders", href: "/admin/orders", icon: ShoppingBag },
+    ...((isFinanceRecorder || isFinanceVerifier) ? [{ name: "Finance Overview", href: "/admin/orders?finance=overview", icon: ShoppingBag }] : []),
+    ...(isFinanceRecorder ? [{ name: "Pending Payouts", href: "/admin/orders?finance=pending", icon: ShoppingBag }] : []),
+    ...(isFinanceVerifier ? [{ name: "Transfers Awaiting Verification", href: "/admin/orders?finance=verification", icon: ShoppingBag }] : []),
+    ...((isFinanceRecorder || isFinanceVerifier) ? [{ name: "Payment History", href: "/admin/orders?finance=history", icon: ShoppingBag }] : []),
     ...(testOrdersAvailable
       ? [{ name: "Test Orders", href: "/admin/test-orders", icon: FlaskConical }]
       : []),
