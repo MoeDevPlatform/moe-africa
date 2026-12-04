@@ -45,6 +45,9 @@ export interface Product {
   /** Artisan-configured variation types. Empty / missing enabled types ⇒ fixed product. */
   variationTypes?: import("@/lib/productVariations").ProductVariationTypeDef[];
   sizeProfiles?: import("@/lib/productSizing").ProductSizeProfile[];
+  revisionStatus?: "pending" | "approved" | "rejected" | null;
+  revisionSubmittedAt?: string | null;
+  changedFields?: string[];
 }
 
 export interface Provider {

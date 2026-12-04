@@ -119,6 +119,7 @@ const Products = () => {
   const [statusFilter, setStatusFilter] = useState<ProductStatus | "all">(initialStatus);
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [audienceStatusFilter, setAudienceStatusFilter] = useState<"all" | "needs_review" | "classified">("all");
+  const [revisionFilter, setRevisionFilter] = useState<"all" | "pending" | "none">("all");
   const [sort, setSort] = useState<"newest" | "oldest" | "name">("newest");
   const [createdPreset, setCreatedPreset] = useState<CreatedPreset>("any");
   const [dateFrom, setDateFrom] = useState("");
@@ -327,6 +328,7 @@ const Products = () => {
     from = createdFrom,
     to = createdTo,
     audienceStatus = audienceStatusFilter,
+    revisionStatus = revisionFilter,
   ) => {
     setIsLoading(true);
     adminService
@@ -340,6 +342,7 @@ const Products = () => {
         createdFrom: from,
         createdTo: to,
         audienceStatus: audienceStatus === "all" ? undefined : audienceStatus,
+        revisionStatus: revisionStatus === "all" ? undefined : revisionStatus,
       })
       .then((res) => {
         setRows(
@@ -365,7 +368,7 @@ const Products = () => {
     setParams(params, { replace: true });
     load(1, statusFilter, debouncedSearch, categoryFilter, sort, createdFrom, createdTo);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter, debouncedSearch, categoryFilter, sort, createdFrom, createdTo, audienceStatusFilter]);
+  }, [statusFilter, debouncedSearch, categoryFilter, sort, createdFrom, createdTo, audienceStatusFilter, revisionFilter]);
 
   const filtered = rows;
 
@@ -539,6 +542,10 @@ const Products = () => {
               <SelectItem value="draft">Draft</SelectItem>
             </SelectContent>
           </Select>
+          <Select value={revisionFilter} onValueChange={(value) => setRevisionFilter(value as "all" | "pending" | "none")}>
+            <SelectTrigger className="w-full sm:w-48 bg-card"><SelectValue /></SelectTrigger>
+            <SelectContent className="bg-card"><SelectItem value="all">All revision states</SelectItem><SelectItem value="pending">Updated / pending revisions</SelectItem><SelectItem value="none">No pending revision</SelectItem></SelectContent>
+          </Select>
           <Select
             value={audienceStatusFilter}
             onValueChange={(value) =>
@@ -600,7 +607,7 @@ const Products = () => {
               />
             </>
           ) : null}
-          {search || statusFilter !== "all" || categoryFilter !== "all" || audienceStatusFilter !== "all" || sort !== "newest" || createdPreset !== "any" ? (
+          {search || statusFilter !== "all" || categoryFilter !== "all" || audienceStatusFilter !== "all" || revisionFilter !== "all" || sort !== "newest" || createdPreset !== "any" ? (
             <Button
               type="button"
               variant="ghost"
@@ -610,6 +617,7 @@ const Products = () => {
                 setStatusFilter("all");
                 setCategoryFilter("all");
                 setAudienceStatusFilter("all");
+                setRevisionFilter("all");
                 setSort("newest");
                 setCreatedPreset("any");
                 setDateFrom("");
@@ -724,7 +732,7 @@ const Products = () => {
                           aria-label={`Select ${row.name}`}
                         />
                       </TableCell>
-                      <TableCell className="font-medium">{row.name}</TableCell>
+                      <TableCell className="font-medium">{row.name} {row.revisionStatus === "pending" ? <Badge variant="secondary" className="ml-1">Updated</Badge> : null}</TableCell>
                       <TableCell>
                         <Badge variant="outline">{row.category}</Badge>
                       </TableCell>

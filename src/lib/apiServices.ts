@@ -658,6 +658,9 @@ const normalizeProduct = (raw: Record<string, any>): Product => {
       return variationTypes ? { variationTypes } : {};
     })(),
     ...(Array.isArray(raw.sizeProfiles) ? { sizeProfiles: raw.sizeProfiles } : {}),
+    ...(raw.revisionStatus ? { revisionStatus: raw.revisionStatus } : {}),
+    ...(raw.revisionSubmittedAt ? { revisionSubmittedAt: raw.revisionSubmittedAt } : {}),
+    ...(Array.isArray(raw.changedFields) ? { changedFields: raw.changedFields } : {}),
   };
 };
 
@@ -3113,6 +3116,23 @@ export interface AdminProductRow {
   designedFor: Array<"men" | "women" | "children" | "unisex">;
   audienceClassificationStatus: "classified" | "suggested" | "uncertain" | "not_applicable";
   audienceSuggestion: Array<"men" | "women" | "children" | "unisex">;
+  revisionStatus?: "pending" | "approved" | "rejected" | null;
+  revisionSubmittedAt?: string | null;
+  changedFields?: string[];
+}
+
+export interface ProductRevision {
+  id: number;
+  productId: number;
+  artisanId: number;
+  baseVersion: number;
+  proposedData: Record<string, unknown>;
+  changedFields: string[];
+  status: "pending" | "approved" | "rejected";
+  submittedAt: string;
+  reviewedAt?: string | null;
+  rejectionReason?: string | null;
+  product?: Record<string, any>;
 }
 
 export interface AdminUserRow {
@@ -3214,12 +3234,15 @@ export const adminService = {
     createdFrom?: string;
     createdTo?: string;
     audienceStatus?: "needs_review" | "classified";
+    revisionStatus?: "pending" | "none";
   }) =>
     apiGet<PaginatedResponse<AdminProductRow>>(
       "/admin/products",
       params as Record<string, unknown>,
     ),
   getProduct: (id: number) => apiGet<Record<string, any>>(`/admin/products/${id}`),
+  listProductRevisions: (productId?: number) => apiGet<ProductRevision[]>("/admin/product-revisions", productId ? { productId } : undefined),
+  decideProductRevision: (id: number, approved: boolean, reason?: string) => apiPatch<ProductRevision>(`/admin/product-revisions/${id}`, { approved, ...(reason ? { reason } : {}) }),
   createProduct: (body: Record<string, unknown>) =>
     apiPost<AdminProductRow>("/admin/products", body),
   updateProductAudience: (id: number, designedFor: string[]) =>

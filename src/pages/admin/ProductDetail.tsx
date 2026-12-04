@@ -26,7 +26,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import { adminService, type ProductStatus } from "@/lib/apiServices";
+import { adminService, type ProductStatus, type ProductRevision } from "@/lib/apiServices";
 import { FALLBACK_IMAGE } from "@/lib/imageFallback";
 import { formatAdminTimestamp } from "@/lib/adminTimestamps";
 import DesignedForField from "@/components/products/DesignedForField";
@@ -53,14 +53,17 @@ const ProductDetailPage = () => {
   const [savingAudience, setSavingAudience] = useState(false);
   const [sizeProfiles, setSizeProfiles] = useState<ProductSizeProfile[]>([]);
   const [savingSizing, setSavingSizing] = useState(false);
+  const [revision, setRevision] = useState<ProductRevision | null>(null);
+  const [revisionReason, setRevisionReason] = useState("");
+  const [reviewingRevision, setReviewingRevision] = useState(false);
 
   const load = () => {
     if (!id) return;
     setIsLoading(true);
-    adminService
-      .getProduct(Number(id))
-      .then((p) => {
+    Promise.all([adminService.getProduct(Number(id)), adminService.listProductRevisions(Number(id))])
+      .then(([p, revisions]) => {
         setProduct(p);
+        setRevision(revisions.find((item) => item.status === "pending") ?? null);
         setDesignedFor(
           Array.isArray(p.designedFor) && p.designedFor.length > 0
             ? p.designedFor
@@ -75,6 +78,20 @@ const ProductDetailPage = () => {
         else toast.error(e?.message || "Failed to load product");
       })
       .finally(() => setIsLoading(false));
+  };
+
+  const decideRevision = async (approved: boolean) => {
+    if (!revision) return;
+    if (!approved && !revisionReason.trim()) { toast.error("A rejection reason is required"); return; }
+    setReviewingRevision(true);
+    try {
+      await adminService.decideProductRevision(revision.id, approved, revisionReason.trim());
+      toast.success(approved ? "Product revision approved and published" : "Product revision rejected");
+      setRevision(null);
+      setRevisionReason("");
+      load();
+    } catch (e: any) { toast.error(e?.message || "Failed to review revision"); }
+    finally { setReviewingRevision(false); }
   };
 
   const handleRemove = async () => {
@@ -164,7 +181,7 @@ const ProductDetailPage = () => {
   const status: ProductStatus = (product?.status as ProductStatus) ?? "pending";
 
   return (
-    <AdminLayout>
+      <AdminLayout>
       <div className="space-y-6">
         <Button asChild variant="ghost" size="sm" className="gap-2">
           <Link to="/admin/products"><ArrowLeft className="h-4 w-4" /> Back to products</Link>
@@ -179,6 +196,17 @@ const ProductDetailPage = () => {
           <Card><CardContent className="p-12 text-center text-muted-foreground">Product not found.</CardContent></Card>
         ) : product ? (
           <>
+            {revision && (
+              <Card className="mb-6 border-amber-300 bg-amber-50">
+                <CardHeader><CardTitle className="flex items-center gap-2">Updated · Pending Revision <Badge variant="secondary">{new Date(revision.submittedAt).toLocaleString()}</Badge></CardTitle></CardHeader>
+                <CardContent className="space-y-3">
+                  <p className="text-sm">The live approved product remains unchanged. Changed fields: {revision.changedFields.join(", ") || "product details"}.</p>
+                  <div className="grid gap-3 md:grid-cols-2"><div><p className="font-medium">Currently Live</p><pre className="max-h-64 overflow-auto rounded bg-white p-2 text-xs">{JSON.stringify(product, null, 2)}</pre></div><div><p className="font-medium">Proposed Update</p><pre className="max-h-64 overflow-auto rounded bg-white p-2 text-xs">{JSON.stringify(revision.proposedData, null, 2)}</pre></div></div>
+                  <Textarea value={revisionReason} onChange={(e) => setRevisionReason(e.target.value)} placeholder="Required only when rejecting" />
+                  <div className="flex gap-2"><Button disabled={reviewingRevision} onClick={() => void decideRevision(true)}><Check className="mr-1 h-4 w-4" />Approve Changes</Button><Button disabled={reviewingRevision} variant="destructive" onClick={() => void decideRevision(false)}><X className="mr-1 h-4 w-4" />Reject Changes</Button></div>
+                </CardContent>
+              </Card>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h1 className="text-3xl font-display font-bold">{product.name}</h1>

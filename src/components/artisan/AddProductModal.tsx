@@ -80,6 +80,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
   // Canonical snake_case values for API — never send display labels.
   const canonicalCategories = PRODUCT_CATEGORIES.map((c) => ({ value: c.value, label: c.label }));
   const isEdit = !!editProduct;
+  const revisionPending = isEdit && editProduct?.revisionStatus === "pending";
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [form, setForm] = useState({
     name: "",
@@ -360,11 +361,15 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
       if (isEdit && editProduct) {
         await artisanService.updateProduct(editProduct.id, payload);
         try {
-          await artisanService.replaceProductVariations(editProduct.id, variationTypes);
+          if (editProduct.status !== "approved") {
+            await artisanService.replaceProductVariations(editProduct.id, variationTypes);
+          }
         } catch {
           // Product PATCH may already persist variationTypes; dedicated route is optional until BE deploys.
         }
-        toast.success("Product updated successfully!", {
+        toast.success(editProduct.status === "approved"
+          ? "Your changes have been submitted for review. Your current approved product will remain live until the review is completed."
+          : "Product updated successfully!", {
           id: "success-toast",
         });
       } else {
@@ -421,6 +426,12 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
           <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm" role="note">
             <p className="font-medium text-destructive">Rejection reason</p>
             <p className="text-muted-foreground">{editProduct.rejectionReason}</p>
+          </div>
+        )}
+        {revisionPending && (
+          <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">
+            <p className="font-medium">Pending Revision</p>
+            <p>A product update is awaiting admin review. You can edit again after a decision has been made.</p>
           </div>
         )}
 
@@ -713,7 +724,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
           </Button>
           <Button
             onClick={handleSubmit}
-            aria-disabled={hasBlockingErrors || isSubmitting || isUploading}
+            disabled={revisionPending || hasBlockingErrors || isSubmitting || isUploading}
             aria-describedby={hasBlockingErrors ? "product-form-validation" : undefined}
             className={hasBlockingErrors ? "cursor-not-allowed opacity-60" : undefined}
             data-testid={isEdit ? "save-variations-btn" : "submit-product-btn"}
@@ -721,7 +732,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
             {isSubmitting ? (
               <><Loader2 className="h-4 w-4 animate-spin mr-2" /> {isEdit ? "Saving..." : "Adding..."}</>
             ) : (
-              isEdit ? "Save Changes" : "Add Product"
+              revisionPending ? "Pending Revision" : isEdit ? "Save Changes" : "Add Product"
             )}
           </Button>
           {hasBlockingErrors && (
