@@ -38,6 +38,129 @@ import {
   type ProductSizeProfile,
 } from "@/lib/productSizing";
 
+type ComparisonSide = "live" | "proposed";
+
+const FIELD_LABELS: Record<string, string> = {
+  name: "Product Name",
+  description: "Description",
+  price: "Price",
+  priceMin: "Minimum Price",
+  priceMax: "Maximum Price",
+  category: "Category",
+  productType: "Product Type",
+  designedFor: "Intended Audience",
+  images: "Product Images",
+  materials: "Materials",
+  tags: "Tags",
+  variationTypes: "Variations",
+  sizeProfiles: "Size Profiles",
+  estimatedDelivery: "Delivery Estimate",
+  estimatedDeliveryDays: "Delivery Days",
+  stockCount: "Stock Available",
+  metaTitle: "SEO Title",
+  metaDescription: "SEO Description",
+};
+
+const labelFor = (key: string) => FIELD_LABELS[key] ?? key.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
+
+const asText = (value: unknown, empty = "Not provided") => {
+  if (value === null || value === undefined || value === "") return empty;
+  if (Array.isArray(value)) return value.join(", ");
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  return String(value);
+};
+
+const imageUrls = (value: unknown): string[] => (Array.isArray(value) ? value : [])
+  .map((item) => typeof item === "string" ? item : (item as { url?: string } | null)?.url)
+  .filter((url): url is string => Boolean(url));
+
+const productPrice = (data: Record<string, any>) => {
+  const range = data.priceRange;
+  const min = range?.min ?? data.priceMin ?? data.price;
+  const max = range?.max ?? data.priceMax ?? data.price;
+  if (min === undefined && max === undefined) return "Not provided";
+  const currency = data.currency === "NGN" || !data.currency ? "₦" : `${data.currency} `;
+  return min === max || max === undefined ? `${currency}${Number(min).toLocaleString()}` : `${currency}${Number(min).toLocaleString()} – ${currency}${Number(max).toLocaleString()}`;
+};
+
+const changed = (fields: string[], ...keys: string[]) => keys.some((key) => fields.includes(key));
+
+const statusClass = (side: ComparisonSide, state: "changed" | "added" | "removed" | "neutral") => {
+  if (state === "changed") return "border-amber-300 bg-amber-50";
+  if (state === "added" && side === "proposed") return "border-emerald-300 bg-emerald-50";
+  if (state === "removed" && side === "live") return "border-red-200 bg-red-50/60";
+  return "border-border bg-card";
+};
+
+const ChangeMarker = ({ state }: { state: "changed" | "added" | "removed" | "neutral" }) => (
+  state === "changed" ? <Badge variant="secondary" className="bg-amber-100 text-amber-900">Changed</Badge>
+    : state === "added" ? <Badge variant="secondary" className="bg-emerald-100 text-emerald-900">Added</Badge>
+      : state === "removed" ? <Badge variant="destructive">Removed</Badge> : null
+);
+
+function RevisionComparison({ live, proposed, changedFields }: { live: Record<string, any>; proposed: Record<string, any>; changedFields: string[] }) {
+  const liveImages = imageUrls(live.images);
+  const proposedImages = imageUrls(proposed.images);
+  const liveVariations = Array.isArray(live.variationTypes) ? live.variationTypes : [];
+  const proposedVariations = Array.isArray(proposed.variationTypes) ? proposed.variationTypes : [];
+  const liveProfiles = Array.isArray(live.sizeProfiles) ? live.sizeProfiles : [];
+  const proposedProfiles = Array.isArray(proposed.sizeProfiles) ? proposed.sizeProfiles : [];
+  const audience = (value: any) => Array.isArray(value) ? value.map((item) => String(item).replace(/_/g, " ")).join(", ") : asText(value);
+  const scalarFields: Array<[string, string, (data: Record<string, any>) => string]> = [
+    ["name", "Product Name", (data) => asText(data.name)],
+    ["description", "Description", (data) => asText(data.description)],
+    ["price", "Price Range", productPrice],
+    ["category", "Category", (data) => asText(data.category)],
+    ["productType", "Product Type", (data) => asText(data.productType)],
+    ["designedFor", "Intended Audience", (data) => audience(data.designedFor)],
+    ["materials", "Materials", (data) => asText(data.materials)],
+    ["tags", "Tags", (data) => asText(data.tags)],
+    ["estimatedDelivery", "Delivery Estimate", (data) => asText(data.estimatedDelivery ?? (data.estimatedDeliveryDays ? `${data.estimatedDeliveryDays} days` : undefined))],
+    ["stockCount", "Stock Available", (data) => asText(data.stockCount)],
+  ];
+
+  const Side = ({ side, data }: { side: ComparisonSide; data: Record<string, any> }) => (
+    <div className="min-w-0 rounded-lg border border-border bg-background p-4">
+      <h3 className="mb-4 text-base font-semibold">{side === "live" ? "Currently Live" : "Proposed Update"}</h3>
+      <div className="space-y-2">
+        {scalarFields.map(([key, label, render]) => {
+          const isChanged = changed(changedFields, key, key === "price" ? "priceMin" : "");
+          const hasLive = asText(live[key], "") !== "";
+          const hasProposed = asText(proposed[key], "") !== "";
+          const state = isChanged && side === "proposed" && !hasProposed && hasLive ? "removed" : isChanged ? "changed" : "neutral";
+          return (
+            <div key={key} className={`rounded-md border p-2 ${statusClass(side, state)}`}>
+              <div className="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground"><span>{label}</span><ChangeMarker state={state} /></div>
+              <p className="mt-1 whitespace-pre-wrap text-sm">{render(data)}</p>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className={`mt-4 rounded-md border p-3 ${statusClass(side, changed(changedFields, "images") ? "changed" : "neutral")}`}>
+        <div className="mb-2 flex items-center justify-between"><h4 className="text-sm font-semibold">Product Images</h4><ChangeMarker state={changed(changedFields, "images") ? "changed" : "neutral"} /></div>
+        {((side === "live" ? liveImages : proposedImages).length === 0) ? <p className="text-xs text-muted-foreground">No images.</p> : <div className="grid grid-cols-3 gap-2">{(side === "live" ? liveImages : proposedImages).map((src, index) => {
+          const existsOther = (side === "live" ? proposedImages : liveImages).includes(src);
+          const state = existsOther ? "neutral" : side === "proposed" ? "added" : "removed";
+          return <div key={`${src}-${index}`} className={`relative rounded border p-1 ${statusClass(side, state)}`}><img src={src} alt={`${side} product ${index + 1}`} className="aspect-square w-full rounded object-cover" onError={(event) => (event.currentTarget.src = FALLBACK_IMAGE)} /><span className="absolute bottom-1 left-1"><ChangeMarker state={state} /></span></div>;
+        })}</div>}
+      </div>
+
+      <div className={`mt-4 rounded-md border p-3 ${statusClass(side, changed(changedFields, "variationTypes") ? "changed" : "neutral")}`}>
+        <div className="mb-2 flex items-center justify-between"><h4 className="text-sm font-semibold">Variations & Options</h4><ChangeMarker state={changed(changedFields, "variationTypes") ? "changed" : "neutral"} /></div>
+        {(side === "live" ? liveVariations : proposedVariations).length === 0 ? <p className="text-xs text-muted-foreground">No variations configured.</p> : <div className="space-y-2">{(side === "live" ? liveVariations : proposedVariations).map((variation: any, index: number) => <div key={`${variation.typeName}-${index}`}><p className="text-xs font-medium capitalize">{labelFor(String(variation.typeName))}</p><div className="mt-1 flex flex-wrap gap-1">{(variation.options ?? []).map((option: any) => <Badge key={`${option.value}-${option.label}`} variant="outline">{option.label || option.value}{option.isAvailable === false ? " (unavailable)" : ""}</Badge>)}</div></div>)}</div>}
+      </div>
+
+      <div className={`mt-4 rounded-md border p-3 ${statusClass(side, changed(changedFields, "sizeProfiles") ? "changed" : "neutral")}`}>
+        <div className="mb-2 flex items-center justify-between"><h4 className="text-sm font-semibold">Size Profiles & Measurements</h4><ChangeMarker state={changed(changedFields, "sizeProfiles") ? "changed" : "neutral"} /></div>
+        {(side === "live" ? liveProfiles : proposedProfiles).length === 0 ? <p className="text-xs text-muted-foreground">No size profiles configured.</p> : <div className="space-y-3">{(side === "live" ? liveProfiles : proposedProfiles).map((profile: any, index: number) => <div key={`${profile.audience}-${index}`} className="rounded border border-border p-2"><p className="text-sm font-medium capitalize">{asText(profile.audience)} · {asText(profile.productType)} · {asText(profile.sizingSystem)} ({asText(profile.unit)})</p><p className="mt-1 text-xs text-muted-foreground">{profile.isMadeToMeasure ? "Made to measure" : "Standard sizing"}</p>{Array.isArray(profile.sizes) && profile.sizes.length > 0 ? <div className="mt-2 overflow-x-auto"><table className="w-full text-xs"><thead><tr className="text-left text-muted-foreground"><th className="pr-3">Size</th>{(profile.measurementDefinitions ?? []).map((definition: any) => <th key={definition.key} className="pr-3">{definition.label}</th>)}</tr></thead><tbody>{profile.sizes.map((size: any) => <tr key={size.label} className="border-t border-border"><td className="py-1 pr-3 font-medium">{size.label}</td>{(profile.measurementDefinitions ?? []).map((definition: any) => <td key={definition.key} className="py-1 pr-3">{asText(size.measurements?.[definition.key], "—")}</td>)}</tr>)}</tbody></table></div> : null}{Array.isArray(profile.fitChoices) && profile.fitChoices.length > 0 ? <p className="mt-2 text-xs"><span className="font-medium">Fit choices:</span> {profile.fitChoices.map((fit: any) => fit.label).join(", ")}</p> : null}</div>)}</div>}
+      </div>
+    </div>
+  );
+
+  return <div className="grid gap-4 md:grid-cols-2"><Side side="live" data={live} /><Side side="proposed" data={proposed} /></div>;
+}
+
 const ProductDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -201,7 +324,7 @@ const ProductDetailPage = () => {
                 <CardHeader><CardTitle className="flex items-center gap-2">Changes Awaiting Approval <Badge variant="secondary">{new Date(revision.submittedAt).toLocaleString()}</Badge></CardTitle></CardHeader>
                 <CardContent className="space-y-3">
                   <p className="text-sm">The live approved product remains unchanged. Changed fields: {revision.changedFields.join(", ") || "product details"}.</p>
-                  <div className="grid gap-3 md:grid-cols-2"><div><p className="font-medium">Currently Live</p><pre className="max-h-64 overflow-auto rounded bg-white p-2 text-xs">{JSON.stringify(product, null, 2)}</pre></div><div><p className="font-medium">Proposed Update</p><pre className="max-h-64 overflow-auto rounded bg-white p-2 text-xs">{JSON.stringify(revision.proposedData, null, 2)}</pre></div></div>
+                  <RevisionComparison live={product} proposed={revision.proposedData} changedFields={revision.changedFields} />
                   <Textarea value={revisionReason} onChange={(e) => setRevisionReason(e.target.value)} placeholder="Required only when rejecting" />
                   <div className="flex gap-2"><Button disabled={reviewingRevision} onClick={() => void decideRevision(true)}><Check className="mr-1 h-4 w-4" />Approve Changes</Button><Button disabled={reviewingRevision} variant="destructive" onClick={() => void decideRevision(false)}><X className="mr-1 h-4 w-4" />Reject Changes</Button></div>
                 </CardContent>
