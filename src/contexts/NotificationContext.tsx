@@ -40,7 +40,10 @@ const mapType = (t: ApiNotification["type"]): Notification["type"] => {
 };
 
 const rewriteLink = (link?: string | null): string | undefined => {
-  if (!link || link.includes("undefined")) return "/marketplace/messages";
+  // Leave missing destinations unresolved so the click handler can choose a
+  // role-appropriate safe landing page instead of sending every user to an
+  // unrelated messages route.
+  if (!link || link.includes("undefined")) return undefined;
 
   const queryMatch = link.match(/^[\/]?messages\?c=(\d+)/);
   if (queryMatch) return `/marketplace/messages/${queryMatch[1]}`;

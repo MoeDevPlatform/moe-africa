@@ -209,6 +209,16 @@ const ArtisanDashboard = () => {
     loadProducts();
   }, [user]);
 
+  // Notification links can target a specific product. Open the existing edit
+  // modal after the product list has hydrated, without introducing a second
+  // product-detail workflow.
+  useEffect(() => {
+    const productId = searchParams.get("productId");
+    if (!productId || editingProduct || isLoadingProducts) return;
+    const product = products.find((item) => String(item.id) === productId);
+    if (product) setEditingProduct(product);
+  }, [products, searchParams, editingProduct, isLoadingProducts]);
+
   const isCategorySelected = (name: string) =>
     businessForm.serviceCategories.some((c) => normCat(c) === normCat(name));
 

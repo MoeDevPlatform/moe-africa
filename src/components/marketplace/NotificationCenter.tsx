@@ -10,6 +10,8 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useNotifications, Notification } from "@/contexts/NotificationContext";
 import { cn } from "@/lib/utils";
+import { resolveNotificationLink } from "@/lib/notificationLinks";
+import { useAuth } from "@/contexts/AuthContext";
 
 const getNotificationIcon = (type: Notification["type"]) => {
   switch (type) {
@@ -44,11 +46,6 @@ const formatTimeAgo = (date: Date) => {
   if (diffHours < 24) return `${diffHours}h ago`;
   if (diffDays < 7) return `${diffDays}d ago`;
   return date.toLocaleDateString("en-NG", { month: "short", day: "numeric" });
-};
-
-const safeNotificationLink = (link?: string): string => {
-  if (!link || link.includes("undefined")) return "/marketplace/messages";
-  return link;
 };
 
 const NotificationItem = ({
@@ -108,6 +105,7 @@ const NotificationItem = ({
 
 const NotificationCenter = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const { notifications, unreadCount, markAsRead, markAllAsRead, clearNotification, refresh } =
     useNotifications();
@@ -121,7 +119,7 @@ const NotificationCenter = () => {
 
   const handleNotificationClick = async (notification: Notification) => {
     await markAsRead(notification.id);
-    navigate(safeNotificationLink(notification.link));
+    navigate(resolveNotificationLink(notification.link, user?.role));
     setOpen(false);
   };
 
