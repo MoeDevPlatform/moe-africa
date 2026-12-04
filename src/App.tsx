@@ -90,6 +90,7 @@ import FloatingMessagesButton from "./components/marketplace/FloatingMessagesBut
 import { MessagingDockProvider } from "./contexts/MessagingDockContext";
 import ClerkSessionBridge from "./components/auth/ClerkSessionBridge";
 import { isClerkEnabled } from "./lib/clerk";
+import DemoModeBanner from "./components/common/DemoModeBanner";
 
 const queryClient = new QueryClient();
 
@@ -105,6 +106,7 @@ const App = () => (
             <TooltipProvider>
               <Toaster />
               <Sonner />
+              <DemoModeBanner />
               <ScrollToTopButton />
               <BrowserRouter>
                 <MessagingDockProvider>

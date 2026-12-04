@@ -18,6 +18,7 @@ import { z } from "zod";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CreditCard, Plus } from "lucide-react";
 import { ordersService, paymentsService, paymentMethodsService, type PaymentGatewayAvailability, type PaymentMethodApi } from "@/lib/apiServices";
+import { isDemoSession } from "@/lib/moeApi";
 
 const checkoutSchema = z.object({
   firstName: z.string().trim().min(1, "First name is required").max(60),
@@ -67,7 +68,7 @@ const Checkout = () => {
   const [gatewaysLoaded, setGatewaysLoaded] = useState(false);
   const { items: cartItems, getTotalPrice, clearCart } = useCart();
   const { toast } = useToast();
-  const simulationAvailable = import.meta.env.DEV;
+  const simulationAvailable = import.meta.env.DEV || isDemoSession();
 
   const {
     register,

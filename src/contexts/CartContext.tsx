@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast as sonnerToast } from "sonner";
 import { trackBehaviour } from "@/lib/trackBehaviour";
 import type { ProductSizingSelection, ProductSizingSnapshot } from "@/lib/productSizing";
+import { isDemoSession } from "@/lib/moeApi";
 
 export interface CartItem {
   id: string;
@@ -50,7 +51,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
  * browser. Guests now have no persisted cart; authenticated users get a
  * key scoped to their userId.
  */
-const userCartKey = (userId: number | string) => `moe_cart_user_${userId}`;
+const userCartKey = (userId: number | string) => `${isDemoSession() ? "demo_" : ""}moe_cart_user_${userId}`;
 const LEGACY_CART_KEY = "cart";
 
 function readLocalKey(key: string): CartItem[] {

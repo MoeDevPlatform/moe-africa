@@ -7,6 +7,7 @@ import {
   type RegisterResult,
 } from "@/lib/apiServices";
 import { clearNotificationCache } from "@/lib/notificationCache";
+import { isDemoSession } from "@/lib/moeApi";
 
 interface AuthContextType {
   user: CustomerProfile | null;
@@ -50,6 +51,7 @@ const ACCESS_TOKEN_KEY = "moe_access_token";
 const REFRESH_TOKEN_KEY = "moe_refresh_token";
 const REMEMBER_KEY = "moe_remember_me";
 const SESSION_ALIVE_KEY = "moe_session_alive";
+const authKey = (key: string) => isDemoSession() ? `demo_${key}` : key;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<CustomerProfile | null>(null);
@@ -75,8 +77,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(profile);
       return profile;
     } catch {
-      localStorage.removeItem(ACCESS_TOKEN_KEY);
-      localStorage.removeItem(REFRESH_TOKEN_KEY);
+      localStorage.removeItem(authKey(ACCESS_TOKEN_KEY));
+      localStorage.removeItem(authKey(REFRESH_TOKEN_KEY));
       setUser(null);
       return null;
     }
@@ -85,13 +87,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Restore session on mount
   useEffect(() => {
     try {
-      if (localStorage.getItem(REMEMBER_KEY) === "0" && !sessionStorage.getItem(SESSION_ALIVE_KEY)) {
-        localStorage.removeItem(ACCESS_TOKEN_KEY);
-        localStorage.removeItem(REFRESH_TOKEN_KEY);
-        localStorage.removeItem(REMEMBER_KEY);
+      if (localStorage.getItem(authKey(REMEMBER_KEY)) === "0" && !sessionStorage.getItem(authKey(SESSION_ALIVE_KEY))) {
+        localStorage.removeItem(authKey(ACCESS_TOKEN_KEY));
+        localStorage.removeItem(authKey(REFRESH_TOKEN_KEY));
+        localStorage.removeItem(authKey(REMEMBER_KEY));
       }
     } catch { /* noop */ }
-    const token = localStorage.getItem(ACCESS_TOKEN_KEY);
+    const token = localStorage.getItem(authKey(ACCESS_TOKEN_KEY));
     if (token) {
       refreshProfile().finally(() => setIsLoading(false));
     } else {
@@ -108,8 +110,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginWithTokens = useCallback(async (token: string, refreshToken: string) => {
     clearArtisanStash();
     clearNotificationCache();
-    localStorage.setItem(ACCESS_TOKEN_KEY, token);
-    localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+    localStorage.setItem(authKey(ACCESS_TOKEN_KEY), token);
+    localStorage.setItem(authKey(REFRESH_TOKEN_KEY), refreshToken);
     return refreshProfile();
   }, [refreshProfile]);
 
@@ -126,13 +128,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const res = await authService.login({ email, password });
     // Remember me: unchecked sessions end when the tab/browser is closed.
     try {
-      localStorage.setItem(REMEMBER_KEY, rememberMe ? "1" : "0");
-      sessionStorage.setItem(SESSION_ALIVE_KEY, "1");
+      localStorage.setItem(authKey(REMEMBER_KEY), rememberMe ? "1" : "0");
+      sessionStorage.setItem(authKey(SESSION_ALIVE_KEY), "1");
     } catch { /* noop */ }
     clearArtisanStash();
     clearNotificationCache();
-    localStorage.setItem(ACCESS_TOKEN_KEY, res.token);
-    localStorage.setItem(REFRESH_TOKEN_KEY, res.refreshToken);
+    localStorage.setItem(authKey(ACCESS_TOKEN_KEY), res.token);
+    localStorage.setItem(authKey(REFRESH_TOKEN_KEY), res.refreshToken);
     setUser(res.user);
   }, []);
 
@@ -155,8 +157,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if ("token" in res && res.token && res.refreshToken) {
       clearArtisanStash();
       clearNotificationCache();
-      localStorage.setItem(ACCESS_TOKEN_KEY, res.token);
-      localStorage.setItem(REFRESH_TOKEN_KEY, res.refreshToken);
+      localStorage.setItem(authKey(ACCESS_TOKEN_KEY), res.token);
+      localStorage.setItem(authKey(REFRESH_TOKEN_KEY), res.refreshToken);
       setUser(res.user);
     }
     return res;
@@ -164,8 +166,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     authService.logout().catch(() => {});
-    localStorage.removeItem(ACCESS_TOKEN_KEY);
-    localStorage.removeItem(REFRESH_TOKEN_KEY);
+    localStorage.removeItem(authKey(ACCESS_TOKEN_KEY));
+    localStorage.removeItem(authKey(REFRESH_TOKEN_KEY));
     // Clear per-artisan local stashes so the next account on this browser
     // doesn't inherit the previous user's cover/store images.
     localStorage.removeItem("moe_artisan_cover_url");

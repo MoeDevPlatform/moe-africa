@@ -6,7 +6,7 @@
  * backend is unreachable, so the frontend works offline.
  */
 
-import { apiGet, apiPost, apiPatch, apiPut, apiDelete, MoeApiError } from "./moeApi";
+import { apiGet, apiPost, apiPatch, apiPut, apiDelete, MoeApiError, getApiBaseUrl, getStoredAccessToken } from "./moeApi";
 import { mapVerificationDocument as mapVerificationDoc } from "./verificationDocumentMetadata";
 import { FALLBACK_IMAGE } from "./imageFallback";
 import { normalizeProductPreviews } from "./productPreviews";
@@ -96,9 +96,7 @@ export const authService = {
     apiPost<{ state: string }>("/auth/oauth-consent", { acceptedTerms: true }),
   /** Full-page redirect target for Google OAuth (item 9). */
   googleOAuthUrl: () => {
-    const base = (import.meta.env?.VITE_API_BASE_URL ??
-      import.meta.env?.VITE_MOE_API_BASE_URL ??
-      "https://moe-backend.duckdns.org") as string;
+    const base = getApiBaseUrl();
     return `${base}/auth/google`;
   },
   /** Exchange a Clerk session token for MOE access/refresh tokens. */
@@ -130,10 +128,8 @@ export const authService = {
     validateUploadFile(file);
     const formData = new FormData();
     formData.append("file", file);
-    const base = (import.meta.env?.VITE_API_BASE_URL ??
-      import.meta.env?.VITE_MOE_API_BASE_URL ??
-      "https://moe-backend.duckdns.org") as string;
-    const token = localStorage.getItem("moe_access_token");
+    const base = getApiBaseUrl();
+    const token = getStoredAccessToken();
     const res = await fetch(`${base}/auth/profile/avatar`, {
       method: "POST",
       headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -201,10 +197,8 @@ async function uploadFileWithAuth(
   validateUploadFile(file);
   const formData = new FormData();
   formData.append(fieldName, file);
-  const base = (import.meta.env?.VITE_API_BASE_URL ??
-    import.meta.env?.VITE_MOE_API_BASE_URL ??
-    "https://moe-backend.duckdns.org") as string;
-  const token = localStorage.getItem("moe_access_token");
+  const base = getApiBaseUrl();
+  const token = getStoredAccessToken();
   return fetch(`${base}${path}`, {
     method: "POST",
     headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -1562,10 +1556,8 @@ export const ordersService = {
       form.append("percentComplete", String(body.percentComplete));
     }
     for (const file of files) form.append("files", file);
-    const base = (import.meta.env?.VITE_API_BASE_URL ??
-      import.meta.env?.VITE_MOE_API_BASE_URL ??
-      "https://moe-backend.duckdns.org") as string;
-    const token = localStorage.getItem("moe_access_token");
+    const base = getApiBaseUrl();
+    const token = getStoredAccessToken();
     const res = await fetch(`${base}/orders/${id}/production/progress`, {
       method: "POST",
       headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -1595,10 +1587,8 @@ export const ordersService = {
     form.append("specsConfirmed", body.specsConfirmed ? "true" : "false");
     if (body.outstandingIssues) form.append("outstandingIssues", body.outstandingIssues);
     for (const file of files) form.append("files", file);
-    const base = (import.meta.env?.VITE_API_BASE_URL ??
-      import.meta.env?.VITE_MOE_API_BASE_URL ??
-      "https://moe-backend.duckdns.org") as string;
-    const token = localStorage.getItem("moe_access_token");
+  const base = getApiBaseUrl();
+    const token = getStoredAccessToken();
     const res = await fetch(`${base}/orders/${id}/quality/submissions`, {
       method: "POST",
       headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -1644,10 +1634,8 @@ export const ordersService = {
     }
     form.append("payload", JSON.stringify(body.payload ?? {}));
     for (const file of files) form.append("files", file);
-    const base = (import.meta.env?.VITE_API_BASE_URL ??
-      import.meta.env?.VITE_MOE_API_BASE_URL ??
-      "https://moe-backend.duckdns.org") as string;
-    const token = localStorage.getItem("moe_access_token");
+    const base = getApiBaseUrl();
+    const token = getStoredAccessToken();
     const res = await fetch(`${base}/orders/${id}/readiness/assessments`, {
       method: "POST",
       headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -2173,7 +2161,7 @@ export const messagingService = {
         "POST",
         `${getMessagingApiBase()}/conversations/${conversationId}/messages`,
       );
-      const token = localStorage.getItem("moe_access_token");
+      const token = getStoredAccessToken();
       if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
       xhr.upload.onprogress = (event) => {
         if (!event.lengthComputable || !onProgress) return;
@@ -2227,7 +2215,7 @@ export const messagingService = {
     return `${base}${path.startsWith("/") ? path : `/${path}`}`;
   },
   fetchAttachmentBlobUrl: async (path: string): Promise<string> => {
-    const token = localStorage.getItem("moe_access_token");
+    const token = getStoredAccessToken();
     const res = await fetch(messagingService.attachmentAbsoluteUrl(path), {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
       redirect: "follow",
@@ -2300,7 +2288,7 @@ export const adminMessagingService = {
       formData.append("file", file);
       const xhr = new XMLHttpRequest();
       xhr.open("POST", `${getMessagingApiBase()}/admin/conversations/${id}/reply`);
-      const token = localStorage.getItem("moe_access_token");
+  const token = getStoredAccessToken();
       if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
       xhr.upload.onprogress = (event) => {
         if (!event.lengthComputable || !onProgress) return;
@@ -2532,7 +2520,7 @@ export const supportService = {
       form.append("files", data.voice.file);
     }
     const base = getMessagingApiBase().replace(/\/$/, "");
-    const token = localStorage.getItem("moe_access_token");
+    const token = getStoredAccessToken();
     const res = await fetch(`${base}/support/tickets/order-complaints`, {
       method: "POST",
       headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -2955,10 +2943,8 @@ export const verificationService = {
     formData.append("type", type);
     if (type === "other" && meta?.documentName) formData.append("documentName", meta.documentName.trim());
     if (type === "other" && meta?.documentKey) formData.append("documentKey", meta.documentKey);
-    const base = (import.meta.env?.VITE_API_BASE_URL ??
-      import.meta.env?.VITE_MOE_API_BASE_URL ??
-      "https://moe-backend.duckdns.org") as string;
-    const token = localStorage.getItem("moe_access_token");
+    const base = getApiBaseUrl();
+    const token = getStoredAccessToken();
     const res = await fetch(`${base}/artisans/verification/documents`, {
       method: "POST",
       headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -3422,8 +3408,8 @@ export const adminService = {
     return rows.map((r) => mapVerificationDoc(r as Record<string, unknown>));
   },
   getArtisanVerificationDocumentFile: async (artisanUserId: number, documentId: number): Promise<Blob> => {
-    const base = (import.meta.env?.VITE_API_BASE_URL ?? import.meta.env?.VITE_MOE_API_BASE_URL ?? "https://moe-backend.duckdns.org").replace(/\/$/, "");
-    const token = localStorage.getItem("moe_access_token");
+    const base = getApiBaseUrl().replace(/\/$/, "");
+    const token = getStoredAccessToken();
     const response = await fetch(`${base}/admin/artisans/${artisanUserId}/documents/${documentId}/file`, {
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
@@ -3683,10 +3669,8 @@ export const adminOrdersService = {
     if (body.payeeDetails) form.append("payeeDetails", body.payeeDetails);
     form.append("externalReference", body.externalReference);
     for (const file of files) form.append("files", file);
-    const base = (import.meta.env?.VITE_API_BASE_URL ??
-      import.meta.env?.VITE_MOE_API_BASE_URL ??
-      "https://moe-backend.duckdns.org") as string;
-    const token = localStorage.getItem("moe_access_token");
+    const base = getApiBaseUrl();
+    const token = getStoredAccessToken();
     const res = await fetch(`${base}/admin/orders/${orderId}/artisan-payout/transfers`, {
       method: "POST",
       headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -3710,10 +3694,8 @@ export const adminOrdersService = {
     const form = new FormData();
     form.append("notes", body.notes);
     for (const file of files) form.append("files", file);
-    const base = (import.meta.env?.VITE_API_BASE_URL ??
-      import.meta.env?.VITE_MOE_API_BASE_URL ??
-      "https://moe-backend.duckdns.org") as string;
-    const token = localStorage.getItem("moe_access_token");
+    const base = getApiBaseUrl();
+    const token = getStoredAccessToken();
     const res = await fetch(
       `${base}/admin/orders/${orderId}/artisan-payout/transfers/${transferId}/verify`,
       {

@@ -16,7 +16,21 @@ export class MoeApiError extends Error {
   }
 }
 
-function getBaseUrl() {
+export function isDemoSession() {
+  if (typeof window === "undefined") return false;
+  const enabled = String(import.meta.env?.VITE_DEMO_MODE_ENABLED ?? "false") === "true";
+  if (!enabled) return false;
+  if (new URLSearchParams(window.location.search).get("demo") === "1") {
+    window.sessionStorage.setItem("moe_demo_session", "1");
+  }
+  return window.sessionStorage.getItem("moe_demo_session") === "1";
+}
+
+export function getApiBaseUrl() {
+  if (isDemoSession()) {
+    // Fail closed rather than accidentally sending demo requests to production.
+    return (import.meta.env?.VITE_DEMO_API_BASE_URL as string | undefined) || "https://demo-api-not-configured.invalid";
+  }
   // Prefer Vite env, fall back to the documented base URL.
   const envBaseUrl = (import.meta.env?.VITE_API_BASE_URL ?? import.meta.env?.VITE_MOE_API_BASE_URL) as string | undefined;
   return envBaseUrl || DEFAULT_BASE_URL;
@@ -24,18 +38,19 @@ function getBaseUrl() {
 
 const ACCESS_TOKEN_KEY = "moe_access_token";
 const REFRESH_TOKEN_KEY = "moe_refresh_token";
+function storageKey(key: string) { return isDemoSession() ? `demo_${key}` : key; }
 
-function getAccessToken() {
-  return localStorage.getItem(ACCESS_TOKEN_KEY);
+export function getStoredAccessToken() {
+  return localStorage.getItem(storageKey(ACCESS_TOKEN_KEY));
 }
 
 function getRefreshToken() {
-  return localStorage.getItem(REFRESH_TOKEN_KEY);
+  return localStorage.getItem(storageKey(REFRESH_TOKEN_KEY));
 }
 
 function setTokens(accessToken: string, refreshToken: string) {
-  localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-  localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+  localStorage.setItem(storageKey(ACCESS_TOKEN_KEY), accessToken);
+  localStorage.setItem(storageKey(REFRESH_TOKEN_KEY), refreshToken);
 }
 
 function getAuthHeaderValue(accessToken: string) {
@@ -46,7 +61,7 @@ function getAuthHeaderValue(accessToken: string) {
 }
 
 function buildUrl(path: string, query?: Record<string, unknown>) {
-  const baseUrl = getBaseUrl();
+  const baseUrl = getApiBaseUrl();
   const url = new URL(path.startsWith("/") ? path : `/${path}`, baseUrl);
 
   if (query) {
@@ -102,7 +117,7 @@ async function request<T>(
     retryOn401 = true,
   }: { query?: Record<string, unknown>; body?: unknown; retryOn401?: boolean } = {}
 ): Promise<T> {
-  const accessToken = getAccessToken();
+  const accessToken = getStoredAccessToken();
 
   const url = buildUrl(path, query);
   const headers: Record<string, string> = {
@@ -171,4 +186,3 @@ export async function apiPut<T>(path: string, body?: unknown, query?: Record<str
 export async function apiDelete<T = void>(path: string, query?: Record<string, unknown>) {
   return request<T>("DELETE", path, { query });
 }
-

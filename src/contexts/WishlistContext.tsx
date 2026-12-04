@@ -4,6 +4,7 @@ import { wishlistService, type WishlistItemApi } from "@/lib/apiServices";
 import { trackBehaviour } from "@/lib/trackBehaviour";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { isDemoSession } from "@/lib/moeApi";
 
 export interface WishlistItem {
   productId: number;
@@ -42,7 +43,7 @@ const WishlistContext = createContext<WishlistContextType | undefined>(undefined
  * never mix.
  */
 const GUEST_KEY = "moe_wishlist_guest";
-const userKey = (userId: number | string) => `moe_wishlist_user_${userId}`;
+const userKey = (userId: number | string) => `${isDemoSession() ? "demo_" : ""}moe_wishlist_user_${userId}`;
 const LEGACY_KEY = "wishlist";
 
 function readLocalKey(key: string): WishlistItem[] {
