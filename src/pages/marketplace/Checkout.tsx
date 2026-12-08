@@ -18,7 +18,7 @@ import { z } from "zod";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CreditCard, Plus } from "lucide-react";
 import { ordersService, paymentsService, paymentMethodsService, type PaymentGatewayAvailability, type PaymentMethodApi } from "@/lib/apiServices";
-import { isDemoSession, MoeApiError } from "@/lib/moeApi";
+import { MoeApiError } from "@/lib/moeApi";
 
 const checkoutSchema = z.object({
   firstName: z.string().trim().min(1, "First name is required").max(60),
@@ -66,9 +66,9 @@ const Checkout = () => {
     mode: "test",
   });
   const [gatewaysLoaded, setGatewaysLoaded] = useState(false);
+  const [simulationAvailable, setSimulationAvailable] = useState(false);
   const { items: cartItems, getTotalPrice, clearCart } = useCart();
   const { toast } = useToast();
-  const simulationAvailable = import.meta.env.DEV || isDemoSession();
 
   const {
     register,
@@ -116,6 +116,21 @@ const Checkout = () => {
       })
       .finally(() => {
         if (!cancelled) setGatewaysLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    ordersService
+      .simulationCapability()
+      .then((capability) => {
+        if (!cancelled) setSimulationAvailable(capability.eligible === true);
+      })
+      .catch(() => {
+        if (!cancelled) setSimulationAvailable(false);
       });
     return () => {
       cancelled = true;

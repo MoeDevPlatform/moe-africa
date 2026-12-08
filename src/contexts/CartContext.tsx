@@ -144,32 +144,27 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       selectedVariants: item.selectedVariations || item.selectedVariants || {},
       selectedVariations: item.selectedVariations || item.selectedVariants || {},
     };
-    let added = false;
-    setItems((prev) => {
-      // Prevent duplicate entries for the same product.
-      if (prev.some((i) => i.productId === normalized.productId)) {
-        return prev;
-      }
-      added = true;
-      return [...prev, normalized];
-    });
-    if (added) {
-      try {
-        if (!localStorage.getItem("moe_cart_started")) {
-          localStorage.setItem("moe_cart_started", String(Date.now()));
-        }
-      } catch {
-        /* ignore */
-      }
-      syncAdd(normalized);
-      trackBehaviour("add_to_cart", {
-        entityType: "product",
-        entityId: normalized.productId,
-      });
-    } else {
+    // Decide from the current snapshot before scheduling the state update.
+    // Reading an `added` flag assigned inside the functional updater is racy
+    // in React and can skip persistence to the authenticated cart API.
+    if (items.some((i) => i.productId === normalized.productId)) {
       sonnerToast.info("This item is already in your cart");
+      return;
     }
-  }, [syncAdd]);
+    setItems((prev) => [...prev, normalized]);
+    try {
+      if (!localStorage.getItem("moe_cart_started")) {
+        localStorage.setItem("moe_cart_started", String(Date.now()));
+      }
+    } catch {
+      /* ignore */
+    }
+    syncAdd(normalized);
+    trackBehaviour("add_to_cart", {
+      entityType: "product",
+      entityId: normalized.productId,
+    });
+  }, [items, syncAdd]);
 
   const updateItem = useCallback((id: string, updatedItem: CartItem) => {
     setItems((prev) => prev.map((item) => (item.id === id ? updatedItem : item)));

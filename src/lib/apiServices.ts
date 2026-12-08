@@ -1406,7 +1406,8 @@ export interface CreateOrderRequest {
     | "card"
     | "bank_transfer"
     | "cod"
-    | "pay_on_delivery";
+    | "pay_on_delivery"
+    | "simulated";
   currency: string;
 }
 
@@ -1494,6 +1495,8 @@ export interface ArtisanOrderSummary {
 }
 
 export const ordersService = {
+  simulationCapability: async (): Promise<{ eligible: boolean; paymentMethod?: "simulated" }> =>
+    apiGet<{ eligible: boolean; paymentMethod?: "simulated" }>("/orders/simulation-capability"),
   list: async (params?: {
     status?: string;
     view?: ArtisanOrderView;
