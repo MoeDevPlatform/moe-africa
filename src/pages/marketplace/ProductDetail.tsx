@@ -250,7 +250,12 @@ const ProductDetail = () => {
       quantity: 1,
       rushOrder: rushOrderCost > 0,
       imageUrl: product.images?.[0],
-      customisation: variations,
+      // Do not send an empty customisation object. The backend validates an
+      // explicitly supplied payload against the category template; this
+      // product has no enabled variation/customisation fields.
+      ...(Object.keys(variations).length > 0
+        ? { customisation: variations }
+        : {}),
     });
     toast({
       title: "Added to cart",

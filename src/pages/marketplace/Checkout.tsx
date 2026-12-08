@@ -221,7 +221,10 @@ const Checkout = () => {
       if (!orderId) {
         const order = await ordersService.create({
           items: cartItems.map((item) => {
-            const customisation = item.customisation ? { ...item.customisation } : undefined;
+            const customisation =
+              item.customisation && Object.keys(item.customisation).length > 0
+                ? { ...item.customisation }
+                : undefined;
             const selectedVariations = { ...(item.selectedVariations ?? item.selectedVariants ?? {}) };
             if (customisation?.fabric_colour && !customisation.fabric) {
               customisation.fabric = customisation.fabric_colour;
