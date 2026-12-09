@@ -90,10 +90,11 @@ const Users = () => {
 
   const load = (page = 1, tab: FilterTab = filterTab) => {
     setIsLoading(true);
-    const params: { page: number; pageSize: number; role?: UserRole; status?: string } = {
+    const params: { page: number; pageSize: number; role?: UserRole; status?: string; search?: string } = {
       page,
       pageSize: 20,
     };
+    if (search.trim()) params.search = search.trim();
     if (tab === "suspended") {
       params.status = "suspended";
     } else if (tab !== "all") {
@@ -114,14 +115,7 @@ const Users = () => {
   useEffect(() => {
     load(1, filterTab);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filterTab]);
-
-  const filtered = rows.filter((r) =>
-    !search
-      ? true
-      : r.name.toLowerCase().includes(search.toLowerCase()) ||
-        r.email.toLowerCase().includes(search.toLowerCase()),
-  );
+  }, [filterTab, search]);
 
   const handleCreate = async () => {
     if (!form.name.trim() || !form.email.trim() || !form.temporaryPassword.trim()) {
@@ -227,12 +221,19 @@ const Users = () => {
         <div className="relative max-w-md">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search name or email…"
+            placeholder="Search name, email or user ID…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-10 border-input bg-card"
           />
         </div>
+
+        {!isLoading && (
+          <p className="text-sm text-muted-foreground">
+            {pagination.totalItems} {pagination.totalItems === 1 ? "user" : "users"} found
+            {search.trim() ? ` for “${search.trim()}”` : ""}
+          </p>
+        )}
 
         <Card className="border-border bg-card overflow-hidden">
           {isLoading ? (
@@ -255,14 +256,14 @@ const Users = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filtered.length === 0 ? (
+                {rows.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="text-center text-muted-foreground py-12">
                       No users found.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filtered.map((row) => (
+                  rows.map((row) => (
                     <TableRow key={row.id}>
                       <TableCell className="font-medium">{row.name}</TableCell>
                       <TableCell className="text-sm">{row.email}</TableCell>

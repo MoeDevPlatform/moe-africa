@@ -3263,7 +3263,7 @@ export const adminService = {
       `/admin/products/${id}${reason ? `?reason=${encodeURIComponent(reason)}` : ""}`,
     ),
 
-  listUsers: (params?: { page?: number; pageSize?: number; role?: UserRole; status?: string }) =>
+  listUsers: (params?: { page?: number; pageSize?: number; role?: UserRole; status?: string; search?: string }) =>
     apiGet<PaginatedResponse<AdminUserRow>>(
       "/admin/users",
       params as Record<string, unknown>,
