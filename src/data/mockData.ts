@@ -24,6 +24,7 @@ export interface Product {
   images: string[];
   category: string;
   productType?: string | null;
+  fulfillmentType?: "ready_made" | "made_to_order" | null;
   designedFor?: Array<"men" | "women" | "children" | "unisex">;
   audienceClassificationStatus?: string;
   providerId: number;

@@ -151,6 +151,25 @@ const AdminReadinessPanel = ({ initialOrderId }: { initialOrderId?: number | nul
     }
   };
 
+  const requestAmendment = async () => {
+    if (!selectedId || !latestApproved || !reason.trim()) {
+      toast.error("A reason is required to request a readiness amendment");
+      return;
+    }
+    setBusy(true);
+    try {
+      await adminOrdersService.requestReadinessAmendment(selectedId, reason.trim());
+      toast.success("Readiness amendment requested");
+      setReason("");
+      load();
+      await refreshDetail(selectedId);
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Amendment request failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const extend = async () => {
     if (!selectedId) return;
     const hours = Number(extendHours);
@@ -417,6 +436,17 @@ const AdminReadinessPanel = ({ initialOrderId }: { initialOrderId?: number | nul
                     data-testid="admin-readiness-reason"
                   />
                   <div className="flex flex-wrap gap-2">
+                    {latestApproved && bundle.readiness?.workflowStatus === "approved" ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() => void requestAmendment()}
+                        data-testid="admin-readiness-amend"
+                      >
+                        Request Readiness Amendment
+                      </Button>
+                    ) : null}
                     <Button
                       type="button"
                       disabled={busy || !latestSubmitted}

@@ -616,6 +616,10 @@ const normalizeProduct = (raw: Record<string, any>): Product => {
       : {}),
     category: (raw.category ?? "tailoring") as Product["category"],
     productType: typeof raw.productType === "string" ? raw.productType : null,
+    fulfillmentType:
+      raw.fulfillmentType === "ready_made" || raw.fulfillmentType === "made_to_order"
+        ? raw.fulfillmentType
+        : null,
     designedFor: Array.isArray(raw.designedFor) ? raw.designedFor : [],
     audienceClassificationStatus:
       typeof raw.audienceClassificationStatus === "string"
@@ -1201,6 +1205,7 @@ export interface Order {
   providerName: string;
   customizationId?: number;
   isCustomOrder: boolean;
+  fulfillmentType?: "ready_made" | "made_to_order" | null;
   customisationData?: Record<string, unknown> | null;
   status:
     | "pending"
@@ -1442,6 +1447,10 @@ function normalizeOrder(raw: Record<string, unknown>): Order {
       "Unknown artisan",
     customizationId: r.customizationId as number | undefined,
     isCustomOrder: Boolean(r.isCustomOrder ?? false),
+    fulfillmentType:
+      r.fulfillmentType === "ready_made" || r.fulfillmentType === "made_to_order"
+        ? r.fulfillmentType
+        : null,
     status: (r.status as Order["status"]) ?? "pending",
     price: Number(r.price ?? r.totalAmount ?? r.finalPrice ?? 0),
     currency: (r.currency as string) ?? "NGN",
@@ -3625,6 +3634,11 @@ export const adminOrdersService = {
     apiPost<{ workflowStatus: string }>(
       `/admin/orders/${orderId}/readiness/assessments/${assessmentId}/decide`,
       body,
+    ),
+  requestReadinessAmendment: (orderId: number, reason: string) =>
+    apiPost<{ orderId: number; assessmentId: number; workflowStatus: string }>(
+      `/admin/orders/${orderId}/readiness/amend`,
+      { reason },
     ),
   extendReadinessDeadline: (
     orderId: number,

@@ -68,6 +68,7 @@ type ProductFieldErrors = {
   designedFor?: string;
   sizeProfiles?: string;
   productType?: string;
+  fulfillmentType?: string;
 };
 
 interface UploadedImage {
@@ -103,6 +104,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
   const [variationTypes, setVariationTypes] = useState<ProductVariationTypeDef[]>([]);
   const [sizeProfiles, setSizeProfiles] = useState<ProductSizeProfile[]>([]);
   const [productType, setProductType] = useState("");
+  const [fulfillmentType, setFulfillmentType] = useState<"" | "ready_made" | "made_to_order">("");
 
   // Hydrate form when opening in edit mode (or reset when switching back to add).
   useEffect(() => {
@@ -137,6 +139,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
           : [],
       });
       setProductType(editProduct.productType ?? editProduct.sizeProfiles?.[0]?.productType ?? "");
+      setFulfillmentType(editProduct.fulfillmentType ?? "");
       setImages(
         (editProduct.images ?? []).map((url) => ({ url, name: url, previewUrl: url })),
       );
@@ -161,6 +164,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
       setVariationTypes([]);
       setSizeProfiles([]);
       setProductType("");
+      setFulfillmentType("");
     }
     setSubmitError("");
     setFieldErrors({});
@@ -191,6 +195,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
       description: "#product-desc",
       category: "#product-category",
       productType: "[data-product-type-picker] button",
+      fulfillmentType: "[data-testid='fulfillment-type-select']",
       designedFor: "[data-testid='designed-for-field'] input, [data-testid='designed-for-field'] button",
       sizeProfiles: "[data-testid='product-sizing-editor'] input, [data-testid='product-sizing-editor'] button",
       priceMin: "#priceMin",
@@ -274,6 +279,9 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
     if (productTypesForCategory(form.category).length > 0 && !productType) {
       errors.productType = "Choose what you are selling.";
     }
+    if (!fulfillmentType) {
+      errors.fulfillmentType = "Choose whether this product is ready-made or made to order.";
+    }
     if (requiresProductAudience(form.category) && form.designedFor.length === 0) {
       errors.designedFor = "Select at least one audience for clothing or footwear.";
     }
@@ -328,6 +336,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
         category: toCategoryValue(form.category),
         designedFor: form.designedFor,
         productType: productType || undefined,
+        fulfillmentType,
         currency: "NGN",
         priceMin: Number(form.priceMin),
         priceMax: Number(form.priceMax),
@@ -394,6 +403,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
       setVariationTypes([]);
       setSizeProfiles([]);
       setProductType("");
+      setFulfillmentType("");
       setForm({
         name: "", description: "", category: "", priceMin: "", priceMax: "",
         materials: "", estimatedDelivery: "", tags: [], stockCount: "",
@@ -587,6 +597,20 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
               onChange={(e) => updateForm("stockCount", e.target.value)}
               className="mb-4"
             />
+
+            <Label htmlFor="fulfillmentType">Fulfilment model</Label>
+            <Select value={fulfillmentType} onValueChange={(v) => { setFulfillmentType(v as "ready_made" | "made_to_order"); clearFieldError("fulfillmentType"); }}>
+              <SelectTrigger id="fulfillmentType" data-testid="fulfillment-type-select">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ready_made">Ready-made / in stock</SelectItem>
+                <SelectItem value="made_to_order">Made to order / requires production</SelectItem>
+              </SelectContent>
+            </Select>
+            {fieldErrors.fulfillmentType ? (
+              <p className="text-xs text-destructive" role="alert">{fieldErrors.fulfillmentType}</p>
+            ) : null}
 
             <Label htmlFor="delivery">Estimated Delivery *</Label>
             <Input
