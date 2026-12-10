@@ -9,7 +9,7 @@ const verifierPassword = process.env.SIM_VERIFIER_PASSWORD;
 const financeOrderId = process.env.SIM_FINANCE_ORDER_ID;
 
 async function login(page: Page, email: string, password: string) {
-  await page.goto('/admin/login', { waitUntil: 'networkidle' });
+  await page.goto('/admin/login', { waitUntil: 'domcontentloaded' });
   await page.locator('#email').fill(email);
   await page.locator('#password').fill(password);
   await page.getByRole('button', { name: 'Sign In' }).click();
@@ -21,7 +21,7 @@ test.describe('local Finance queues', () => {
 
   test('Main Admin can manage Finance staff and view queues', async ({ page }) => {
     await login(page, adminEmail!, adminPassword!);
-    await page.goto('/admin/users', { waitUntil: 'networkidle' });
+    await page.goto('/admin/users', { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('button', { name: /Create Finance Staff/i })).toBeVisible();
 
     await page.getByRole('button', { name: /Create Finance Staff/i }).click();
@@ -32,7 +32,7 @@ test.describe('local Finance queues', () => {
     await dialog.getByRole('button', { name: /Create Finance Staff/i }).click();
     await expect(page.getByText(/Finance staff account created/i)).toBeVisible({ timeout: 15_000 });
 
-    await page.goto('/admin/orders?finance=overview', { waitUntil: 'networkidle' });
+    await page.goto('/admin/orders?finance=overview', { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('finance-queues')).toBeVisible();
     await expect(page.getByText('My Assigned Cases')).toBeVisible();
   });
@@ -58,7 +58,7 @@ test.describe('local Finance queues', () => {
     // Finance account; the recorder is verified separately above.
     const approver = await browser.newPage();
     await login(approver, adminEmail!, adminPassword!);
-    await approver.goto('/admin/orders?finance=pending', { waitUntil: 'networkidle' });
+    await approver.goto('/admin/orders?finance=pending', { waitUntil: 'domcontentloaded' });
     const row = approver.getByTestId(`finance-case-funding-${financeOrderId}`).first();
     await expect(row).toBeVisible();
     await row.getByRole('button', { name: 'Claim Case' }).click();
@@ -69,7 +69,7 @@ test.describe('local Finance queues', () => {
 
     const admin = await browser.newPage();
     await login(admin, adminEmail!, adminPassword!);
-    await admin.goto('/admin/orders?finance=overview', { waitUntil: 'networkidle' });
+    await admin.goto('/admin/orders?finance=overview', { waitUntil: 'domcontentloaded' });
     const claimed = admin.getByTestId(`finance-case-funding-${financeOrderId}`);
     await expect(claimed.first()).toBeVisible();
     admin.once('dialog', (dialog) => dialog.accept('Local reassignment check'));
