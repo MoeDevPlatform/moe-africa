@@ -54,11 +54,14 @@ import {
   type UserRole,
 } from "@/lib/apiServices";
 import { useCategories } from "@/contexts/CategoriesContext";
+import { useAuth } from "@/contexts/AuthContext";
 
 type FilterTab = "all" | UserRole | "suspended";
 
 const Users = () => {
   const { categories } = useCategories();
+  const { user } = useAuth();
+  const canManageFinance = user?.adminCapabilities?.includes("finance_staff_manage") ?? false;
   const [rows, setRows] = useState<AdminUserRow[]>([]);
   const [pagination, setPagination] = useState<Pagination>({
     page: 1,
@@ -87,6 +90,9 @@ const Users = () => {
     type: "suspend" | "delete";
     user: AdminUserRow;
   } | null>(null);
+  const [financeOpen, setFinanceOpen] = useState(false);
+  const [financeForm, setFinanceForm] = useState({ name: "", email: "", temporaryPassword: "", capabilities: ["payout_amount_approve"] as string[] });
+  const [editingFinance, setEditingFinance] = useState<AdminUserRow | null>(null);
 
   const load = (page = 1, tab: FilterTab = filterTab) => {
     setIsLoading(true);
@@ -165,6 +171,20 @@ const Users = () => {
     }
   };
 
+  const toggleFinanceCapability = (capability: string) => setFinanceForm((current) => ({ ...current, capabilities: current.capabilities.includes(capability) ? current.capabilities.filter((item) => item !== capability) : [...current.capabilities, capability] }));
+  const handleCreateFinance = async () => {
+    if (!financeForm.name.trim() || !financeForm.email.trim() || !financeForm.temporaryPassword.trim() || financeForm.capabilities.length === 0) {
+      toast.error("Name, email, temporary password and at least one capability are required"); return;
+    }
+    try { await adminService.createFinanceStaff(financeForm); toast.success("Finance staff account created"); setFinanceOpen(false); setFinanceForm({ name: "", email: "", temporaryPassword: "", capabilities: ["payout_amount_approve"] }); load(1); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Unable to create Finance staff"); }
+  };
+  const handleUpdateFinance = async () => {
+    if (!editingFinance) return;
+    try { await adminService.updateFinanceStaff(editingFinance.id, { capabilities: financeForm.capabilities }); toast.success("Finance permissions updated"); setEditingFinance(null); load(pagination.page); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Unable to update Finance permissions"); }
+  };
+
   const handleConfirmAction = async () => {
     if (!confirmAction) return;
     const { type, user } = confirmAction;
@@ -199,10 +219,12 @@ const Users = () => {
             <h1 className="text-3xl font-display font-bold text-foreground">Users</h1>
             <p className="mt-1 text-muted-foreground">Manage platform accounts</p>
           </div>
+          <div className="flex gap-2">
+          {canManageFinance ? <Button variant="outline" onClick={() => setFinanceOpen(true)}>Create Finance Staff</Button> : null}
           <Button onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4 mr-2" />
             Create User
-          </Button>
+          </Button></div>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -309,6 +331,7 @@ const Users = () => {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
+                              {canManageFinance && row.roles?.includes("admin") ? <DropdownMenuItem onClick={() => { setEditingFinance(row); setFinanceForm({ name: row.name, email: row.email, temporaryPassword: "", capabilities: row.adminCapabilities ?? [] }); }}>Manage Finance permissions</DropdownMenuItem> : null}
                               <DropdownMenuItem onClick={() => handleResetPassword(row)}>
                                 Reset Password
                               </DropdownMenuItem>
@@ -470,6 +493,15 @@ const Users = () => {
               {creating ? "Creating..." : "Create User"}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={financeOpen || !!editingFinance} onOpenChange={(open) => { if (!open) { setFinanceOpen(false); setEditingFinance(null); } }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{editingFinance ? "Manage Finance permissions" : "Create Finance staff"}</DialogTitle></DialogHeader>
+          {!editingFinance ? <><div className="space-y-2"><Label>Name</Label><Input value={financeForm.name} onChange={(e) => setFinanceForm((f) => ({ ...f, name: e.target.value }))} /></div><div className="space-y-2"><Label>Email</Label><Input type="email" value={financeForm.email} onChange={(e) => setFinanceForm((f) => ({ ...f, email: e.target.value }))} /></div><div className="space-y-2"><Label>Temporary password</Label><Input value={financeForm.temporaryPassword} onChange={(e) => setFinanceForm((f) => ({ ...f, temporaryPassword: e.target.value }))} /></div></> : <p className="text-sm text-muted-foreground">{editingFinance.name} · {editingFinance.email}</p>}
+          <div className="space-y-2"><Label>Capabilities</Label>{[["payout_amount_approve", "Funding approval"], ["payout_transfer_record", "Transfer recording"], ["payout_transfer_verify", "Transfer verification"]].map(([value, label]) => <label key={value} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={financeForm.capabilities.includes(value)} onChange={() => toggleFinanceCapability(value)} />{label}</label>)}</div>
+          <DialogFooter><Button variant="outline" onClick={() => { setFinanceOpen(false); setEditingFinance(null); }}>Cancel</Button><Button onClick={() => void (editingFinance ? handleUpdateFinance() : handleCreateFinance())}>{editingFinance ? "Save permissions" : "Create Finance staff"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 

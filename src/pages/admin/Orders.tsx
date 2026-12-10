@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Search, MoreVertical, Calendar, User, Loader2 } from "lucide-react";
 import AdminReadinessPanel from "@/components/admin/AdminReadinessPanel";
 import AdminProductionPanel from "@/components/admin/AdminProductionPanel";
+import FinanceQueues from "@/components/admin/FinanceQueues";
 import {
   Select,
   SelectContent,
@@ -97,6 +98,7 @@ const formatPrice = (price: number, currency: string) =>
 const Orders = () => {
   const [searchParams] = useSearchParams();
   const readinessOrderId = Number(searchParams.get("orderId") || 0) || null;
+  const financeMode = Boolean(searchParams.get("finance"));
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
   const [page, setPage] = useState(1);
@@ -225,16 +227,18 @@ const Orders = () => {
           </div>
         </div>
 
-        {section === "readiness" ? (
+        {financeMode ? <FinanceQueues /> : null}
+
+        {!financeMode && section === "readiness" ? (
           <AdminReadinessPanel initialOrderId={readinessOrderId} />
         ) : null}
-        {section === "production" ? (
+        {!financeMode && section === "production" ? (
           <AdminProductionPanel initialOrderId={readinessOrderId} />
         ) : null}
 
         {/* Search */}
         <div
-          className={`flex flex-col gap-3 lg:flex-row ${section === "orders" ? "" : "hidden"}`}
+          className={`flex flex-col gap-3 lg:flex-row ${!financeMode && section === "orders" ? "" : "hidden"}`}
           data-testid="admin-order-filters"
         >
           <div className="relative flex-1">

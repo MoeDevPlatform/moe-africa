@@ -3141,6 +3141,7 @@ export interface AdminUserRow {
   artisanStatus: ApprovalStatus | null;
   status?: "active" | "suspended";
   createdAt: string;
+  adminCapabilities?: string[];
 }
 
 export interface AdminUserDetail {
@@ -3153,6 +3154,7 @@ export interface AdminUserDetail {
   createdAt: string;
   updatedAt: string;
   roles: UserRole[];
+  adminCapabilities?: string[];
   artisanProfile: {
     userId: number;
     brandName: string;
@@ -3300,6 +3302,10 @@ export const adminService = {
     businessName?: string;
     category?: string;
   }) => apiPost<AdminUserRow>("/admin/users", body),
+  createFinanceStaff: (body: { name: string; email: string; temporaryPassword: string; capabilities: string[] }) =>
+    apiPost<AdminUserDetail & { temporaryPassword: string }>("/admin/finance/staff", body),
+  updateFinanceStaff: (id: number, body: { capabilities?: string[]; status?: "active" | "suspended" }) =>
+    apiPatch<AdminUserDetail>(`/admin/finance/staff/${id}`, body),
   resetPassword: (id: number) =>
     apiPost<{ temporaryPassword: string }>(`/admin/users/${id}/reset-password`, {}),
   setUserStatus: (id: number, status: "active" | "suspended") =>
@@ -3605,7 +3611,31 @@ export interface AdminOrderPatch {
   paymentMethod?: string;
 }
 
+export interface FinanceQueueCase {
+  orderId: number;
+  orderReference: string;
+  productId: number;
+  artisanId: number;
+  artisanName: string;
+  amount: number | null;
+  currency: string;
+  stage: "funding" | "transfer" | "verification";
+  claim: { userId: number | null; claimedAt: string | null; claimedByName: string | null };
+  assignedToMe: boolean;
+  isTestOrder: boolean;
+}
+
 export const adminOrdersService = {
+  financeQueues: () => apiGet<{
+    funding: FinanceQueueCase[];
+    transfer: FinanceQueueCase[];
+    verification: FinanceQueueCase[];
+    myAssigned: FinanceQueueCase[];
+  }>("/admin/finance/queues"),
+  claimFinanceStage: (orderId: number, stage: "funding" | "transfer" | "verification") =>
+    apiPost(`/admin/orders/${orderId}/artisan-payout/claim`, { stage }),
+  releaseFinanceClaim: (orderId: number, stage: "funding" | "transfer" | "verification", reason: string) =>
+    apiPost(`/admin/orders/${orderId}/artisan-payout/release-claim`, { stage, reason }),
   list: (params?: {
     page?: number;
     pageSize?: number;
