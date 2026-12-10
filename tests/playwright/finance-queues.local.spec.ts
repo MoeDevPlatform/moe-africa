@@ -59,7 +59,7 @@ test.describe('local Finance queues', () => {
     const approver = await browser.newPage();
     await login(approver, adminEmail!, adminPassword!);
     await approver.goto('/admin/orders?finance=pending', { waitUntil: 'networkidle' });
-    const row = approver.getByTestId(`finance-case-funding-${financeOrderId}`);
+    const row = approver.getByTestId(`finance-case-funding-${financeOrderId}`).first();
     await expect(row).toBeVisible();
     await row.getByRole('button', { name: 'Claim Case' }).click();
     await expect(approver.getByText('Case claimed')).toBeVisible();
