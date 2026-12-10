@@ -6,6 +6,7 @@ const recorderEmail = process.env.SIM_RECORDER_EMAIL;
 const recorderPassword = process.env.SIM_RECORDER_PASSWORD;
 const verifierEmail = process.env.SIM_VERIFIER_EMAIL;
 const verifierPassword = process.env.SIM_VERIFIER_PASSWORD;
+const financeOrderId = process.env.SIM_FINANCE_ORDER_ID;
 
 async function login(page: Page, email: string, password: string) {
   await page.goto('/admin/login', { waitUntil: 'networkidle' });
@@ -48,5 +49,33 @@ test.describe('local Finance queues', () => {
     await expect(verifier.getByText('Transfers Awaiting Verification')).toBeVisible();
     await expect(verifier.getByText('Pending Payouts')).toHaveCount(0);
     await verifier.close();
+  });
+
+  test.skip(!financeOrderId, 'local Finance payout fixture is required');
+
+  test('funding approver can claim and manager can release with a reason', async ({ browser }) => {
+    // Funding approval is intentionally restricted to the funding-capable
+    // Finance account; the recorder is verified separately above.
+    const approver = await browser.newPage();
+    await login(approver, adminEmail!, adminPassword!);
+    await approver.goto('/admin/orders?finance=pending', { waitUntil: 'networkidle' });
+    const row = approver.getByTestId(`finance-case-funding-${financeOrderId}`);
+    await expect(row).toBeVisible();
+    await row.getByRole('button', { name: 'Claim Case' }).click();
+    await expect(approver.getByText('Case claimed')).toBeVisible();
+    await expect(approver.getByText('My Assigned Cases')).toBeVisible();
+    await expect(approver.getByTestId(`finance-case-funding-${financeOrderId}`).first()).toContainText('Assigned to');
+    await approver.close();
+
+    const admin = await browser.newPage();
+    await login(admin, adminEmail!, adminPassword!);
+    await admin.goto('/admin/orders?finance=overview', { waitUntil: 'networkidle' });
+    const claimed = admin.getByTestId(`finance-case-funding-${financeOrderId}`);
+    await expect(claimed.first()).toBeVisible();
+    admin.once('dialog', (dialog) => dialog.accept('Local reassignment check'));
+    await claimed.first().getByRole('button', { name: 'Release' }).click();
+    await expect(admin.getByText('Claim released')).toBeVisible();
+    await expect(admin.getByTestId(`finance-case-funding-${financeOrderId}`).first()).toContainText('Unclaimed');
+    await admin.close();
   });
 });
