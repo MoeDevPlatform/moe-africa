@@ -185,8 +185,8 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, nameKey, nameLabel,
 
           {shownSeries.length > 0 && !list.isLoading && !(selected && detail.isLoading) && <TrendChart points={displayTrend} series={shownSeries} />}
 
-          <div className="max-w-full overflow-x-auto rounded-lg border">
-            <table className="w-full text-sm">
+          <div className="max-w-full overflow-x-auto overscroll-x-contain rounded-lg border">
+            <table className="w-full min-w-[1100px] text-sm">
               <thead className="bg-muted/50 text-left">
                 <tr>
                   <th scope="col" className="sticky left-0 z-10 w-56 min-w-56 bg-muted px-3 py-2 font-medium sm:w-72 sm:min-w-72">{nameLabel}</th>
