@@ -21,6 +21,7 @@ import {
 } from "@/lib/adminArtisanDirectory";
 import { formatAdminTimestamp } from "@/lib/adminTimestamps";
 import ArtisanCombobox from "@/components/admin/ArtisanCombobox";
+import AdminListPagination from "@/components/admin/AdminListPagination";
 import {
   PRODUCT_DESCRIPTION_PLACEHOLDER,
   PRODUCT_NAME_PLACEHOLDER,
@@ -117,6 +118,7 @@ const Products = () => {
     totalItems: 0,
   });
   const [isLoading, setIsLoading] = useState(true);
+  const [pageSize, setPageSize] = useState(20);
   const [statusFilter, setStatusFilter] = useState<ProductStatus | "all">(initialStatus);
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [audienceStatusFilter, setAudienceStatusFilter] = useState<"all" | "needs_review" | "classified">("all");
@@ -339,7 +341,7 @@ const Products = () => {
     adminService
       .listProducts({
         page,
-        pageSize: 20,
+        pageSize,
         status: status === "all" ? undefined : status,
         q: query.length >= 1 ? query : undefined,
         category: category === "all" ? undefined : category,
@@ -359,7 +361,7 @@ const Products = () => {
           }),
         );
         setPagination(
-          res.pagination ?? { page, pageSize: 20, totalPages: 1, totalItems: 0 },
+          res.pagination ?? { page, pageSize, totalPages: 1, totalItems: 0 },
         );
         setSelected(new Set());
       })
@@ -375,7 +377,7 @@ const Products = () => {
     setParams(params, { replace: true });
     load(1, statusFilter, debouncedSearch, categoryFilter, sort, createdFrom, createdTo);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter, debouncedSearch, categoryFilter, sort, createdFrom, createdTo, audienceStatusFilter, revisionFilter]);
+  }, [statusFilter, debouncedSearch, categoryFilter, sort, createdFrom, createdTo, audienceStatusFilter, revisionFilter, pageSize]);
 
   const filtered = rows;
 
@@ -844,31 +846,7 @@ const Products = () => {
           )}
         </Card>
 
-        <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground" data-testid="admin-products-total">
-              Page {pagination.page} of {pagination.totalPages} · {pagination.totalItems} total
-            </span>
-            {pagination.totalPages > 1 ? (
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={pagination.page <= 1}
-                onClick={() => load(pagination.page - 1)}
-              >
-                Previous
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={pagination.page >= pagination.totalPages}
-                onClick={() => load(pagination.page + 1)}
-              >
-                Next
-              </Button>
-            </div>
-            ) : null}
-          </div>
+        {pagination.totalItems > 0 && <AdminListPagination page={pagination.page} pageSize={pagination.pageSize} totalItems={pagination.totalItems} onPageChange={(next) => load(next)} onPageSizeChange={(size) => { setPageSize(size); }} label="products" />}
       </div>
 
       <Dialog

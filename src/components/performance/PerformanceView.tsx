@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import AdminListPagination from "@/components/admin/AdminListPagination";
 import { DATE_RANGES, formatMetric, rangeToDates, type MetricDef } from "@/lib/performanceMetrics";
 import { EndpointUnavailableError, type PerformanceDetailResponse, type PerformanceQuery, type PerformanceResponse, type PerformanceRow, type TrendPoint } from "@/lib/performanceApi";
 
@@ -28,8 +29,6 @@ interface Props {
   searchPlaceholder: string;
   emptyText: string;
 }
-
-const PAGE_SIZE = 20;
 
 const TrendChart = ({ points, series }: { points: TrendPoint[]; series: MetricDef[] }) => {
   const [active, setActive] = useState(series[0]?.key);
@@ -77,6 +76,7 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, nameKey, nameLabel,
   const status = params.get("status") ?? "";
   const dir = (params.get("dir") as "asc" | "desc") ?? "desc";
   const page = Math.max(1, Number(params.get("page") ?? 1));
+  const pageSize = [10, 20, 50, 100].includes(Number(params.get("pageSize"))) ? Number(params.get("pageSize")) : 20;
   const [draft, setDraft] = useState(q);
   const [selected, setSelected] = useState<PerformanceRow | null>(null);
 
@@ -89,7 +89,7 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, nameKey, nameLabel,
     setParams(p, { replace: true });
   };
 
-  const query: PerformanceQuery = { ...rangeToDates(range), q: q || undefined, sort: sort || undefined, dir: sort ? dir : undefined, category: category || undefined, status: status || undefined, page, pageSize: PAGE_SIZE };
+  const query: PerformanceQuery = { ...rangeToDates(range), q: q || undefined, sort: sort || undefined, dir: sort ? dir : undefined, category: category || undefined, status: status || undefined, page, pageSize };
   const list = useQuery({ queryKey: [queryKey, query], queryFn: () => fetchList(query), retry: (n, e) => !(e instanceof EndpointUnavailableError) && n < 1 });
   const detail = useQuery({
     queryKey: [queryKey, "detail", selected?.id, query.from, query.to, query.q, query.category, query.status],
@@ -221,14 +221,15 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, nameKey, nameLabel,
             </table>
           </div>
 
-          {res?.pagination && res.pagination.totalPages > 1 && (
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Page {res.pagination.page} of {res.pagination.totalPages} · {res.pagination.totalItems} total</span>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => update({ page: String(page - 1) })}>Previous</Button>
-                <Button variant="outline" size="sm" disabled={page >= res.pagination.totalPages} onClick={() => update({ page: String(page + 1) })}>Next</Button>
-              </div>
-            </div>
+          {res?.pagination && res.pagination.totalItems > 0 && (
+            <AdminListPagination
+              page={res.pagination.page}
+              pageSize={res.pagination.pageSize}
+              totalItems={res.pagination.totalItems}
+              onPageChange={(next) => update({ page: String(next) })}
+              onPageSizeChange={(size) => update({ page: "1", pageSize: String(size) })}
+              label="products"
+            />
           )}
         </>
       )}

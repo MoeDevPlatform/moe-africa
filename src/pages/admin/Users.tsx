@@ -56,6 +56,7 @@ import {
 } from "@/lib/apiServices";
 import { useCategories } from "@/contexts/CategoriesContext";
 import { useAuth } from "@/contexts/AuthContext";
+import AdminListPagination from "@/components/admin/AdminListPagination";
 
 type FilterTab = "all" | UserRole | "suspended";
 
@@ -71,6 +72,7 @@ const Users = () => {
     totalItems: 0,
   });
   const [isLoading, setIsLoading] = useState(true);
+  const [pageSize, setPageSize] = useState(20);
   const [search, setSearch] = useState("");
   const [filterTab, setFilterTab] = useState<FilterTab>("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "suspended">("all");
@@ -106,7 +108,7 @@ const Users = () => {
     setIsLoading(true);
     const params: { page: number; pageSize: number; role?: UserRole; status?: string; search?: string } = {
       page,
-      pageSize: 20,
+      pageSize,
     };
     if (search.trim()) params.search = search.trim();
     if (statusFilter !== "all") params.status = statusFilter;
@@ -120,7 +122,7 @@ const Users = () => {
       .then((res) => {
         setRows(res.data ?? []);
         setPagination(
-          res.pagination ?? { page, pageSize: 20, totalPages: 1, totalItems: 0 },
+          res.pagination ?? { page, pageSize, totalPages: 1, totalItems: 0 },
         );
       })
       .catch((e: Error) => toast.error(e?.message || "Failed to load users"))
@@ -131,7 +133,7 @@ const Users = () => {
     load(1, filterTab);
     // eslint-disable-next-line react-hooks/exhaustive-deps
     setSelectedIds([]);
-  }, [filterTab, search, statusFilter]);
+  }, [filterTab, search, statusFilter, pageSize]);
 
   const artisanStatusOptions = useMemo(
     () => Array.from(new Set(rows.map((r) => r.artisanStatus).filter(Boolean) as string[])).sort(),
@@ -514,31 +516,7 @@ const Users = () => {
           )}
         </Card>
 
-        {pagination.totalPages > 1 && (
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">
-              Page {pagination.page} of {pagination.totalPages} · {pagination.totalItems} total
-            </span>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={pagination.page <= 1}
-                onClick={() => load(pagination.page - 1)}
-              >
-                Previous
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={pagination.page >= pagination.totalPages}
-                onClick={() => load(pagination.page + 1)}
-              >
-                Next
-              </Button>
-            </div>
-          </div>
-        )}
+        {pagination.totalItems > 0 && <AdminListPagination page={pagination.page} pageSize={pagination.pageSize} totalItems={pagination.totalItems} onPageChange={(next) => load(next)} onPageSizeChange={(size) => { setPageSize(size); }} label="users" />}
       </div>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
