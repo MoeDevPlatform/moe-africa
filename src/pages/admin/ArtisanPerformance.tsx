@@ -43,7 +43,7 @@ const ArtisanPerformance = () => (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-display font-bold">Artisan Performance</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Activity, sales and customer feedback per artisan. Select an artisan for details.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Activity, sales and customer feedback per artisan. Select an artisan to update the summary and trend.</p>
       </div>
       <PerformanceView
         queryKey="admin-artisan-performance"

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, BarChart3, Search } from "lucide-react";
@@ -17,7 +17,6 @@ interface Props {
   queryKey: string;
   fetchList: (q: PerformanceQuery) => Promise<PerformanceResponse>;
   fetchDetail?: (id: string | number, q: PerformanceQuery) => Promise<PerformanceDetailResponse>;
-  renderDetail?: (response: PerformanceDetailResponse) => ReactNode;
   /** First column (name) renderer key. */
   nameKey: string;
   nameLabel: string;
@@ -69,7 +68,7 @@ const TrendChart = ({ points, series }: { points: TrendPoint[]; series: MetricDe
   );
 };
 
-const PerformanceView = ({ queryKey, fetchList, fetchDetail, renderDetail, nameKey, nameLabel, columns, summary, trendSeries, filterVisible, searchPlaceholder, emptyText }: Props) => {
+const PerformanceView = ({ queryKey, fetchList, fetchDetail, nameKey, nameLabel, columns, summary, trendSeries, filterVisible, searchPlaceholder, emptyText }: Props) => {
   const [params, setParams] = useSearchParams();
   const range = params.get("range") ?? "30d";
   const q = params.get("q") ?? "";

@@ -1,6 +1,5 @@
 import AdminLayout from "@/components/admin/AdminLayout";
 import PerformanceView, { type PerformanceColumn } from "@/components/performance/PerformanceView";
-import ProductPerformanceReport from "@/components/performance/ProductPerformanceReport";
 import { performanceApi } from "@/lib/performanceApi";
 import type { MetricDef } from "@/lib/performanceMetrics";
 
@@ -46,13 +45,12 @@ const ProductPerformance = () => (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-display font-bold">Product Performance</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Views, orders and quality across the catalogue. Select a product for its details.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Views, orders and quality across the catalogue. Select a product to update the summary and trend.</p>
       </div>
       <PerformanceView
         queryKey="admin-product-performance"
         fetchList={performanceApi.adminProducts}
         fetchDetail={performanceApi.adminProduct}
-        renderDetail={response => <ProductPerformanceReport response={response} />}
         nameKey="name" nameLabel="Product"
         columns={COLUMNS} summary={SUMMARY} trendSeries={TREND}
         searchPlaceholder="Search products or artisans"
