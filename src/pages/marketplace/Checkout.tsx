@@ -232,7 +232,7 @@ const Checkout = () => {
             }
             for (const key of ["colour", "color", "material"] as const) {
               if (customisation?.[key] !== undefined && selectedVariations[key] === undefined) {
-                selectedVariations[key] = customisation[key];
+                selectedVariations[key] = customisation[key] as string;
                 delete customisation[key];
               }
             }

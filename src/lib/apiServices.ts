@@ -1268,7 +1268,10 @@ export interface TestOrderSummary {
   testReference: string;
   label: "TEST ORDER";
   customerId: number;
+  customerName: string | null;
   artisanId: number;
+  artisanName: string | null;
+  currentStatus: string;
   productId: number;
   productName: string;
   price: number;
@@ -1435,6 +1438,11 @@ function normalizeOrder(raw: Record<string, unknown>): Order {
   return {
     id: String(r.id ?? ""),
     customerId: Number(r.customerId ?? 0),
+    customerName: (r.customerName as string | null) ?? null,
+    customerEmail: (r.customerEmail as string | null) ?? null,
+    artisanName: (r.artisanName as string | null) ?? null,
+    artisanEmail: (r.artisanEmail as string | null) ?? null,
+    currentStatus: (r.currentStatus as string) ?? (r.status as string) ?? "pending",
     productId: Number(r.productId ?? 0),
     productName: (r.productName as string) ?? r.product?.name ?? "Unknown product",
     productImage:

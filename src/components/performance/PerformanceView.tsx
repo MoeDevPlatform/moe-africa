@@ -171,9 +171,9 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, nameKey, nameLabel,
           )}
 
           {displaySummary.length > 0 && (
-            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-3 lg:grid-cols-6">
+            <dl className="flex flex-wrap gap-px overflow-hidden rounded-lg border bg-border">
               {displaySummary.map((m) => (
-                <div key={m.key} className="bg-card p-3">
+                <div key={m.key} className="min-w-0 flex-1 basis-[calc(50%-1px)] bg-card p-3 sm:basis-[calc(33.333%-1px)] lg:basis-[calc(16.666%-1px)]">
                   <dt className="text-xs text-muted-foreground">{m.label}</dt>
                   <dd className="mt-1 text-lg font-semibold tabular-nums">
                     {list.isLoading || (selected && detail.isLoading) ? <Skeleton className="h-6 w-16" /> : formatMetric(m.value, m.format)}

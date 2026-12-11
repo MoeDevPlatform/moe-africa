@@ -37,11 +37,11 @@ const FinanceQueues = () => {
     try { await adminOrdersService.releaseFinanceClaim(item.orderId, item.stage, reason); toast.success("Claim released"); await load(); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Claim could not be released"); }
   };
-  const sections: Array<[string, string, FinanceQueueCase[]]> = [
+  const sections = ([
     ["Awaiting Funding Approval", "funding", queues.funding ?? []],
     ["Awaiting Transfer Recording", "transfer", queues.transfer ?? []],
     ["Awaiting Verification", "verification", queues.verification ?? []],
-  ].filter(([, stage]) => financeView === "overview" || (financeView === "pending" && stage === "funding") || (financeView === "verification" && stage === "verification"));
+  ] as Array<[string, string, FinanceQueueCase[]]>).filter(([, stage]) => financeView === "overview" || (financeView === "pending" && stage === "funding") || (financeView === "verification" && stage === "verification"));
   const title = financeView === "pending" ? "Pending Payouts" : financeView === "verification" ? "Transfers Awaiting Verification" : financeView === "history" ? "Payment History" : "Finance Overview";
   const explanation = financeView === "pending" ? "Funding requests awaiting an authorised amount approval." : financeView === "verification" ? "Recorded transfers awaiting independent verification." : financeView === "history" ? "Completed transfer history is shown when the Finance history endpoint provides it." : "Monitor all Finance stages without changing the underlying order workflow.";
   if (loading) return <Card className="p-6 text-sm text-muted-foreground">Loading Finance queues…</Card>;
