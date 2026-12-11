@@ -277,7 +277,7 @@ const FeaturedProducts = () => {
 
   return (
     <section className="mb-12 md:mb-16">
-      <AnimatedSection>
+      <AnimatedSection eager>
       <ProductSection
         title="Best Sellers"
         icon={<TrendingUp className="h-5 w-5 md:h-6 md:w-6 text-primary" />}
@@ -287,7 +287,7 @@ const FeaturedProducts = () => {
         testId="home-best-sellers"
       />
       </AnimatedSection>
-      <AnimatedSection delay={50}>
+      <AnimatedSection eager delay={50}>
       <ProductSection
         title="Featured Picks"
         icon={<Star className="h-5 w-5 md:h-6 md:w-6 text-accent" />}
@@ -297,7 +297,7 @@ const FeaturedProducts = () => {
         testId="home-featured-picks"
       />
       </AnimatedSection>
-      <AnimatedSection delay={100}>
+      <AnimatedSection eager delay={100}>
       <ProductSection
         title="Seasonal Picks"
         icon={<Calendar className="h-5 w-5 md:h-6 md:w-6 text-accent" />}
@@ -307,8 +307,8 @@ const FeaturedProducts = () => {
         testId="home-seasonal-picks"
       />
       </AnimatedSection>
-      <AnimatedSection delay={400}><RecentlyViewed /></AnimatedSection>
-      <AnimatedSection delay={300}>
+      <AnimatedSection eager delay={400}><RecentlyViewed /></AnimatedSection>
+      <AnimatedSection eager delay={300}>
       <ProductSection
         title="Editor's Recommendations"
         icon={<Award className="h-5 w-5 md:h-6 md:w-6 text-secondary" />}
@@ -318,7 +318,7 @@ const FeaturedProducts = () => {
         testId="home-editors-picks"
       />
       </AnimatedSection>
-      <AnimatedSection delay={500}>
+      <AnimatedSection eager delay={500}>
       <ProductSection
         title="Trending Right Now"
         icon={<Star className="h-5 w-5 md:h-6 md:w-6 text-primary" />}
