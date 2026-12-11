@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { DATE_RANGES, formatMetric, rangeToDates, type MetricDef } from "@/lib/performanceMetrics";
 import { EndpointUnavailableError, type PerformanceDetailResponse, type PerformanceQuery, type PerformanceResponse, type PerformanceRow, type TrendPoint } from "@/lib/performanceApi";
@@ -82,7 +81,10 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, renderDetail, nameK
 
   const update = (next: Record<string, string | null>) => {
     const p = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(next)) v === null || v === "" ? p.delete(k) : p.set(k, v);
+    for (const [k, v] of Object.entries(next)) {
+      if (v === null || v === "") p.delete(k);
+      else p.set(k, v);
+    }
     setParams(p, { replace: true });
   };
 
@@ -102,6 +104,9 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, renderDetail, nameK
   const shownColumns = useMemo(() => (res && filterVisible ? (filterVisible(columns, res) as PerformanceColumn[]) : columns), [res, columns, filterVisible]);
   const shownSummary = useMemo(() => (res && filterVisible ? filterVisible(summary, res) : summary), [res, summary, filterVisible]);
   const shownSeries = useMemo(() => (res && filterVisible ? filterVisible(trendSeries, res) : trendSeries), [res, trendSeries, filterVisible]);
+  const selectedMetrics = selected && detail.data?.metrics ? detail.data.metrics : undefined;
+  const displaySummary = shownSummary.map(metric => ({ ...metric, value: selectedMetrics?.[metric.key] ?? res?.summary?.[metric.key] }));
+  const displayTrend = selected ? (detail.data?.trend ?? []) : (res?.trend ?? []);
 
   const toggleSort = (key: string) => update({ sort: key, dir: sort === key && dir === "desc" ? "asc" : "desc", page: null });
 
@@ -141,20 +146,27 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, renderDetail, nameK
         </div>
       ) : (
         <>
-          {shownSummary.length > 0 && (
+          {selected && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3">
+              <p className="text-sm">Showing performance for <strong>{String(selected[nameKey] ?? `#${selected.id}`)}</strong></p>
+              <Button variant="outline" size="sm" onClick={() => setSelected(null)}>Clear selection</Button>
+            </div>
+          )}
+
+          {displaySummary.length > 0 && (
             <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-3 lg:grid-cols-6">
-              {shownSummary.map((m) => (
+              {displaySummary.map((m) => (
                 <div key={m.key} className="bg-card p-3">
                   <dt className="text-xs text-muted-foreground">{m.label}</dt>
                   <dd className="mt-1 text-lg font-semibold tabular-nums">
-                    {list.isLoading ? <Skeleton className="h-6 w-16" /> : formatMetric(res?.summary?.[m.key], m.format)}
+                    {list.isLoading || (selected && detail.isLoading) ? <Skeleton className="h-6 w-16" /> : formatMetric(m.value, m.format)}
                   </dd>
                 </div>
               ))}
             </dl>
           )}
 
-          {shownSeries.length > 0 && !list.isLoading && <TrendChart points={res?.trend ?? []} series={shownSeries} />}
+          {shownSeries.length > 0 && !list.isLoading && !(selected && detail.isLoading) && <TrendChart points={displayTrend} series={shownSeries} />}
 
           <div className="max-w-full overflow-x-auto rounded-lg border">
             <table className="w-full text-sm">
@@ -179,8 +191,8 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, renderDetail, nameK
                   : (res?.data ?? []).length === 0
                     ? <tr><td colSpan={shownColumns.length + 1} className="px-3 py-10 text-center text-muted-foreground">{emptyText}</td></tr>
                     : (res?.data ?? []).map((row) => (
-                        <tr key={row.id} className="cursor-pointer border-t hover:bg-muted/40" onClick={() => setSelected(row)}>
-                          <th scope="row" className="sticky left-0 z-10 w-56 min-w-56 bg-background px-3 py-2 text-left align-top font-medium sm:w-72 sm:min-w-72">
+                        <tr key={row.id} aria-selected={selected?.id === row.id} className={cn("cursor-pointer border-t hover:bg-muted/40", selected?.id === row.id && "bg-primary/10")} onClick={() => setSelected(row)}>
+                          <th scope="row" className={cn("sticky left-0 z-10 w-56 min-w-56 px-3 py-2 text-left align-top font-medium sm:w-72 sm:min-w-72", selected?.id === row.id ? "bg-primary/10" : "bg-background")}>
                             <Button type="button" variant="ghost" className="h-auto w-48 justify-start whitespace-normal rounded-sm p-0 text-left font-medium leading-relaxed [overflow-wrap:anywhere] hover:bg-transparent hover:underline sm:w-64" onClick={(e) => { e.stopPropagation(); setSelected(row); }}>
                               {String(row[nameKey] ?? `#${row.id}`)}
                             </Button>
@@ -204,38 +216,7 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, renderDetail, nameK
         </>
       )}
 
-      <Sheet open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
-        <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
-          {selected && (
-            <>
-              <SheetHeader>
-                <SheetTitle className="pr-6 [overflow-wrap:anywhere]">{String(selected[nameKey] ?? `#${selected.id}`)}</SheetTitle>
-                <SheetDescription>{DATE_RANGES.find((r) => r.value === range)?.label}</SheetDescription>
-              </SheetHeader>
-              {fetchDetail && detail.isLoading ? <div role="status" aria-label="Loading product report" className="mt-5 space-y-4"><Skeleton className="h-24 w-full" /><Skeleton className="h-56 w-full" /></div> : fetchDetail && detail.isError ? (
-                <div role="alert" className="mt-5 text-sm">
-                  <p>{detail.error instanceof EndpointUnavailableError ? "This detailed report is unavailable." : "Couldn't load this report."}</p>
-                  <Button variant="outline" size="sm" className="mt-3" onClick={() => detail.refetch()}>Retry report</Button>
-                </div>
-              ) : renderDetail && detail.data ? renderDetail(detail.data) : <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-                {shownColumns.map((c) => (
-                  <div key={c.key} className="border-b pb-2">
-                    <dt className="text-xs text-muted-foreground">{c.label}</dt>
-                    <dd className="font-medium tabular-nums">{formatMetric(fetchDetail ? detail.data?.metrics?.[c.key] : selected[c.key], c.format)}</dd>
-                  </div>
-                ))}
-              </dl>}
-              {fetchDetail && !renderDetail && !detail.isLoading && !detail.isError && (
-                <div className="mt-5">
-                  {detail.isLoading ? <Skeleton className="h-56 w-full" /> : detail.isError ? (
-                    <p className="text-sm text-muted-foreground">{detail.error instanceof EndpointUnavailableError ? "Detailed history isn't available on the server yet." : "Couldn't load detailed history."}</p>
-                  ) : shownSeries.length > 0 ? <TrendChart points={detail.data?.trend ?? []} series={shownSeries} /> : null}
-                </div>
-              )}
-            </>
-          )}
-        </SheetContent>
-      </Sheet>
+      {selected && detail.isError && <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm">{detail.error instanceof EndpointUnavailableError ? "This detailed report is unavailable." : "Couldn't load this report."} <Button variant="link" className="h-auto p-0" onClick={() => detail.refetch()}>Retry report</Button></div>}
     </div>
   );
 };
