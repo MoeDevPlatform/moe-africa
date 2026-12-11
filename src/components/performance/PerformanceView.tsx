@@ -74,6 +74,8 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, renderDetail, nameK
   const range = params.get("range") ?? "30d";
   const q = params.get("q") ?? "";
   const sort = params.get("sort") ?? "";
+  const category = params.get("category") ?? "";
+  const status = params.get("status") ?? "";
   const dir = (params.get("dir") as "asc" | "desc") ?? "desc";
   const page = Math.max(1, Number(params.get("page") ?? 1));
   const [draft, setDraft] = useState(q);
@@ -88,10 +90,10 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, renderDetail, nameK
     setParams(p, { replace: true });
   };
 
-  const query: PerformanceQuery = { ...rangeToDates(range), q: q || undefined, sort: sort || undefined, dir: sort ? dir : undefined, page, pageSize: PAGE_SIZE };
+  const query: PerformanceQuery = { ...rangeToDates(range), q: q || undefined, sort: sort || undefined, dir: sort ? dir : undefined, category: category || undefined, status: status || undefined, page, pageSize: PAGE_SIZE };
   const list = useQuery({ queryKey: [queryKey, query], queryFn: () => fetchList(query), retry: (n, e) => !(e instanceof EndpointUnavailableError) && n < 1 });
   const detail = useQuery({
-    queryKey: [queryKey, "detail", selected?.id, query.from, query.to],
+    queryKey: [queryKey, "detail", selected?.id, query.from, query.to, query.q, query.category, query.status],
     queryFn: () => {
       if (!selected || !fetchDetail) throw new Error("No report selected.");
       return fetchDetail(selected.id, query);
@@ -119,6 +121,10 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, renderDetail, nameK
       <Select value={range} onValueChange={(v) => update({ range: v, page: null })}>
         <SelectTrigger className="sm:w-44" aria-label="Date range"><SelectValue /></SelectTrigger>
         <SelectContent>{DATE_RANGES.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent>
+      </Select>
+      <Select value={status || "all"} onValueChange={(v) => update({ status: v === "all" ? null : v, page: null })}>
+        <SelectTrigger className="sm:w-44" aria-label="Product status"><SelectValue placeholder="All statuses" /></SelectTrigger>
+        <SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="approved">Approved</SelectItem><SelectItem value="pending">Pending</SelectItem><SelectItem value="rejected">Rejected</SelectItem></SelectContent>
       </Select>
     </div>
   );

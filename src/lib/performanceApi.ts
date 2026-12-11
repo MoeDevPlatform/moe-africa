@@ -12,7 +12,7 @@ export interface PerformanceResponse {
   /** Artisan endpoint only: metric keys the admin allowed. */
   visibleMetrics?: string[];
 }
-export interface PerformanceQuery { from: string; to: string; q?: string; sort?: string; dir?: "asc" | "desc"; page?: number; pageSize?: number; category?: string }
+export interface PerformanceQuery { from: string; to: string; q?: string; sort?: string; dir?: "asc" | "desc"; page?: number; pageSize?: number; category?: string; status?: string; artisanId?: number }
 
 /** Thrown when the server has not deployed the endpoint, so pages can say so instead of inventing data. */
 export class EndpointUnavailableError extends Error {}
