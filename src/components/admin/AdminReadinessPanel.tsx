@@ -14,6 +14,7 @@ import {
   type OrderReadinessBundle,
   type OrderReadinessSummary,
 } from "@/lib/apiServices";
+import { ReadableData } from "@/components/admin/ReadableData";
 
 const FILTERS = [
   { id: "all", label: "All readiness" },
@@ -69,10 +70,22 @@ const AdminReadinessPanel = ({ initialOrderId }: { initialOrderId?: number | nul
     setLoading(true);
     adminOrdersService
       .listReadiness({ filter: filter === "all" ? undefined : filter, pageSize: 50 })
-      .then((res) => setRows((res.data as Row[]) ?? []))
+    .then((res) => setRows((res.data as Row[]) ?? []))
       .catch((e: unknown) => toast.error(e instanceof Error ? e.message : "Failed to load"))
       .finally(() => setLoading(false));
   }, [filter]);
+
+  useEffect(() => {
+    if (!loading && rows.length === 0) {
+      setSelectedId(null);
+      setBundle(null);
+      setPayout(null);
+    } else if (selectedId && !rows.some((row) => row.id === selectedId)) {
+      setSelectedId(null);
+      setBundle(null);
+      setPayout(null);
+    }
+  }, [loading, rows, selectedId]);
 
   useEffect(() => {
     load();
@@ -386,9 +399,9 @@ const AdminReadinessPanel = ({ initialOrderId }: { initialOrderId?: number | nul
                 <div>
                   <h3 className="font-semibold">Customer requirements</h3>
                   <p className="text-sm">{bundle.customerRequirements.productName}</p>
-                  <pre className="text-xs mt-2 whitespace-pre-wrap bg-muted rounded p-2 overflow-x-auto">
-                    {JSON.stringify(bundle.customerRequirements.customisationData ?? {}, null, 2)}
-                  </pre>
+                  <div className="mt-2 rounded bg-muted p-3 text-sm">
+                    <ReadableData value={bundle.customerRequirements.customisationData} empty="No additional customer requirements" />
+                  </div>
                 </div>
 
                 <div>
@@ -402,9 +415,7 @@ const AdminReadinessPanel = ({ initialOrderId }: { initialOrderId?: number | nul
                         {a.cannotFulfil ? (
                           <p className="text-destructive text-xs">Cannot fulfil: {a.cannotFulfilReason}</p>
                         ) : (
-                          <pre className="text-xs whitespace-pre-wrap overflow-x-auto">
-                            {JSON.stringify(a.payload, null, 2)}
-                          </pre>
+                          <div className="rounded bg-muted p-3 text-sm"><ReadableData value={a.payload} /></div>
                         )}
                         {a.evidence?.length ? (
                           <ul className="text-xs">

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +9,8 @@ import { adminOrdersService, type FinanceQueueCase } from "@/lib/apiServices";
 import { useAuth } from "@/contexts/AuthContext";
 
 const FinanceQueues = () => {
+  const [searchParams] = useSearchParams();
+  const financeView = searchParams.get("finance") || "overview";
   const [queues, setQueues] = useState<Record<string, FinanceQueueCase[]>>({});
   const [loading, setLoading] = useState(true);
   const [claiming, setClaiming] = useState<string | null>(null);
@@ -38,11 +41,15 @@ const FinanceQueues = () => {
     ["Awaiting Funding Approval", "funding", queues.funding ?? []],
     ["Awaiting Transfer Recording", "transfer", queues.transfer ?? []],
     ["Awaiting Verification", "verification", queues.verification ?? []],
-  ];
+  ].filter(([, stage]) => financeView === "overview" || (financeView === "pending" && stage === "funding") || (financeView === "verification" && stage === "verification"));
+  const title = financeView === "pending" ? "Pending Payouts" : financeView === "verification" ? "Transfers Awaiting Verification" : financeView === "history" ? "Payment History" : "Finance Overview";
+  const explanation = financeView === "pending" ? "Funding requests awaiting an authorised amount approval." : financeView === "verification" ? "Recorded transfers awaiting independent verification." : financeView === "history" ? "Completed transfer history is shown when the Finance history endpoint provides it." : "Monitor all Finance stages without changing the underlying order workflow.";
   if (loading) return <Card className="p-6 text-sm text-muted-foreground">Loading Finance queues…</Card>;
   return <div className="space-y-5" data-testid="finance-queues">
+    <div><h2 className="text-2xl font-display font-bold">{title}</h2><p className="mt-1 text-sm text-muted-foreground">{explanation}</p></div>
     <Card className="p-4"><h2 className="font-semibold">My Assigned Cases</h2><p className="text-sm text-muted-foreground mt-1">Only your claimed cases can be processed.</p><div className="mt-3 space-y-2">{(queues.myAssigned ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No assigned cases.</p> : queues.myAssigned.map((c) => <QueueRow key={`${c.stage}-${c.orderId}`} item={c} claiming={claiming} onClaim={claim} canRelease={canRelease} onRelease={release} />)}</div></Card>
     {sections.map(([title, stage, items]) => <Card className="p-4" key={stage}><div className="flex items-center justify-between"><h2 className="font-semibold">{title}</h2><Badge variant="outline">{items.length}</Badge></div><div className="mt-3 space-y-2">{items.length === 0 ? <p className="text-sm text-muted-foreground">No cases awaiting this stage.</p> : items.map((c) => <QueueRow key={`${c.stage}-${c.orderId}`} item={c} claiming={claiming} onClaim={claim} canRelease={canRelease} onRelease={release} />)}</div></Card>)}
+    {financeView === "history" ? <Card className="p-6 text-sm text-muted-foreground">No completed Finance history is available from the current queue contract.</Card> : null}
   </div>;
 };
 

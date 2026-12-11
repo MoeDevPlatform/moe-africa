@@ -22,6 +22,7 @@ import AdminSettings from "./pages/admin/Settings";
 import Categories from "./pages/admin/Categories";
 import AdminMessages from "./pages/admin/Messages";
 import Orders from "./pages/admin/Orders";
+import OrderDetails from "./pages/admin/OrderDetails";
 import AdminSections from "./pages/admin/Sections";
 import AdminSectionDetail from "./pages/admin/SectionDetail";
 import AdminArtisanScores from "./pages/admin/ArtisanScores";
@@ -193,6 +194,7 @@ const App = () => (
                   <Route path="/admin/settings" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><AdminSettings /></ProtectedRoute>} />
                   <Route path="/admin/categories" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><Categories /></ProtectedRoute>} />
                   <Route path="/admin/orders" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><Orders /></ProtectedRoute>} />
+                  <Route path="/admin/orders/:id" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><OrderDetails /></ProtectedRoute>} />
                   <Route path="/admin/test-orders" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><AdminTestOrders /></ProtectedRoute>} />
                   <Route path="/admin/disputes" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><AdminDisputes /></ProtectedRoute>} />
                   <Route path="/admin/custom-orders" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><AdminCustomOrders /></ProtectedRoute>} />

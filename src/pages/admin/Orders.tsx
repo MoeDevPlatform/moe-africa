@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -385,6 +386,9 @@ const Orders = () => {
                           {formatPrice(order.price, order.currency)}
                         </p>
                       </div>
+                      <Button variant="outline" size="sm" asChild>
+                        <Link to={`/admin/orders/${order.id}`}>View details</Link>
+                      </Button>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button
