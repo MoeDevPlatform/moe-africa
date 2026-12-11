@@ -57,7 +57,7 @@ const QueueRow = ({ item, claiming, onClaim, canRelease, onRelease }: { item: Fi
   const key = `${item.stage}-${item.orderId}`;
   return <div className="flex flex-wrap items-center justify-between gap-3 rounded border p-3" data-testid={`finance-case-${item.stage}-${item.orderId}`}>
     <div><p className="font-medium">{item.orderReference}{item.isTestOrder ? <Badge className="ml-2" variant="secondary">TEST ORDER</Badge> : null}</p><p className="text-sm">{item.artisanName} · {item.amount == null ? "Amount pending" : `₦${item.amount.toLocaleString()} ${item.currency}`}</p><p className="text-xs text-muted-foreground">{item.claim.userId ? `Assigned to ${item.claim.claimedByName ?? `User ${item.claim.userId}`}` : "Unclaimed"}</p></div>
-    <div className="flex gap-2">{!item.claim.userId ? <Button size="sm" disabled={claiming === key} onClick={() => onClaim(item)}>{claiming === key ? "Claiming…" : "Claim Case"}</Button> : null}{canRelease && item.claim.userId ? <Button size="sm" variant="outline" onClick={() => onRelease(item)}>Release</Button> : null}<Button size="sm" variant="outline" asChild><Link to={`/admin/orders?readiness=1&orderId=${item.orderId}`}>Open</Link></Button></div>
+    <div className="flex gap-2">{!item.claim.userId ? <Button size="sm" disabled={claiming === key} onClick={() => onClaim(item)}>{claiming === key ? "Claiming…" : "Claim Case"}</Button> : null}{canRelease && item.claim.userId ? <Button size="sm" variant="outline" onClick={() => onRelease(item)}>Release</Button> : null}<Button size="sm" variant="outline" asChild><Link to={`/admin/orders/${item.orderId}?financeCase=1`}>View Case</Link></Button></div>
   </div>;
 };
 

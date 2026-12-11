@@ -15,6 +15,7 @@ import {
   type OrderReadinessSummary,
 } from "@/lib/apiServices";
 import { ReadableData } from "@/components/admin/ReadableData";
+import { Link } from "react-router-dom";
 
 const FILTERS = [
   { id: "all", label: "All readiness" },
@@ -509,6 +510,16 @@ const AdminReadinessPanel = ({ initialOrderId }: { initialOrderId?: number | nul
                 </div>
 
                 {readinessApproved ? (
+                  <div className="space-y-3 border-t pt-4" data-testid="admin-finance-summary-link">
+                    <h3 className="font-semibold">Finance</h3>
+                    <p className="text-sm text-muted-foreground">Finance actions are handled in the authorised Finance case workflow.</p>
+                    <Button type="button" variant="outline" asChild>
+                      <Link to={`/admin/orders/${selectedId}?financeCase=1`}>Open Finance case</Link>
+                    </Button>
+                  </div>
+                ) : null}
+
+                {false && readinessApproved ? (
                   <div
                     className="space-y-3 border-t pt-4"
                     data-testid="admin-payout-panel"

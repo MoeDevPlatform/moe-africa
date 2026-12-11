@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,11 +7,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { adminOrdersService, ordersService } from "@/lib/apiServices";
 import { ReadableData } from "@/components/admin/ReadableData";
+import { FinanceCaseDetails } from "@/components/admin/FinanceCaseDetails";
 
 const readable = (value: unknown) => value == null || value === "" ? "Not available" : String(value).replace(/_/g, " ");
 
 const OrderDetails = () => {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const orderId = Number(id);
   const [order, setOrder] = useState<any>(null);
   const [readiness, setReadiness] = useState<any>(null);
@@ -65,6 +67,7 @@ const OrderDetails = () => {
 
         <Card><CardHeader><CardTitle>Activity history</CardTitle></CardHeader><CardContent>{timeline.length === 0 ? <p className="text-sm text-muted-foreground">No timeline events available.</p> : <ol className="space-y-3">{timeline.map((event: any, index: number) => <li key={`${event.date}-${index}`} className="border-l-2 border-primary/30 pl-3"><p className="font-medium">{event.label}</p><p className="text-xs text-muted-foreground">{new Date(event.date).toLocaleString()} · {event.detail}</p></li>)}</ol>}</CardContent></Card>
       </div>
+      {searchParams.get("financeCase") === "1" ? <FinanceCaseDetails orderId={orderId} /> : null}
     </div>
   </AdminLayout>;
 };
