@@ -107,7 +107,19 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, renderDetail, nameK
   const shownSummary = useMemo(() => (res && filterVisible ? filterVisible(summary, res) : summary), [res, summary, filterVisible]);
   const shownSeries = useMemo(() => (res && filterVisible ? filterVisible(trendSeries, res) : trendSeries), [res, trendSeries, filterVisible]);
   const selectedMetrics = selected && detail.data?.metrics ? detail.data.metrics : undefined;
-  const displaySummary = shownSummary.map(metric => ({ ...metric, value: selectedMetrics?.[metric.key] ?? res?.summary?.[metric.key] }));
+  const selectedSummaryValue = (key: string) => {
+    if (!selected) return res?.summary?.[key];
+    if (selectedMetrics && selectedMetrics[key] !== undefined) return selectedMetrics[key];
+    if (key === "productCount" || key === "totalArtisans") return 1;
+    if (key === "approvedProducts") return selectedMetrics?.status === "approved" ? 1 : 0;
+    if (key === "pendingApproval") return selectedMetrics?.status === "pending" ? 1 : 0;
+    if (key === "dueForReview") {
+      const next = selectedMetrics?.nextReviewAt;
+      return next ? (new Date(String(next)).getTime() <= Date.now() ? 1 : 0) : null;
+    }
+    return res?.summary?.[key];
+  };
+  const displaySummary = shownSummary.map(metric => ({ ...metric, value: selectedSummaryValue(metric.key) }));
   const displayTrend = selected ? (detail.data?.trend ?? []) : (res?.trend ?? []);
 
   const toggleSort = (key: string) => update({ sort: key, dir: sort === key && dir === "desc" ? "asc" : "desc", page: null });
