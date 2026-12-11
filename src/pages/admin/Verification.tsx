@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Download, ExternalLink, FileText, Search, X } from "lucide-react";
@@ -76,10 +76,13 @@ const Verification = () => {
   const [reason, setReason] = useState("");
   const [search, setSearch] = useState(filters.q);
   const [openingFile, setOpeningFile] = useState(false);
+  const [fileUnavailable, setFileUnavailable] = useState(false);
+  useEffect(() => setFileUnavailable(false), [openId]);
 
   const openDocumentFile = async (download: boolean) => {
     if (!open) return;
     setOpeningFile(true);
+    setFileUnavailable(false);
     try {
       const blob = await adminService.getArtisanVerificationDocumentFile(open.artisan.id, open.doc.id);
       const url = URL.createObjectURL(blob);
@@ -94,7 +97,15 @@ const Verification = () => {
         window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Document file could not be opened");
+      const status = typeof error === "object" && error !== null && "status" in error
+        ? Number((error as { status?: number }).status)
+        : 0;
+      if (status === 404) {
+        setFileUnavailable(true);
+        toast.error("The stored document file is unavailable.");
+      } else {
+        toast.error(error instanceof Error ? error.message : "Document file could not be opened");
+      }
     } finally {
       setOpeningFile(false);
     }
@@ -203,7 +214,11 @@ const Verification = () => {
                     <img src={open.doc.fileUrl} alt={verificationDocumentTitle(open.doc)} className="max-h-[420px] w-full object-contain" onError={(e) => { e.currentTarget.src = "/placeholder.svg"; }} />
                   </a>
                 )) : <p className="text-sm text-muted-foreground">No file attached.</p>}
-                {open.doc.fileUrl && (
+                {fileUnavailable ? (
+                  <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+                    The stored document file is unavailable. Keep the record pending until the artisan uploads a replacement.
+                  </p>
+                ) : open.doc.fileUrl && (
                   <div className="flex gap-2">
                     <Button type="button" size="sm" variant="outline" onClick={() => void openDocumentFile(false)} disabled={openingFile}><ExternalLink className="mr-1.5 h-4 w-4" />Full size</Button>
                     <Button type="button" size="sm" variant="outline" onClick={() => void openDocumentFile(true)} disabled={openingFile}><Download className="mr-1.5 h-4 w-4" />Download</Button>
