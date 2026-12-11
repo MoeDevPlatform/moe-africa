@@ -41,7 +41,9 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
   const capabilities = new Set(user?.adminCapabilities ?? []);
   const isFinanceRecorder = capabilities.has("payout_transfer_record");
   const isFinanceVerifier = capabilities.has("payout_transfer_verify");
+  const isFinanceApprover = capabilities.has("payout_amount_approve");
   const canViewFinanceQueues = capabilities.has("finance_queue_view") || capabilities.has("finance_staff_manage");
+  const canAccessFinance = canViewFinanceQueues || isFinanceApprover || isFinanceRecorder || isFinanceVerifier;
 
   useEffect(() => {
     const poll = () => {
@@ -80,10 +82,15 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
     { name: "Categories", href: "/admin/categories", icon: FolderTree },
     { name: "Customer Messages", href: "/admin/messages", icon: MessageSquare, badge: unreadMessages },
     { name: "Orders", href: "/admin/orders", icon: ShoppingBag },
-    ...(canViewFinanceQueues || isFinanceRecorder || isFinanceVerifier ? [{ name: "Finance Overview", href: "/admin/orders?finance=overview", icon: ShoppingBag }] : []),
-    ...(isFinanceRecorder ? [{ name: "Pending Payouts", href: "/admin/orders?finance=pending", icon: ShoppingBag }] : []),
-    ...(isFinanceVerifier ? [{ name: "Transfers Awaiting Verification", href: "/admin/orders?finance=verification", icon: ShoppingBag }] : []),
-    ...((isFinanceRecorder || isFinanceVerifier) ? [{ name: "Payment History", href: "/admin/orders?finance=history", icon: ShoppingBag }] : []),
+    ...(canAccessFinance ? [{
+      name: "Finance", href: "/admin/orders?finance=overview", icon: Gauge,
+      children: [
+        { name: "Finance Overview", href: "/admin/orders?finance=overview" },
+        ...(isFinanceApprover ? [{ name: "Pending Payouts", href: "/admin/orders?finance=pending" }] : []),
+        ...(isFinanceVerifier ? [{ name: "Transfers Awaiting Verification", href: "/admin/orders?finance=verification" }] : []),
+        ...((canViewFinanceQueues || isFinanceRecorder || isFinanceVerifier) ? [{ name: "Payment History", href: "/admin/orders?finance=history" }] : []),
+      ],
+    }] : []),
     ...(testOrdersAvailable
       ? [{ name: "Test Orders", href: "/admin/test-orders", icon: FlaskConical }]
       : []),
@@ -94,8 +101,16 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
   ];
 
   const SUB_PAGES = ["/admin/artisans/performance", "/admin/artisans/scores", "/admin/products/performance", "/admin/verification"];
+  const financeView = new URLSearchParams(location.search).get("finance");
+  const isFinanceCaseRoute = location.pathname.startsWith("/admin/orders/") && new URLSearchParams(location.search).get("financeCase") === "1";
+  const isFinanceRoute = (location.pathname === "/admin/orders" && Boolean(financeView)) || isFinanceCaseRoute;
   const isChildActive = (href: string) => {
     const path = location.pathname;
+    const [hrefPath, hrefQuery] = href.split("?");
+    if (hrefQuery) {
+      const expected = new URLSearchParams(hrefQuery).get("finance");
+      return path === hrefPath && financeView === expected;
+    }
     if (SUB_PAGES.includes(href)) return path === href || path.startsWith(`${href}/`);
     // "View" entries own the list and its detail pages, but not sibling sub-pages.
     return (path === href || path.startsWith(`${href}/`)) && !SUB_PAGES.some((sp) => path === sp || path.startsWith(`${sp}/`));
@@ -139,7 +154,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
           <nav className="flex-1 min-h-0 overflow-y-auto space-y-1 px-4 py-6">
             {navigation.map((item) => {
               if (item.children) {
-                const groupActive = item.children.some((c) => isChildActive(c.href));
+                const groupActive = item.name === "Finance" ? isFinanceRoute : item.children.some((c) => isChildActive(c.href));
                 const isOpen = expanded[item.name] ?? groupActive;
                 return (
                   <div key={item.name}>
@@ -180,7 +195,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                   </div>
                 );
               }
-              const isActive = location.pathname === item.href || location.pathname.startsWith(`${item.href}/`);
+              const isActive = !isFinanceRoute && (location.pathname === item.href || location.pathname.startsWith(`${item.href}/`));
               return (
                 <Link
                   key={item.name}
