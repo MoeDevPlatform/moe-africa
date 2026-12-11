@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Link } from "react-router-dom";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
@@ -46,7 +47,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { toast } from "sonner";
-import { Eye, MoreHorizontal, Plus, Search } from "lucide-react";
+import { Eye, MoreHorizontal, Plus, Search, X } from "lucide-react";
 import {
   adminService,
   type AdminUserRow,
@@ -72,6 +73,13 @@ const Users = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filterTab, setFilterTab] = useState<FilterTab>("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "suspended">("all");
+  const [artisanStatusFilter, setArtisanStatusFilter] = useState("all");
+  const [joinedFrom, setJoinedFrom] = useState("");
+  const [joinedTo, setJoinedTo] = useState("");
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [bulkAction, setBulkAction] = useState<"suspend" | "reactivate" | "delete" | null>(null);
+  const [bulkRunning, setBulkRunning] = useState(false);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -101,6 +109,7 @@ const Users = () => {
       pageSize: 20,
     };
     if (search.trim()) params.search = search.trim();
+    if (statusFilter !== "all") params.status = statusFilter;
     if (tab === "suspended") {
       params.status = "suspended";
     } else if (tab !== "all") {
@@ -121,7 +130,71 @@ const Users = () => {
   useEffect(() => {
     load(1, filterTab);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filterTab, search]);
+    setSelectedIds([]);
+  }, [filterTab, search, statusFilter]);
+
+  const artisanStatusOptions = useMemo(
+    () => Array.from(new Set(rows.map((r) => r.artisanStatus).filter(Boolean) as string[])).sort(),
+    [rows],
+  );
+
+  // Artisan status and joined date are applied to the loaded page; the list endpoint does not accept them.
+  const visibleRows = useMemo(() => {
+    const from = joinedFrom ? new Date(`${joinedFrom}T00:00:00`).getTime() : null;
+    const to = joinedTo ? new Date(`${joinedTo}T23:59:59.999`).getTime() : null;
+    return rows.filter((row) => {
+      if (artisanStatusFilter === "none" && row.artisanStatus) return false;
+      if (artisanStatusFilter !== "all" && artisanStatusFilter !== "none" && row.artisanStatus !== artisanStatusFilter) return false;
+      const joined = new Date(row.createdAt).getTime();
+      if (from !== null && !(joined >= from)) return false;
+      if (to !== null && !(joined <= to)) return false;
+      return true;
+    });
+  }, [rows, artisanStatusFilter, joinedFrom, joinedTo]);
+
+  useEffect(() => {
+    const ids = new Set(visibleRows.map((r) => r.id));
+    setSelectedIds((cur) => cur.filter((id) => ids.has(id)));
+  }, [visibleRows]);
+
+  const selectedRows = visibleRows.filter((r) => selectedIds.includes(r.id));
+  const allVisibleSelected = visibleRows.length > 0 && selectedRows.length === visibleRows.length;
+  const hasExtraFilters = statusFilter !== "all" || artisanStatusFilter !== "all" || !!joinedFrom || !!joinedTo;
+  const clearFilters = () => {
+    setStatusFilter("all");
+    setArtisanStatusFilter("all");
+    setJoinedFrom("");
+    setJoinedTo("");
+  };
+  const toggleRow = (id: number) =>
+    setSelectedIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+
+  const bulkTargets = (action: "suspend" | "reactivate" | "delete") =>
+    selectedRows.filter((r) =>
+      action === "suspend" ? r.status !== "suspended" : action === "reactivate" ? r.status === "suspended" : true,
+    );
+
+  const runBulkAction = async () => {
+    if (!bulkAction) return;
+    const targets = bulkTargets(bulkAction);
+    setBulkRunning(true);
+    const results = await Promise.allSettled(
+      targets.map((u) =>
+        bulkAction === "delete"
+          ? adminService.deleteUser(u.id)
+          : adminService.setUserStatus(u.id, bulkAction === "suspend" ? "suspended" : "active"),
+      ),
+    );
+    const failed = targets.filter((_, i) => results[i].status === "rejected").map((u) => u.id);
+    const done = targets.length - failed.length;
+    const verb = bulkAction === "delete" ? "deleted" : bulkAction === "suspend" ? "suspended" : "reactivated";
+    if (done) toast.success(`${done} ${done === 1 ? "user" : "users"} ${verb}`);
+    if (failed.length) toast.error(`${failed.length} could not be ${verb}; they remain selected`);
+    setBulkRunning(false);
+    setBulkAction(null);
+    load(pagination.page);
+    setSelectedIds(failed);
+  };
 
   const handleCreate = async () => {
     if (!form.name.trim() || !form.email.trim() || !form.temporaryPassword.trim()) {
@@ -250,10 +323,61 @@ const Users = () => {
           />
         </div>
 
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="space-y-1">
+            <Label htmlFor="users-status-filter" className="text-xs text-muted-foreground">Status</Label>
+            <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)} disabled={filterTab === "suspended"}>
+              <SelectTrigger id="users-status-filter" className="w-40 bg-card" aria-label="Filter by status"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All statuses</SelectItem>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="suspended">Suspended</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="users-artisan-status-filter" className="text-xs text-muted-foreground">Artisan status</Label>
+            <Select value={artisanStatusFilter} onValueChange={setArtisanStatusFilter}>
+              <SelectTrigger id="users-artisan-status-filter" className="w-44 bg-card capitalize" aria-label="Filter by artisan status"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All artisan statuses</SelectItem>
+                {artisanStatusOptions.map((s) => (
+                  <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>
+                ))}
+                <SelectItem value="none">Not an artisan</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="users-joined-from" className="text-xs text-muted-foreground">Joined from</Label>
+            <Input id="users-joined-from" type="date" value={joinedFrom} max={joinedTo || undefined} onChange={(e) => setJoinedFrom(e.target.value)} className="w-40 bg-card" />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="users-joined-to" className="text-xs text-muted-foreground">Joined to</Label>
+            <Input id="users-joined-to" type="date" value={joinedTo} min={joinedFrom || undefined} onChange={(e) => setJoinedTo(e.target.value)} className="w-40 bg-card" />
+          </div>
+          {hasExtraFilters && (
+            <Button variant="ghost" size="sm" onClick={clearFilters} aria-label="Clear filters">
+              <X className="mr-1 h-4 w-4" /> Clear filters
+            </Button>
+          )}
+        </div>
+
+        {selectedRows.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3" role="region" aria-label="Bulk actions">
+            <span className="mr-2 text-sm font-medium">{selectedRows.length} selected</span>
+            <Button size="sm" variant="outline" disabled={!bulkTargets("suspend").length} onClick={() => setBulkAction("suspend")}>Suspend</Button>
+            <Button size="sm" variant="outline" disabled={!bulkTargets("reactivate").length} onClick={() => setBulkAction("reactivate")}>Reactivate</Button>
+            <Button size="sm" variant="outline" className="text-destructive" onClick={() => setBulkAction("delete")}>Delete</Button>
+            <Button size="sm" variant="ghost" onClick={() => setSelectedIds([])}>Clear selection</Button>
+          </div>
+        )}
+
         {!isLoading && (
           <p className="text-sm text-muted-foreground">
             {pagination.totalItems} {pagination.totalItems === 1 ? "user" : "users"} found
             {search.trim() ? ` for “${search.trim()}”` : ""}
+            {visibleRows.length !== rows.length ? ` · ${visibleRows.length} shown on this page after filters` : ""}
           </p>
         )}
 
@@ -268,6 +392,13 @@ const Users = () => {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-10">
+                    <Checkbox
+                      aria-label="Select all users on this page"
+                      checked={allVisibleSelected ? true : selectedRows.length ? "indeterminate" : false}
+                      onCheckedChange={(c) => setSelectedIds(c ? visibleRows.map((r) => r.id) : [])}
+                    />
+                  </TableHead>
                   <TableHead>Name</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead>Roles</TableHead>
@@ -278,15 +409,22 @@ const Users = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {rows.length === 0 ? (
+                {visibleRows.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center text-muted-foreground py-12">
+                    <TableCell colSpan={8} className="text-center text-muted-foreground py-12">
                       No users found.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  rows.map((row) => (
-                    <TableRow key={row.id}>
+                  visibleRows.map((row) => (
+                    <TableRow key={row.id} data-state={selectedIds.includes(row.id) ? "selected" : undefined}>
+                      <TableCell>
+                        <Checkbox
+                          aria-label={`Select ${row.name}`}
+                          checked={selectedIds.includes(row.id)}
+                          onCheckedChange={() => toggleRow(row.id)}
+                        />
+                      </TableCell>
                       <TableCell className="font-medium">{row.name}</TableCell>
                       <TableCell className="text-sm">{row.email}</TableCell>
                       <TableCell>
@@ -528,6 +666,29 @@ const Users = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={!!bulkAction} onOpenChange={(o) => !o && !bulkRunning && setBulkAction(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="capitalize">
+              {bulkAction} {bulkAction ? bulkTargets(bulkAction).length : 0} users?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {bulkAction === "delete"
+                ? "This permanently deletes the selected users and all their data. This cannot be undone."
+                : bulkAction === "suspend"
+                  ? "Selected users will not be able to log in until reactivated. Already suspended users are skipped."
+                  : "Selected suspended users will be able to log in again. Active users are skipped."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={bulkRunning}>Cancel</AlertDialogCancel>
+            <Button onClick={runBulkAction} disabled={bulkRunning} variant={bulkAction === "delete" ? "destructive" : "default"} className="capitalize">
+              {bulkRunning ? "Working…" : bulkAction}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={!!confirmAction} onOpenChange={() => setConfirmAction(null)}>
         <AlertDialogContent>
