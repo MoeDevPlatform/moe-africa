@@ -37,18 +37,21 @@ function labelFor(eventType: string) {
 
 function entityLink(row: AdminEventsSummaryRow) {
   if (!row.entityId) return null;
+  const identity = row.entityName
+    ? `${row.entityName} · ID #${row.entityId}`
+    : `Unknown ${row.entityType ?? "entity"} · ID #${row.entityId}`;
   if (row.eventType === "product_view" || row.entityType === "product") {
     return {
       href: `/admin/products/${row.entityId}`,
       publicHref: `/marketplace/product/${row.entityId}`,
-      label: `Product #${row.entityId}`,
+      label: identity,
     };
   }
   if (row.eventType === "artisan_view" || row.entityType === "artisan") {
     return {
       href: `/admin/artisans/${row.entityId}`,
       publicHref: `/marketplace/provider/${row.entityId}`,
-      label: `Artisan #${row.entityId}`,
+      label: identity,
     };
   }
   return null;

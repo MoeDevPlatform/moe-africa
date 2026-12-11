@@ -3556,6 +3556,7 @@ export interface ArtisanScoresResponse {
 export interface AdminEventsSummaryRow {
   entityType: string | null;
   entityId: string | null;
+  entityName?: string | null;
   eventType: string;
   count: number;
 }
