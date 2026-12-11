@@ -115,7 +115,7 @@ const CustomOrdersAdminPage = () => {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
+      <div className="flex flex-col gap-6">
         <div>
           <h1 className="text-2xl font-bold">Custom Orders</h1>
           <p className="text-muted-foreground text-sm max-w-2xl">
@@ -124,7 +124,11 @@ const CustomOrdersAdminPage = () => {
           </p>
         </div>
 
-        <Card>
+        <details open className="order-2 rounded-lg border bg-card p-1 shadow-sm">
+          <summary className="cursor-pointer list-none px-5 py-3 text-sm font-semibold text-foreground">
+            Performance ranking <span className="font-normal text-muted-foreground">(expand/collapse)</span>
+          </summary>
+        <Card className="border-0 shadow-none">
           <CardHeader className="flex flex-row items-start justify-between gap-3">
             <div>
               <CardTitle>Performance ranking</CardTitle>
@@ -212,8 +216,9 @@ const CustomOrdersAdminPage = () => {
             )}
           </CardContent>
         </Card>
+        </details>
 
-        <Card>
+        <Card className="order-1">
           <CardHeader>
             <CardTitle>Requests to review</CardTitle>
             <CardDescription>

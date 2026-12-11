@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 import { CartProvider } from "@/contexts/CartContext";
 import { WishlistProvider } from "@/contexts/WishlistContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
@@ -178,6 +178,8 @@ const App = () => (
                   <Route path="/admin/dashboard" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><Dashboard /></ProtectedRoute>} />
                   <Route path="/admin/artisans/scores" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><AdminArtisanScores /></ProtectedRoute>} />
                   <Route path="/admin/artisans/performance" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><AdminArtisanPerformance /></ProtectedRoute>} />
+                  {/* Backward-compatible aliases for links/bookmarks from the earlier performance URLs. */}
+                  <Route path="/admin/performance/artisans" element={<Navigate to="/admin/artisans/performance" replace />} />
                   <Route path="/admin/verification" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><AdminVerification /></ProtectedRoute>} />
                   <Route path="/admin/artisans" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><Artisans /></ProtectedRoute>} />
                   <Route path="/admin/artisans/:id" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><ArtisanDetailAdmin /></ProtectedRoute>} />
@@ -185,6 +187,7 @@ const App = () => (
                   <Route path="/admin/sections/:sectionKey" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><AdminSectionDetail /></ProtectedRoute>} />
                   <Route path="/admin/providers" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><Artisans /></ProtectedRoute>} />
                   <Route path="/admin/products/performance" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><AdminProductPerformance /></ProtectedRoute>} />
+                  <Route path="/admin/performance/products" element={<Navigate to="/admin/products/performance" replace />} />
                   <Route path="/admin/products" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><Products /></ProtectedRoute>} />
                   <Route path="/admin/products/:id" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><ProductDetailAdmin /></ProtectedRoute>} />
                   <Route path="/admin/users" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><Users /></ProtectedRoute>} />
