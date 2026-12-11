@@ -20,7 +20,7 @@ const COLUMNS: PerformanceColumn[] = [
 ];
 
 const SUMMARY: MetricDef[] = [
-  { key: "productCount", label: "Total products", format: "number", group: "Catalogue" },
+  { key: "totalProducts", label: "Total products", format: "number", group: "Catalogue" },
   { key: "approvedProducts", label: "Approved", format: "number", group: "Catalogue" },
   { key: "pendingApproval", label: "Pending approval", format: "number", group: "Catalogue" },
   { key: "dueForReview", label: "Due for review", format: "number", group: "Catalogue" },

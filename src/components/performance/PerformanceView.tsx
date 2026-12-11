@@ -109,7 +109,7 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, nameKey, nameLabel,
   const selectedSummaryValue = (key: string) => {
     if (!selected) return res?.summary?.[key];
     if (selectedMetrics && selectedMetrics[key] !== undefined) return selectedMetrics[key];
-    if (key === "productCount" || key === "totalArtisans") return 1;
+    if (key === "productCount" || key === "totalProducts" || key === "totalArtisans") return 1;
     if (key === "approvedProducts") return selectedMetrics?.status === "approved" ? 1 : 0;
     if (key === "pendingApproval") return selectedMetrics?.status === "pending" ? 1 : 0;
     if (key === "dueForReview") {
