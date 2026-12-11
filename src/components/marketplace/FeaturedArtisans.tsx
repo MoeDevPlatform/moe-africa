@@ -1,4 +1,4 @@
-import { FALLBACK_IMAGE } from "@/lib/imageFallback";
+import { getFallbackImage } from "@/lib/imageFallback";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
@@ -72,7 +72,7 @@ const FeaturedArtisans = ({ title = "Featured Artisans" }: FeaturedArtisansProps
             about: String(raw.about || raw.description || ""),
             city: String(raw.city || ""),
             state: String(raw.state || ""),
-            heroImage: String(raw.heroImage || images[0] || FALLBACK_IMAGE),
+            heroImage: String(raw.heroImage || images[0] || getFallbackImage(Number(raw.id))),
             rating: Number(raw.rating) || 0,
             reviewCount: Number(raw.reviewCount) || 0,
             verified: Boolean(raw.verified),
@@ -176,10 +176,11 @@ const FeaturedArtisans = ({ title = "Featured Artisans" }: FeaturedArtisansProps
                   src={provider.heroImage}
                   alt={provider.brandName}
                   className="w-full h-full object-cover"
-                  loading="lazy"
+                  loading={index < 2 ? "eager" : "lazy"}
+                  decoding="async"
                   onError={(e) => {
                     e.currentTarget.onerror = null;
-                    e.currentTarget.src = FALLBACK_IMAGE;
+                    e.currentTarget.src = getFallbackImage(provider.id);
                   }}
                 />
               </div>

@@ -478,7 +478,7 @@ const MarketplaceHome = () => {
         </section>
 
         {/* Categories Section */}
-        <AnimatedSection><section id="browse-by-category" className="mb-8 md:mb-12">
+        <AnimatedSection eager><section id="browse-by-category" className="mb-8 md:mb-12">
           <h2 className="text-xl md:text-2xl lg:text-3xl font-display font-bold mb-4 md:mb-6">Browse by Category</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-8 gap-2 md:gap-3 lg:gap-4">
             {categories.map((category) => {
@@ -551,14 +551,14 @@ const MarketplaceHome = () => {
         </section>
 
         {/* Featured Artisans — curated via GET /sections/featured_artisans */}
-        <AnimatedSection><FeaturedArtisans /></AnimatedSection>
+        <AnimatedSection eager><FeaturedArtisans /></AnimatedSection>
 
         {/* Featured Products (includes Recently Viewed below Seasonal Picks) */}
         <FeaturedProducts />
 
         {/* Picked for you — only when preferences are set. */}
         {hasPreferences && (preferenceProviders.length > 0 || preferenceProducts.length > 0) && (
-          <AnimatedSection delay={500}><section
+          <AnimatedSection eager delay={500}><section
             className="mb-12 md:mb-16"
             data-testid="picked-for-you"
             data-preview-ready={pickedProvidersGrid.ready || pickedProductsGrid.ready ? "true" : "false"}
@@ -616,7 +616,7 @@ const MarketplaceHome = () => {
         )}
 
         {/* Recommended Providers */}
-        <AnimatedSection delay={200}><section
+        <AnimatedSection eager delay={200}><section
           className="home-band mb-12 md:mb-16"
           data-testid="recommended-artisans"
           data-preview-ready={!isLoading && (recommendedProviders.length === 0 || recommendedPreview.ready) ? "true" : "false"}
@@ -655,7 +655,7 @@ const MarketplaceHome = () => {
 
         {/* Services For You */}
         {filteredProviders.length > 0 && (
-          <AnimatedSection delay={500}><section
+          <AnimatedSection eager delay={500}><section
             className="mb-12 md:mb-16"
             data-testid="services-for-you"
             data-preview-ready={servicesGrid.ready ? "true" : "false"}
@@ -683,7 +683,7 @@ const MarketplaceHome = () => {
 
         {/* Deals For You */}
         {dealProducts.length > 0 && (
-          <AnimatedSection delay={500}><section
+          <AnimatedSection eager delay={500}><section
             className="mb-12 md:mb-16"
             data-testid="deals-for-you"
             data-preview-ready={dealsGrid.ready ? "true" : "false"}
@@ -728,7 +728,7 @@ const MarketplaceHome = () => {
 
         {/* Styles For You */}
         {styleProducts.length > 0 && (
-          <AnimatedSection delay={500}><section
+          <AnimatedSection eager delay={500}><section
             className="mb-12 md:mb-16"
             data-testid="styles-for-you"
             data-preview-ready={stylesGrid.ready ? "true" : "false"}
@@ -770,7 +770,7 @@ const MarketplaceHome = () => {
 
         {/* Recently Viewed */}
         {recentArtisans.length > 0 && (
-          <AnimatedSection delay={400}><section
+          <AnimatedSection eager delay={400}><section
             className="mb-12 md:mb-16"
             data-testid="recent-artisans-section"
             data-preview-ready={recentArtisansGrid.ready ? "true" : "false"}
