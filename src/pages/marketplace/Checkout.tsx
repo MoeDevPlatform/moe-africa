@@ -231,8 +231,15 @@ const Checkout = () => {
               delete customisation.fabric_colour;
             }
             for (const key of ["colour", "color", "material"] as const) {
-              if (customisation?.[key] !== undefined && selectedVariations[key] === undefined) {
-                selectedVariations[key] = customisation[key] as string;
+              if (customisation?.[key] !== undefined) {
+                // Variation selections are sent separately from the
+                // category-specific customisation schema. Always remove the
+                // key here, even when ProductDetail already copied it into
+                // selectedVariations, otherwise the backend validates it as
+                // an unknown customisation field.
+                if (selectedVariations[key] === undefined) {
+                  selectedVariations[key] = customisation[key] as string;
+                }
                 delete customisation[key];
               }
             }
