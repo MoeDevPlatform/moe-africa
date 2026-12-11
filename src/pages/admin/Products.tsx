@@ -85,6 +85,7 @@ import {
   suggestProductAudience,
   type ProductAudience,
 } from "@/lib/productAudience";
+import { DELIVERY_DAYS, deliveryDaysNumber, deliveryDaysValue } from "@/lib/deliveryDays";
 
 const MAX_ADMIN_IMAGES = 5;
 const ADMIN_UPLOAD_MAX = 2 * 1024 * 1024; // matches BE multer product limit
@@ -275,6 +276,7 @@ const Products = () => {
         productType: productForm.productType || undefined,
         priceMin: Number(productForm.priceMin) || 0,
         estimatedDelivery: productForm.estimatedDelivery.trim(),
+        ...(deliveryDaysNumber(productForm.estimatedDelivery) ? { estimatedDeliveryDays: deliveryDaysNumber(productForm.estimatedDelivery) } : {}),
         artisanId: Number(productForm.artisanId),
         designedFor: productForm.designedFor,
       };
@@ -1143,14 +1145,17 @@ const Products = () => {
             </div>
             <div className="space-y-2">
               <Label htmlFor="prod-eta">Estimated delivery</Label>
-              <Input
-                id="prod-eta"
-                name="estimatedDelivery"
-                data-testid="admin-product-eta"
-                placeholder="e.g. 7 days"
-                value={productForm.estimatedDelivery}
-                onChange={(e) => setProductForm({ ...productForm, estimatedDelivery: e.target.value })}
-              />
+              <Select value={productForm.estimatedDelivery} onValueChange={(value) => setProductForm({ ...productForm, estimatedDelivery: value })}>
+                <SelectTrigger id="prod-eta" data-testid="admin-product-eta">
+                  <SelectValue placeholder="Select delivery time" />
+                </SelectTrigger>
+                <SelectContent>
+                  {productForm.estimatedDelivery && !deliveryDaysNumber(productForm.estimatedDelivery) ? (
+                    <SelectItem value={productForm.estimatedDelivery}>Existing value: {productForm.estimatedDelivery}</SelectItem>
+                  ) : null}
+                  {DELIVERY_DAYS.map((days) => <SelectItem key={days} value={deliveryDaysValue(days)}>{deliveryDaysValue(days)}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
               <Label htmlFor="admin-product-images">Product images</Label>

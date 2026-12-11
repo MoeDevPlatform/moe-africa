@@ -74,6 +74,35 @@ const imageUrls = (value: unknown): string[] => (Array.isArray(value) ? value : 
   .map((item) => typeof item === "string" ? item : (item as { url?: string } | null)?.url)
   .filter((url): url is string => Boolean(url));
 
+/** Compare the asset identity, not signed/query or Cloudinary transform URLs. */
+const imageIdentity = (source: string) => {
+  try {
+    const url = new URL(source);
+    let path = url.pathname.replace(/\/+$/, "").toLowerCase();
+    const upload = path.indexOf("/upload/");
+    if (upload >= 0) {
+      const parts = path.slice(upload + "/upload/".length).split("/");
+      if (parts[0] && /^v\d+$/.test(parts[0])) parts.shift();
+      if (parts[0] && !parts[0].includes(".") && (parts[0].includes("_") || /^(c[filrt]|w_|h_|q_|f_)/.test(parts[0]))) parts.shift();
+      path = parts.join("/");
+    }
+    return path;
+  } catch {
+    return source.trim().toLowerCase().split(/[?#]/, 1)[0].replace(/\/+$/, "");
+  }
+};
+
+const imageSet = (value: unknown) => new Set(imageUrls(value).map(imageIdentity));
+const normalizedValue = (value: unknown): unknown => {
+  if (value === undefined || value === null || value === "") return null;
+  if (Array.isArray(value)) return value.map(normalizedValue);
+  if (typeof value === "object") {
+    return Object.fromEntries(Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => [key, normalizedValue(item)]));
+  }
+  return value;
+};
+const sameValue = (left: unknown, right: unknown) => JSON.stringify(normalizedValue(left)) === JSON.stringify(normalizedValue(right));
+
 const productPrice = (data: Record<string, any>) => {
   const range = data.priceRange;
   const min = range?.min ?? data.priceMin ?? data.price;
@@ -105,6 +134,16 @@ function RevisionComparison({ live, proposed, changedFields }: { live: Record<st
   const proposedVariations = Array.isArray(proposed.variationTypes) ? proposed.variationTypes : [];
   const liveProfiles = Array.isArray(live.sizeProfiles) ? live.sizeProfiles : [];
   const proposedProfiles = Array.isArray(proposed.sizeProfiles) ? proposed.sizeProfiles : [];
+  const liveImageSet = imageSet(live.images);
+  const proposedImageSet = imageSet(proposed.images);
+  const imagesChanged = liveImageSet.size !== proposedImageSet.size || [...liveImageSet].some((image) => !proposedImageSet.has(image));
+  const fieldChanged = (key: string) => {
+    if (key === "images") return imagesChanged;
+    if (key === "price") return !sameValue([live.price, live.priceMin, live.priceMax], [proposed.price, proposed.priceMin, proposed.priceMax]);
+    return !sameValue(live[key], proposed[key]);
+  };
+  const variationsChanged = !sameValue(liveVariations, proposedVariations);
+  const sizesChanged = !sameValue(liveProfiles, proposedProfiles);
   const audience = (value: any) => Array.isArray(value) ? value.map((item) => String(item).replace(/_/g, " ")).join(", ") : asText(value);
   const scalarFields: Array<[string, string, (data: Record<string, any>) => string]> = [
     ["name", "Product Name", (data) => asText(data.name)],
@@ -123,11 +162,10 @@ function RevisionComparison({ live, proposed, changedFields }: { live: Record<st
     <div className="min-w-0 rounded-lg border border-border bg-background p-4">
       <h3 className="mb-4 text-base font-semibold">{side === "live" ? "Currently Live" : "Proposed Update"}</h3>
       <div className="space-y-2">
-        {scalarFields.map(([key, label, render]) => {
-          const isChanged = changed(changedFields, key, key === "price" ? "priceMin" : "");
+        {scalarFields.filter(([key]) => fieldChanged(key)).map(([key, label, render]) => {
           const hasLive = asText(live[key], "") !== "";
           const hasProposed = asText(proposed[key], "") !== "";
-          const state = isChanged && side === "proposed" && !hasProposed && hasLive ? "removed" : isChanged ? "changed" : "neutral";
+          const state = side === "proposed" && !hasProposed && hasLive ? "removed" : side === "live" && !hasLive && hasProposed ? "added" : "changed";
           return (
             <div key={key} className={`rounded-md border p-2 ${statusClass(side, state)}`}>
               <div className="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground"><span>{label}</span><ChangeMarker state={state} /></div>
@@ -137,28 +175,29 @@ function RevisionComparison({ live, proposed, changedFields }: { live: Record<st
         })}
       </div>
 
-      <div className={`mt-4 rounded-md border p-3 ${statusClass(side, changed(changedFields, "images") ? "changed" : "neutral")}`}>
-        <div className="mb-2 flex items-center justify-between"><h4 className="text-sm font-semibold">Product Images</h4><ChangeMarker state={changed(changedFields, "images") ? "changed" : "neutral"} /></div>
+      {imagesChanged && <div className={`mt-4 rounded-md border p-3 ${statusClass(side, "changed")}`}>
+        <div className="mb-2 flex items-center justify-between"><h4 className="text-sm font-semibold">Product Images</h4><ChangeMarker state="changed" /></div>
         {((side === "live" ? liveImages : proposedImages).length === 0) ? <p className="text-xs text-muted-foreground">No images.</p> : <div className="grid grid-cols-3 gap-2">{(side === "live" ? liveImages : proposedImages).map((src, index) => {
-          const existsOther = (side === "live" ? proposedImages : liveImages).includes(src);
+          const existsOther = (side === "live" ? proposedImageSet : liveImageSet).has(imageIdentity(src));
           const state = existsOther ? "neutral" : side === "proposed" ? "added" : "removed";
-          return <div key={`${src}-${index}`} className={`relative rounded border p-1 ${statusClass(side, state)}`}><img src={src} alt={`${side} product ${index + 1}`} className="aspect-square w-full rounded object-cover" onError={(event) => (event.currentTarget.src = FALLBACK_IMAGE)} /><span className="absolute bottom-1 left-1"><ChangeMarker state={state} /></span></div>;
+          return <div key={`${src}-${index}`} className={`relative rounded border p-1 ${statusClass(side, state)}`}><img src={src} alt={`${side} product ${index + 1}`} className="aspect-square w-full rounded object-cover" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = FALLBACK_IMAGE; }} /><span className="absolute bottom-1 left-1"><ChangeMarker state={state} /></span></div>;
         })}</div>}
-      </div>
+      </div>}
 
-      <div className={`mt-4 rounded-md border p-3 ${statusClass(side, changed(changedFields, "variationTypes") ? "changed" : "neutral")}`}>
-        <div className="mb-2 flex items-center justify-between"><h4 className="text-sm font-semibold">Variations & Options</h4><ChangeMarker state={changed(changedFields, "variationTypes") ? "changed" : "neutral"} /></div>
+      {variationsChanged && <div className={`mt-4 rounded-md border p-3 ${statusClass(side, "changed")}`}>
+        <div className="mb-2 flex items-center justify-between"><h4 className="text-sm font-semibold">Variations & Options</h4><ChangeMarker state="changed" /></div>
         {(side === "live" ? liveVariations : proposedVariations).length === 0 ? <p className="text-xs text-muted-foreground">No variations configured.</p> : <div className="space-y-2">{(side === "live" ? liveVariations : proposedVariations).map((variation: any, index: number) => <div key={`${variation.typeName}-${index}`}><p className="text-xs font-medium capitalize">{labelFor(String(variation.typeName))}</p><div className="mt-1 flex flex-wrap gap-1">{(variation.options ?? []).map((option: any) => <Badge key={`${option.value}-${option.label}`} variant="outline">{option.label || option.value}{option.isAvailable === false ? " (unavailable)" : ""}</Badge>)}</div></div>)}</div>}
-      </div>
+      </div>}
 
-      <div className={`mt-4 rounded-md border p-3 ${statusClass(side, changed(changedFields, "sizeProfiles") ? "changed" : "neutral")}`}>
-        <div className="mb-2 flex items-center justify-between"><h4 className="text-sm font-semibold">Size Profiles & Measurements</h4><ChangeMarker state={changed(changedFields, "sizeProfiles") ? "changed" : "neutral"} /></div>
+      {sizesChanged && <div className={`mt-4 rounded-md border p-3 ${statusClass(side, "changed")}`}>
+        <div className="mb-2 flex items-center justify-between"><h4 className="text-sm font-semibold">Size Profiles & Measurements</h4><ChangeMarker state="changed" /></div>
         {(side === "live" ? liveProfiles : proposedProfiles).length === 0 ? <p className="text-xs text-muted-foreground">No size profiles configured.</p> : <div className="space-y-3">{(side === "live" ? liveProfiles : proposedProfiles).map((profile: any, index: number) => <div key={`${profile.audience}-${index}`} className="rounded border border-border p-2"><p className="text-sm font-medium capitalize">{asText(profile.audience)} · {asText(profile.productType)} · {asText(profile.sizingSystem)} ({asText(profile.unit)})</p><p className="mt-1 text-xs text-muted-foreground">{profile.isMadeToMeasure ? "Made to measure" : "Standard sizing"}</p>{Array.isArray(profile.sizes) && profile.sizes.length > 0 ? <div className="mt-2 overflow-x-auto"><table className="w-full text-xs"><thead><tr className="text-left text-muted-foreground"><th className="pr-3">Size</th>{(profile.measurementDefinitions ?? []).map((definition: any) => <th key={definition.key} className="pr-3">{definition.label}</th>)}</tr></thead><tbody>{profile.sizes.map((size: any) => <tr key={size.label} className="border-t border-border"><td className="py-1 pr-3 font-medium">{size.label}</td>{(profile.measurementDefinitions ?? []).map((definition: any) => <td key={definition.key} className="py-1 pr-3">{asText(size.measurements?.[definition.key], "—")}</td>)}</tr>)}</tbody></table></div> : null}{Array.isArray(profile.fitChoices) && profile.fitChoices.length > 0 ? <p className="mt-2 text-xs"><span className="font-medium">Fit choices:</span> {profile.fitChoices.map((fit: any) => fit.label).join(", ")}</p> : null}</div>)}</div>}
-      </div>
+      </div>}
     </div>
   );
 
-  return <div className="grid gap-4 md:grid-cols-2"><Side side="live" data={live} /><Side side="proposed" data={proposed} /></div>;
+  const hasChanges = scalarFields.some(([key]) => fieldChanged(key)) || imagesChanged || variationsChanged || sizesChanged || changedFields.some((key) => !scalarFields.some(([field]) => field === key));
+  return hasChanges ? <div className="grid gap-4 md:grid-cols-2"><Side side="live" data={live} /><Side side="proposed" data={proposed} /></div> : <p className="rounded-md border border-border bg-muted/20 p-4 text-sm text-muted-foreground">No product changes detected.</p>;
 }
 
 const ProductDetailPage = () => {

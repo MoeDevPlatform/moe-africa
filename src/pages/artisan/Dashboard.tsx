@@ -643,7 +643,12 @@ const ArtisanDashboard = () => {
                         <div role="cell" className="font-medium break-words">{product.name}</div>
                         <div role="cell" className="text-sm text-muted-foreground capitalize break-words">{product.category.replace(/_/g, " ")}</div>
                         <div role="cell" className="text-sm">{product.priceRange?.min != null ? <>₦{product.priceRange.min.toLocaleString()} – ₦{(product.priceRange.max ?? product.priceRange.min).toLocaleString()}</> : <span className="italic">Price on request</span>}</div>
-                        <div role="cell">{product.status ? <Badge variant="outline" className={`capitalize text-xs ${product.status === "approved" ? "bg-primary/10 text-primary border-primary/20" : product.status === "rejected" ? "bg-destructive/10 text-destructive border-destructive/20" : "bg-accent/20 text-accent-foreground border-accent/40"}`}>{product.status}</Badge> : <span className="text-muted-foreground">—</span>}</div>
+                        <div role="cell" className="flex flex-wrap gap-1">
+                          {product.status === "approved" && product.revisionStatus === "pending" ? <>
+                            <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">Approved</Badge>
+                            <Badge variant="secondary" className="border-amber-300 bg-amber-100 text-amber-900">Awaiting Approval</Badge>
+                          </> : product.status ? <Badge variant="outline" className={`capitalize text-xs ${product.status === "approved" ? "bg-primary/10 text-primary border-primary/20" : product.status === "rejected" ? "bg-destructive/10 text-destructive border-destructive/20" : "bg-accent/20 text-accent-foreground border-accent/40"}`}>{product.status}</Badge> : <span className="text-muted-foreground">—</span>}
+                        </div>
                         <div role="cell" className="flex gap-1">
                           <Button variant="ghost" size="icon" title="Edit" aria-label={`Edit ${product.name}`} data-testid="edit-product-btn" onClick={() => openEditProduct(product)}><Pencil className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="icon" title="Delete" aria-label={`Delete ${product.name}`} className="text-destructive hover:text-destructive" onClick={() => handleDeleteProduct(product.id)}><Trash2 className="h-4 w-4" /></Button>

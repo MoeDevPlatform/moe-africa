@@ -29,6 +29,7 @@ import {
   requiresProductAudience,
   type ProductAudience,
 } from "@/lib/productAudience";
+import { DELIVERY_DAYS, deliveryDaysNumber, deliveryDaysValue } from "@/lib/deliveryDays";
 
 interface AddProductModalProps {
   open: boolean;
@@ -342,6 +343,7 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
         priceMax: Number(form.priceMax),
         materials: form.materials.trim() || undefined,
         estimatedDelivery: form.estimatedDelivery.trim(),
+        ...(deliveryDaysNumber(form.estimatedDelivery) ? { estimatedDeliveryDays: deliveryDaysNumber(form.estimatedDelivery) } : {}),
         tags: form.tags.length > 0 ? form.tags.join(",") : undefined,
         ...(form.stockCount.trim() !== ""
           ? { stockCount: Number(form.stockCount) }
@@ -613,20 +615,22 @@ const AddProductModal = ({ open, onOpenChange, onProductAdded, editProduct }: Ad
             ) : null}
 
             <Label htmlFor="delivery">Estimated Delivery *</Label>
-            <Input
-              id="delivery"
-              type="text"
-              placeholder="e.g. 5-7 days"
-              maxLength={50}
-              value={form.estimatedDelivery}
-              onChange={(e) => updateForm("estimatedDelivery", e.target.value)}
-              aria-invalid={!!fieldErrors.estimatedDelivery}
-            />
+            <Select value={form.estimatedDelivery} onValueChange={(value) => updateForm("estimatedDelivery", value)}>
+              <SelectTrigger id="delivery" aria-invalid={!!fieldErrors.estimatedDelivery}>
+                <SelectValue placeholder="Select delivery time" />
+              </SelectTrigger>
+              <SelectContent>
+                {form.estimatedDelivery && !deliveryDaysNumber(form.estimatedDelivery) ? (
+                  <SelectItem value={form.estimatedDelivery}>Existing value: {form.estimatedDelivery}</SelectItem>
+                ) : null}
+                {DELIVERY_DAYS.map((days) => <SelectItem key={days} value={deliveryDaysValue(days)}>{deliveryDaysValue(days)}</SelectItem>)}
+              </SelectContent>
+            </Select>
             {fieldErrors.estimatedDelivery ? (
               <p className="text-xs text-destructive">{fieldErrors.estimatedDelivery}</p>
             ) : (
               <p className="text-xs text-muted-foreground">
-                Free text — describe in your own words. Max 50 characters.
+                Choose an estimate from 1–100 days. Existing legacy values are preserved until changed.
               </p>
             )}
           </div>
