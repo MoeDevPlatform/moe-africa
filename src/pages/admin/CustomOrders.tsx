@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Link } from "react-router-dom";
+import AdminListPagination from "@/components/admin/AdminListPagination";
 
 type RankRow = {
   artisanId: number;
@@ -38,12 +39,13 @@ const CustomOrdersAdminPage = () => {
   const [statusFilter, setStatusFilter] = useState("all");
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [total, setTotal] = useState(0);
 
   const loadOrders = () => {
     setLoading(true);
     customOrderService
-      .listAdmin({ page, pageSize: 20, ...(statusFilter !== "all" ? { status: statusFilter } : {}), ...(query.trim() ? { q: query.trim() } : {}) })
+      .listAdmin({ page, pageSize, ...(statusFilter !== "all" ? { status: statusFilter } : {}), ...(query.trim() ? { q: query.trim() } : {}) })
       .then((res) => { setRows(res.items); setTotal(res.total ?? 0); })
       .catch((e: Error) => toast.error(e.message || "Failed to load custom orders"))
       .finally(() => setLoading(false));
@@ -76,7 +78,7 @@ const CustomOrdersAdminPage = () => {
   useEffect(() => {
     loadOrders();
     loadRanks();
-  }, [page, statusFilter, query]);
+  }, [page, pageSize, statusFilter, query]);
 
   const handleRecalculate = async () => {
     setRecalculating(true);
@@ -111,7 +113,6 @@ const CustomOrdersAdminPage = () => {
   };
 
   const visibleRows = useMemo(() => rows.slice().sort((a, b) => Number(b.status === "in_review") - Number(a.status === "in_review")), [rows]);
-  const totalPages = Math.max(1, Math.ceil(total / 20));
 
   return (
     <AdminLayout>
@@ -311,7 +312,7 @@ const CustomOrdersAdminPage = () => {
                 ))}
               </div>
             )}
-            {totalPages > 1 ? <div className="flex items-center justify-between text-sm"><span>Page {page} of {totalPages} · {total} results</span><div className="flex gap-2"><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button><Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Next</Button></div></div> : null}
+            {total > 0 ? <AdminListPagination page={page} pageSize={pageSize} totalItems={total} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} /> : null}
           </CardContent>
         </Card>
       </div>

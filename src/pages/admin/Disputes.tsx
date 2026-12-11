@@ -16,6 +16,7 @@ import { adminDisputesService, type Dispute } from "@/lib/apiServices";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import AdminListPagination from "@/components/admin/AdminListPagination";
 
 const Disputes = () => {
   const [rows, setRows] = useState<Dispute[]>([]);
@@ -25,18 +26,19 @@ const Disputes = () => {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
-  const [pagination, setPagination] = useState({ page: 1, totalPages: 1, totalItems: 0 });
+  const [pageSize, setPageSize] = useState(20);
+  const [totalItems, setTotalItems] = useState(0);
 
   const load = () => {
     setLoading(true);
     adminDisputesService
-      .list({ page, pageSize: 20, ...(status !== "all" ? { status } : {}), ...(query.trim() ? { q: query.trim() } : {}) })
-      .then((res) => { setRows(Array.isArray(res) ? res : res.data ?? []); if (!Array.isArray(res) && res.pagination) setPagination(res.pagination); })
+      .list({ page, pageSize, ...(status !== "all" ? { status } : {}), ...(query.trim() ? { q: query.trim() } : {}) })
+      .then((res) => { setRows(Array.isArray(res) ? res : res.data ?? []); setTotalItems(Array.isArray(res) ? res.length : res.pagination?.totalItems ?? res.total ?? 0); })
       .catch((e: Error) => toast.error(e.message || "Failed to load disputes"))
       .finally(() => setLoading(false));
   };
 
-  useEffect(() => { load(); }, [page, status, query]);
+  useEffect(() => { load(); }, [page, pageSize, status, query]);
 
   const update = async (id: string, status: string) => {
     setSavingId(id);
@@ -139,7 +141,7 @@ const Disputes = () => {
             ))}
           </div>
         )}
-        {pagination.totalPages > 1 ? <div className="flex items-center justify-between text-sm"><span>Page {pagination.page} of {pagination.totalPages} · {pagination.totalItems} results</span><div className="flex gap-2"><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button><Button variant="outline" size="sm" disabled={page >= pagination.totalPages} onClick={() => setPage((p) => p + 1)}>Next</Button></div></div> : null}
+        {totalItems > 0 ? <AdminListPagination page={page} pageSize={pageSize} totalItems={totalItems} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} /> : null}
       </div>
     </AdminLayout>
   );

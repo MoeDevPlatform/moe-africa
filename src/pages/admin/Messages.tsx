@@ -49,6 +49,7 @@ import {
 import VoiceComposer from "@/components/marketplace/VoiceComposer";
 import VoiceMessagePlayer from "@/components/marketplace/VoiceMessagePlayer";
 import type { VoiceDraft } from "@/lib/voiceRecording";
+import AdminListPagination from "@/components/admin/AdminListPagination";
 
 type InboxRow = AdminConversation & { ticketId?: number; selectionTarget?: AdminMessageTarget };
 
@@ -89,7 +90,6 @@ const STATUS_LABELS: Record<string, string> = {
   needs_follow_up: "Needs Follow-Up",
 };
 
-const PAGE_SIZE = 10;
 type CategoryKey = "all" | "contact_us" | "artisan" | "new" | "resolved";
 const CATEGORY_TABS: { key: CategoryKey; label: string; match: (c: InboxRow) => boolean }[] = [
   { key: "all", label: "All", match: () => true },
@@ -118,6 +118,7 @@ const AdminMessages = () => {
   const [deleting, setDeleting] = useState(false);
   const [category, setCategory] = useState<CategoryKey>("all");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const listRequestRef = useRef(0);
   const sendLockRef = useRef(false);
   const [searchInput, setSearchInput] = useState("");
@@ -130,8 +131,8 @@ const AdminMessages = () => {
     [conversations, activeTab, searchQuery],
   );
   const visibleRows = useMemo(
-    () => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
-    [filtered, page],
+    () => filtered.slice((page - 1) * pageSize, page * pageSize),
+    [filtered, page, pageSize],
   );
   // The existing loader completes all server pages before client-side pagination.
   // Selection therefore uses the filtered directory, never the display-page slice.
@@ -223,8 +224,8 @@ const AdminMessages = () => {
   }, [category]);
 
   useEffect(() => {
-    setPage(p => Math.min(p, Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))));
-  }, [filtered.length]);
+    setPage(p => Math.min(p, Math.max(1, Math.ceil(filtered.length / pageSize))));
+  }, [filtered.length, pageSize]);
 
   useEffect(() => {
     if (!conversationId) {
@@ -812,13 +813,7 @@ const AdminMessages = () => {
                 </Card>
               );
             })}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-3" aria-label="Message pagination">
-              <span className="text-sm text-muted-foreground">Page {page} of {Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))} · {filtered.length} messages</span>
-              <div className="flex gap-2">
-                <Button variant="outline" disabled={page === 1 || deleting} onClick={() => setPage(p => p - 1)}>Previous</Button>
-                <Button variant="outline" disabled={page * PAGE_SIZE >= filtered.length || deleting} onClick={() => setPage(p => p + 1)}>Next</Button>
-              </div>
-            </div>
+            <AdminListPagination page={page} pageSize={pageSize} totalItems={filtered.length} disabled={deleting} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} label="messages" />
           </div>
         )}
       </div>
