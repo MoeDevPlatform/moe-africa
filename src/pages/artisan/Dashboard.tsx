@@ -214,10 +214,29 @@ const ArtisanDashboard = () => {
   // product-detail workflow.
   useEffect(() => {
     const productId = searchParams.get("productId");
-    if (!productId || editingProduct || isLoadingProducts) return;
+    if (isLoadingProducts) return;
+    if (!productId) {
+      if (editingProduct) setEditingProduct(null);
+      return;
+    }
     const product = products.find((item) => String(item.id) === productId);
-    if (product) setEditingProduct(product);
+    if (product && editingProduct?.id !== product.id) setEditingProduct(product);
   }, [products, searchParams, editingProduct, isLoadingProducts]);
+
+  const openEditProduct = (product: Product) => {
+    setEditingProduct(product);
+    const next = new URLSearchParams(searchParams);
+    next.set("tab", "products");
+    next.set("productId", String(product.id));
+    setSearchParams(next);
+  };
+
+  const closeEditProduct = () => {
+    setEditingProduct(null);
+    const next = new URLSearchParams(searchParams);
+    next.delete("productId");
+    setSearchParams(next, { replace: true });
+  };
 
   const isCategorySelected = (name: string) =>
     businessForm.serviceCategories.some((c) => normCat(c) === normCat(name));
@@ -626,7 +645,7 @@ const ArtisanDashboard = () => {
                         <div role="cell" className="text-sm">{product.priceRange?.min != null ? <>₦{product.priceRange.min.toLocaleString()} – ₦{(product.priceRange.max ?? product.priceRange.min).toLocaleString()}</> : <span className="italic">Price on request</span>}</div>
                         <div role="cell">{product.status ? <Badge variant="outline" className={`capitalize text-xs ${product.status === "approved" ? "bg-primary/10 text-primary border-primary/20" : product.status === "rejected" ? "bg-destructive/10 text-destructive border-destructive/20" : "bg-accent/20 text-accent-foreground border-accent/40"}`}>{product.status}</Badge> : <span className="text-muted-foreground">—</span>}</div>
                         <div role="cell" className="flex gap-1">
-                          <Button variant="ghost" size="icon" title="Edit" aria-label={`Edit ${product.name}`} data-testid="edit-product-btn" onClick={() => setEditingProduct(product)}><Pencil className="h-4 w-4" /></Button>
+                          <Button variant="ghost" size="icon" title="Edit" aria-label={`Edit ${product.name}`} data-testid="edit-product-btn" onClick={() => openEditProduct(product)}><Pencil className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="icon" title="Delete" aria-label={`Delete ${product.name}`} className="text-destructive hover:text-destructive" onClick={() => handleDeleteProduct(product.id)}><Trash2 className="h-4 w-4" /></Button>
                         </div>
                       </div>
@@ -1113,7 +1132,7 @@ const ArtisanDashboard = () => {
 
       <AddProductModal
         open={!!editingProduct}
-        onOpenChange={(o) => { if (!o) setEditingProduct(null); }}
+        onOpenChange={(o) => { if (!o) closeEditProduct(); }}
         onProductAdded={loadProducts}
         editProduct={editingProduct}
       />
