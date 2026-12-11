@@ -15,25 +15,28 @@ import {
 import { adminDisputesService, type Dispute } from "@/lib/apiServices";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
 
 const Disputes = () => {
   const [rows, setRows] = useState<Dispute[]>([]);
   const [loading, setLoading] = useState(true);
   const [resolutionDraft, setResolutionDraft] = useState<Record<string, string>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("all");
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ page: 1, totalPages: 1, totalItems: 0 });
 
   const load = () => {
     setLoading(true);
     adminDisputesService
-      .list({ pageSize: 50 })
-      .then((res) => setRows(Array.isArray(res) ? res : res.data ?? []))
+      .list({ page, pageSize: 20, ...(status !== "all" ? { status } : {}), ...(query.trim() ? { q: query.trim() } : {}) })
+      .then((res) => { setRows(Array.isArray(res) ? res : res.data ?? []); if (!Array.isArray(res) && res.pagination) setPagination(res.pagination); })
       .catch((e: Error) => toast.error(e.message || "Failed to load disputes"))
       .finally(() => setLoading(false));
   };
 
-  useEffect(() => {
-    load();
-  }, []);
+  useEffect(() => { load(); }, [page, status, query]);
 
   const update = async (id: string, status: string) => {
     setSavingId(id);
@@ -59,6 +62,14 @@ const Disputes = () => {
           <p className="text-muted-foreground mt-1">
             Customer order problem reports
           </p>
+        </div>
+
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Search order, customer, issue or description" />
+          <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1); }}>
+            <SelectTrigger className="sm:w-48"><SelectValue placeholder="All statuses" /></SelectTrigger>
+            <SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="open">Open</SelectItem><SelectItem value="under_review">Under review</SelectItem><SelectItem value="resolved">Resolved</SelectItem><SelectItem value="closed">Closed</SelectItem></SelectContent>
+          </Select>
         </div>
 
         {loading ? (
@@ -128,6 +139,7 @@ const Disputes = () => {
             ))}
           </div>
         )}
+        {pagination.totalPages > 1 ? <div className="flex items-center justify-between text-sm"><span>Page {pagination.page} of {pagination.totalPages} · {pagination.totalItems} results</span><div className="flex gap-2"><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button><Button variant="outline" size="sm" disabled={page >= pagination.totalPages} onClick={() => setPage((p) => p + 1)}>Next</Button></div></div> : null}
       </div>
     </AdminLayout>
   );

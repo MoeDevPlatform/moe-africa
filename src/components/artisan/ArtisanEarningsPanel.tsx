@@ -3,7 +3,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ordersService, type ArtisanPayoutBundle } from "@/lib/apiServices";
-import PaymentTermsSection from "./PaymentTermsSection";
 import { genuinePayoutOrderIds, summarisePayouts } from "@/lib/payoutSummary";
 
 type Milestone = { id?: number; label?: string; name?: string; stage?: string; amount?: number; status?: string };
@@ -115,8 +114,6 @@ const ArtisanEarningsPanel = () => {
           </CardDescription>
         </CardHeader>
       </Card>
-
-      <PaymentTermsSection />
     </div>
   );
 };

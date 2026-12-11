@@ -37,12 +37,14 @@ const CustomOrdersAdminPage = () => {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [sendingId, setSendingId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
 
   const loadOrders = () => {
     setLoading(true);
     customOrderService
-      .listAdmin({ pageSize: 50 })
-      .then(setRows)
+      .listAdmin({ page, pageSize: 20, ...(statusFilter !== "all" ? { status: statusFilter } : {}), ...(query.trim() ? { q: query.trim() } : {}) })
+      .then((res) => { setRows(res.items); setTotal(res.total ?? 0); })
       .catch((e: Error) => toast.error(e.message || "Failed to load custom orders"))
       .finally(() => setLoading(false));
   };
@@ -74,7 +76,7 @@ const CustomOrdersAdminPage = () => {
   useEffect(() => {
     loadOrders();
     loadRanks();
-  }, []);
+  }, [page, statusFilter, query]);
 
   const handleRecalculate = async () => {
     setRecalculating(true);
@@ -108,20 +110,8 @@ const CustomOrdersAdminPage = () => {
     }
   };
 
-  const visibleRows = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return rows
-      .filter((row) => {
-        if (statusFilter !== "all" && row.status !== statusFilter) return false;
-        if (!needle) return true;
-        return [row.artisanName, row.customerName, row.description, String(row.id)]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase()
-          .includes(needle);
-      })
-      .sort((a, b) => Number(b.status === "in_review") - Number(a.status === "in_review"));
-  }, [rows, query, statusFilter]);
+  const visibleRows = useMemo(() => rows.slice().sort((a, b) => Number(b.status === "in_review") - Number(a.status === "in_review")), [rows]);
+  const totalPages = Math.max(1, Math.ceil(total / 20));
 
   return (
     <AdminLayout>
@@ -236,13 +226,13 @@ const CustomOrdersAdminPage = () => {
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => { setQuery(e.target.value); setPage(1); }}
                   placeholder="Search artisan, customer, or description"
                   className="pl-10"
                   data-testid="admin-custom-order-search"
                 />
               </div>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
                 <SelectTrigger className="sm:w-48" data-testid="admin-custom-order-status">
                   <SelectValue />
                 </SelectTrigger>
@@ -316,6 +306,7 @@ const CustomOrdersAdminPage = () => {
                 ))}
               </div>
             )}
+            {totalPages > 1 ? <div className="flex items-center justify-between text-sm"><span>Page {page} of {totalPages} · {total} results</span><div className="flex gap-2"><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button><Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Next</Button></div></div> : null}
           </CardContent>
         </Card>
       </div>

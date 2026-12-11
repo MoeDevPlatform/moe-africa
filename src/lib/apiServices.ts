@@ -1861,7 +1861,8 @@ export const customOrderService = {
     page?: number;
     pageSize?: number;
     status?: string;
-  }): Promise<CustomOrderRecord[]> => {
+    q?: string;
+  }): Promise<{ items: CustomOrderRecord[]; page?: number; pageSize?: number; total?: number; totalPages?: number }> => {
     const res = await apiGet<
       | CustomOrderRecord[]
       | {
@@ -1876,7 +1877,7 @@ export const customOrderService = {
         : Array.isArray(res?.data)
           ? res.data
           : [];
-    return rows.map((raw) => {
+    return { items: rows.map((raw) => {
       const r = raw as Record<string, unknown>;
       const summary =
         typeof r.categoryFieldsSummary === "string"
@@ -1906,7 +1907,7 @@ export const customOrderService = {
         customerName:
           typeof r.customerName === "string" ? r.customerName : undefined,
       };
-    });
+    }), page: typeof (res as any)?.page === "number" ? (res as any).page : undefined, pageSize: typeof (res as any)?.pageSize === "number" ? (res as any).pageSize : undefined, total: typeof (res as any)?.total === "number" ? (res as any).total : undefined, totalPages: typeof (res as any)?.totalPages === "number" ? (res as any).totalPages : undefined };
   },
   listAdminRanks: (params?: { page?: number; pageSize?: number }) =>
     apiGet<{
@@ -3498,8 +3499,8 @@ export const disputesService = {
 };
 
 export const adminDisputesService = {
-  list: (params?: { page?: number; pageSize?: number; status?: string }) =>
-    apiGet<{ data: Dispute[]; total?: number }>("/admin/disputes", params as Record<string, unknown>),
+  list: (params?: { page?: number; pageSize?: number; status?: string; q?: string }) =>
+    apiGet<{ data: Dispute[]; total?: number; pagination?: { page: number; pageSize: number; totalPages: number; totalItems: number } }>("/admin/disputes", params as Record<string, unknown>),
   update: (id: string, body: { status?: string; resolution?: string }) =>
     apiPatch<Dispute>(`/admin/disputes/${id}`, body),
 };
