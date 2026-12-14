@@ -1,4 +1,10 @@
 # Architecture rules
+
+## Governance
+- Follow the repository constitution in `../ENGINEERING_GOVERNANCE.md` and root `AGENTS.md`.
+- Keep changes narrowly scoped, preserve API contracts and authorization, and report hosted/deployment status separately from local validation.
+- Do not expose credentials or private documents, modify production data, or deploy without explicit authorization.
+
 - Deduplicate public artisan listings centrally before filtering, sorting or pagination; match repeated IDs or complete public-profile fingerprints, never business names alone.
 - Admin artisan search loads the complete paginated directory through its shared loader before filtering and paginating locally, because the listing endpoint does not support search.
 - Admin content reserves a right-side and bottom lane for global floating controls so table actions and pagination cannot be covered.
