@@ -2,6 +2,7 @@
 
 ## Governance
 - Follow the repository constitution in `../ENGINEERING_GOVERNANCE.md` and root `AGENTS.md`.
+- Follow the product scope baseline in `../PRODUCT_CHARTER.md` and `PRODUCT_CHARTER.md`; classify work as Retain, Refine, Correct or Explore before implementation.
 - Keep changes narrowly scoped, preserve API contracts and authorization, and report hosted/deployment status separately from local validation.
 - Do not expose credentials or private documents, modify production data, or deploy without explicit authorization.
 
