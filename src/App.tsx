@@ -92,6 +92,7 @@ import { MessagingDockProvider } from "./contexts/MessagingDockContext";
 import ClerkSessionBridge from "./components/auth/ClerkSessionBridge";
 import { isClerkEnabled } from "./lib/clerk";
 import DemoModeBanner from "./components/common/DemoModeBanner";
+import AdminConcepts from "./pages/design-prototypes/AdminConcepts";
 
 const queryClient = new QueryClient();
 
@@ -174,6 +175,7 @@ const App = () => (
 
                   {/* Admin Routes */}
                   <Route path="/admin/login" element={<Login />} />
+                  <Route path="/design-prototypes/admin" element={<AdminConcepts />} />
                   <Route path="/admin" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><Dashboard /></ProtectedRoute>} />
                   <Route path="/admin/dashboard" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><Dashboard /></ProtectedRoute>} />
                   <Route path="/admin/artisans/scores" element={<ProtectedRoute requiredRole="admin" redirectTo="/admin/login"><AdminArtisanScores /></ProtectedRoute>} />
