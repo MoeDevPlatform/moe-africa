@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import AdminListPagination from "@/components/admin/AdminListPagination";
 
 const Disputes = () => {
+  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
   const [rows, setRows] = useState<Dispute[]>([]);
   const [loading, setLoading] = useState(true);
   const [resolutionDraft, setResolutionDraft] = useState<Record<string, string>>({});
@@ -58,7 +59,7 @@ const Disputes = () => {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
+      <div className={redesignEnabled ? "admin-page-redesign admin-disputes-redesign space-y-6" : "space-y-6"}>
         <div>
           <h1 className="text-3xl font-display font-bold">Disputes</h1>
           <p className="text-muted-foreground mt-1">

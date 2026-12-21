@@ -205,3 +205,41 @@
   .admin-shell-hybrid aside { box-shadow: 18px 0 45px rgba(6,61,44,.16); }
   .admin-shell-hybrid main { overflow-x: hidden; }
 }
+
+/* Phase 3 operational pages: shared hierarchy and responsive presentation. */
+.admin-orders-redesign,
+.admin-order-details-redesign,
+.admin-custom-orders-redesign,
+.admin-disputes-redesign,
+.admin-messages-redesign,
+.admin-message-thread-redesign { min-width: 0; }
+.admin-orders-redesign h1,
+.admin-order-details-redesign h1,
+.admin-custom-orders-redesign h1,
+.admin-disputes-redesign h1,
+.admin-messages-redesign h1,
+.admin-message-thread-redesign h1 { letter-spacing: -0.01em; }
+.admin-orders-redesign [data-testid="admin-order-filters"],
+.admin-custom-orders-redesign [data-testid="admin-custom-order-filters"],
+.admin-messages-redesign form[data-testid="admin-messages-search"] {
+  border: 1px solid #d8ded8;
+  border-radius: .75rem;
+  background: hsl(var(--card));
+  padding: .75rem;
+}
+.admin-orders-redesign .text-2xl,
+.admin-order-details-redesign .text-xl { font-variant-numeric: tabular-nums; }
+.admin-order-details-redesign > div:first-child {
+  border-bottom: 1px solid #d8ded8;
+  padding-bottom: 1rem;
+}
+@media (max-width: 639px) {
+  .admin-orders-redesign [data-testid="admin-order-filters"],
+  .admin-custom-orders-redesign [data-testid="admin-custom-order-filters"],
+  .admin-messages-redesign form[data-testid="admin-messages-search"] { padding: .625rem; }
+  .admin-orders-redesign .flex.items-center.gap-4 {
+    width: 100%; justify-content: space-between; flex-wrap: wrap;
+  }
+  .admin-orders-redesign .text-right { text-align: left; }
+  .admin-disputes-redesign textarea { min-height: 5rem; }
+}

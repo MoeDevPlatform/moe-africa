@@ -100,6 +100,7 @@ const CATEGORY_TABS: { key: CategoryKey; label: string; match: (c: InboxRow) => 
 ];
 
 const AdminMessages = () => {
+  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
   const navigate = useNavigate();
   const { conversationId } = useParams();
   const [conversations, setConversations] = useState<InboxRow[]>([]);
@@ -438,7 +439,7 @@ const AdminMessages = () => {
   if (conversationId) {
     return (
       <AdminLayout>
-        <div className="space-y-4 max-w-3xl">
+        <div className={redesignEnabled ? "admin-page-redesign admin-message-thread-redesign space-y-4 max-w-3xl" : "space-y-4 max-w-3xl"}>
           <Button variant="ghost" size="sm" onClick={() => navigate("/admin/messages")}>
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to inbox
@@ -583,7 +584,7 @@ const AdminMessages = () => {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
+      <div className={redesignEnabled ? "admin-page-redesign admin-messages-redesign space-y-6" : "space-y-6"}>
         <div>
           <h1 className="text-3xl font-display font-bold">Customer Messages</h1>
           <p className="text-muted-foreground mt-1">

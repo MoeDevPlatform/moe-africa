@@ -30,6 +30,7 @@ type RankRow = {
 };
 
 const CustomOrdersAdminPage = () => {
+  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
   const [rows, setRows] = useState<CustomOrderRecord[]>([]);
   const [ranks, setRanks] = useState<RankRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -116,7 +117,7 @@ const CustomOrdersAdminPage = () => {
 
   return (
     <AdminLayout>
-      <div className="flex flex-col gap-6">
+      <div className={redesignEnabled ? "admin-page-redesign admin-custom-orders-redesign flex flex-col gap-6" : "flex flex-col gap-6"}>
         <div>
           <h1 className="text-2xl font-bold">Custom Orders</h1>
           <p className="text-muted-foreground text-sm max-w-2xl">

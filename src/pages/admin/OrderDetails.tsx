@@ -12,6 +12,7 @@ import { FinanceCaseDetails } from "@/components/admin/FinanceCaseDetails";
 const readable = (value: unknown) => value == null || value === "" ? "Not available" : String(value).replace(/_/g, " ");
 
 const OrderDetails = () => {
+  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const orderId = Number(id);
@@ -45,7 +46,7 @@ const OrderDetails = () => {
   ]).filter((event: any) => event.date).sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
   return <AdminLayout>
-    <div className="space-y-6" data-testid="admin-order-details">
+    <div className={redesignEnabled ? "admin-page-redesign admin-order-details-redesign space-y-6" : "space-y-6"} data-testid="admin-order-details">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div><p className="text-sm text-muted-foreground">Order details</p><h1 className="text-3xl font-display font-bold">{order.testReference || order.orderNumber}</h1><p className="mt-1 text-muted-foreground">{order.productName} · created {new Date(order.createdAt).toLocaleString()}</p></div>
         <Button variant="outline" asChild><Link to="/admin/orders">Back to orders</Link></Button>

@@ -25,14 +25,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import { toast } from "sonner";
 import {
   adminOrdersService,
@@ -41,6 +33,15 @@ import {
   AdminPaymentStatus,
 } from "@/lib/apiServices";
 import { MoeApiError } from "@/lib/moeApi";
+import AdminListPagination from "@/components/admin/AdminListPagination";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 
 const ORDER_STATUSES: AdminOrderStatus[] = [
   "pending",
@@ -97,15 +98,17 @@ const formatPrice = (price: number, currency: string) =>
   }).format(price);
 
 const Orders = () => {
+  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
   const [searchParams] = useSearchParams();
   const readinessOrderId = Number(searchParams.get("orderId") || 0) || null;
   const financeMode = Boolean(searchParams.get("finance"));
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
   const [page, setPage] = useState(1);
-  const [pageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(20);
   const [orders, setOrders] = useState<AdminOrderRow[]>([]);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<number | null>(null);
@@ -141,6 +144,7 @@ const Orders = () => {
       });
       setOrders(res.data ?? []);
       setTotalPages(res.pagination?.totalPages ?? 1);
+      setTotalItems(res.pagination?.totalItems ?? res.data?.length ?? 0);
     } catch (err) {
       const msg =
         err instanceof MoeApiError ? err.message : "Failed to load orders";
@@ -186,7 +190,7 @@ const Orders = () => {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
+      <div className={redesignEnabled ? "admin-page-redesign admin-orders-redesign space-y-6" : "space-y-6"}>
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -441,32 +445,22 @@ const Orders = () => {
         ) : null}
 
         {/* Pagination */}
-        {section === "orders" && !loading && !error && totalPages > 1 && (
+        {redesignEnabled && section === "orders" && !loading && !error && orders.length > 0 && (
+          <AdminListPagination
+            page={page}
+            pageSize={pageSize}
+            totalItems={totalItems}
+            onPageChange={(next) => setPage(Math.min(totalPages, Math.max(1, next)))}
+            onPageSizeChange={(size) => { setPageSize(size); setPage(1); }}
+            label="orders"
+          />
+        )}
+        {!redesignEnabled && section === "orders" && !loading && !error && totalPages > 1 && (
           <Pagination>
             <PaginationContent>
-              <PaginationItem>
-                <PaginationPrevious
-                  href="#"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setPage((p) => Math.max(1, p - 1));
-                  }}
-                />
-              </PaginationItem>
-              <PaginationItem>
-                <PaginationLink href="#" isActive>
-                  {page} / {totalPages}
-                </PaginationLink>
-              </PaginationItem>
-              <PaginationItem>
-                <PaginationNext
-                  href="#"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setPage((p) => Math.min(totalPages, p + 1));
-                  }}
-                />
-              </PaginationItem>
+              <PaginationItem><PaginationPrevious href="#" onClick={(e) => { e.preventDefault(); setPage((p) => Math.max(1, p - 1)); }} /></PaginationItem>
+              <PaginationItem><PaginationLink href="#" isActive>{page} / {totalPages}</PaginationLink></PaginationItem>
+              <PaginationItem><PaginationNext href="#" onClick={(e) => { e.preventDefault(); setPage((p) => Math.min(totalPages, p + 1)); }} /></PaginationItem>
             </PaginationContent>
           </Pagination>
         )}
