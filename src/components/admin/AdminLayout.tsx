@@ -167,6 +167,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
               variant="ghost"
               size="icon"
               className="lg:hidden"
+              aria-label="Close menu"
               onClick={closeSidebar}
             >
               <X className="h-5 w-5" />
