@@ -517,6 +517,62 @@ const Users = () => {
           )}
         </Card>
 
+        {!isLoading && (
+          <div className="admin-users-mobile-list" aria-label="Users records">
+            <div className="flex items-center justify-between rounded-lg border bg-card p-3">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <Checkbox
+                  aria-label="Select all users on this page"
+                  checked={allVisibleSelected ? true : selectedRows.length ? "indeterminate" : false}
+                  onCheckedChange={(checked) => setSelectedIds(checked ? visibleRows.map((r) => r.id) : [])}
+                />
+                Select page
+              </label>
+              <span className="text-xs text-muted-foreground">{visibleRows.length} shown</span>
+            </div>
+            {visibleRows.length === 0 ? (
+              <div className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground">No users found.</div>
+            ) : visibleRows.map((row) => (
+              <article key={row.id} className="rounded-lg border bg-card p-4 shadow-sm" data-testid={`mobile-user-${row.id}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <label className="flex min-w-0 items-start gap-3">
+                    <Checkbox
+                      aria-label={`Select ${row.name}`}
+                      checked={selectedIds.includes(row.id)}
+                      onCheckedChange={() => toggleRow(row.id)}
+                    />
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold text-foreground">{row.name}</span>
+                      <span className="block truncate text-sm text-muted-foreground">{row.email}</span>
+                    </span>
+                  </label>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button size="sm" variant="outline" aria-label={`Actions for ${row.name}`}><MoreHorizontal className="h-4 w-4" /></Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem asChild><Link to={`/admin/users/${row.id}`}>View details</Link></DropdownMenuItem>
+                      {canManageFinance && row.roles?.includes("admin") ? <DropdownMenuItem onClick={() => { setEditingFinance(row); setFinanceForm({ name: row.name, email: row.email, temporaryPassword: "", capabilities: row.adminCapabilities ?? [] }); }}>Manage Finance permissions</DropdownMenuItem> : null}
+                      <DropdownMenuItem onClick={() => handleResetPassword(row)}>Reset Password</DropdownMenuItem>
+                      {row.status === "suspended" ? (
+                        <DropdownMenuItem onClick={() => adminService.setUserStatus(row.id, "active").then(() => { toast.success(`${row.name} reactivated`); load(pagination.page); }).catch((e: Error) => toast.error(e.message))}>Reactivate</DropdownMenuItem>
+                      ) : (
+                        <DropdownMenuItem onClick={() => setConfirmAction({ type: "suspend", user: row })}>Suspend</DropdownMenuItem>
+                      )}
+                      <DropdownMenuItem className="text-destructive" onClick={() => setConfirmAction({ type: "delete", user: row })}>Delete</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2 pl-8">
+                  {(row.roles ?? []).map((role) => <Badge key={role} variant="outline" className="capitalize">{role}</Badge>)}
+                  {row.status === "suspended" ? <Badge variant="destructive">Suspended</Badge> : <Badge variant="secondary">Active</Badge>}
+                  {row.artisanStatus ? <Badge variant="outline" className="capitalize">Artisan: {row.artisanStatus}</Badge> : null}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+
         {pagination.totalItems > 0 && <AdminListPagination page={pagination.page} pageSize={pagination.pageSize} totalItems={pagination.totalItems} onPageChange={(next) => load(next)} onPageSizeChange={(size) => { setPageSize(size); }} label="users" />}
       </div>
 

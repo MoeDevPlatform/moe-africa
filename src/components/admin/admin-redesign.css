@@ -95,6 +95,27 @@
 .admin-shell-hybrid .admin-users-redesign .admin-users-table-card tbody tr:hover {
   background: #f7faf7;
 }
+.admin-shell-hybrid .admin-users-mobile-list { display: none; }
+.admin-shell-hybrid .admin-dashboard-redesign .admin-secondary-insights {
+  border-top: 1px solid #d8ded8;
+  padding-top: 1rem;
+}
+.admin-shell-hybrid .admin-dashboard-redesign .admin-secondary-insights::before {
+  content: "Secondary operational insights";
+  display: block;
+  color: #587266;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.admin-shell-hybrid .admin-dashboard-redesign .admin-recent-activity {
+  box-shadow: none;
+  border-color: #d8ded8;
+}
+.admin-shell-hybrid .admin-dashboard-redesign .admin-recent-activity .text-xl {
+  font-size: 1rem;
+}
 @media (min-width: 1280px) {
   .admin-shell-hybrid .admin-dashboard-redesign .admin-kpi-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -119,6 +140,18 @@
   }
   .admin-shell-hybrid .admin-users-redesign .admin-users-tabs > button {
     flex: 0 0 auto;
+  }
+  .admin-shell-hybrid .admin-users-redesign .admin-users-table-card { display: none; }
+  .admin-shell-hybrid .admin-users-redesign .admin-users-mobile-list {
+    display: grid;
+    gap: .75rem;
+  }
+  .admin-shell-hybrid .admin-users-redesign .admin-users-mobile-list article {
+    border-color: #d8ded8;
+  }
+  .admin-shell-hybrid .admin-users-redesign .admin-users-mobile-list article:focus-within {
+    outline: 2px solid var(--admin-accent);
+    outline-offset: 2px;
   }
 }
 .admin-shell-hybrid .admin-context-bar a { color: var(--admin-forest); font-weight: 700; text-decoration: none; }

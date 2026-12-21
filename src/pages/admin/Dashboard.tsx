@@ -308,7 +308,7 @@ const Dashboard = () => {
               <CardTitle className="text-xl font-display flex items-center gap-2">
                 <AlertCircle className="h-5 w-5 text-accent" /> Artisans by status
               </CardTitle>
-              <CardDescription>Breakdown from /admin/dashboard</CardDescription>
+              <CardDescription>Current artisan account status breakdown</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
               {(["pending", "approved", "rejected"] as const).map((k) => (
@@ -385,6 +385,7 @@ const Dashboard = () => {
           </CardContent>
         </Card>
 
+        <section className="admin-secondary-insights space-y-6" aria-label="Secondary operational insights">
         <Card className="border-border bg-card">
           <CardHeader className="flex flex-row items-start justify-between gap-3">
             <div>
@@ -435,7 +436,7 @@ const Dashboard = () => {
           </CardContent>
         </Card>
 
-        <Card className="border-border bg-card">
+        <Card className="admin-recent-activity border-border bg-card">
           <CardHeader className="flex flex-row items-start justify-between gap-3">
             <div>
               <CardTitle className="text-xl font-display flex items-center gap-2">
@@ -624,6 +625,7 @@ const Dashboard = () => {
             </CardContent>
           </Card>
         </div>
+        </section>
       </div>
     </AdminLayout>
   );
