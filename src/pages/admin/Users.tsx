@@ -61,6 +61,7 @@ import AdminListPagination from "@/components/admin/AdminListPagination";
 type FilterTab = "all" | UserRole | "suspended";
 
 const Users = () => {
+  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
   const { categories } = useCategories();
   const { user } = useAuth();
   const canManageFinance = user?.adminCapabilities?.includes("finance_staff_manage") ?? false;
@@ -288,8 +289,8 @@ const Users = () => {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
-        <div className="flex items-start justify-between gap-4">
+      <div className={redesignEnabled ? "admin-page-redesign admin-users-redesign space-y-6" : "space-y-6"}>
+        <div className="admin-users-header flex items-start justify-between gap-4">
           <div>
             <h1 className="text-3xl font-display font-bold text-foreground">Users</h1>
             <p className="mt-1 text-muted-foreground">Manage platform accounts</p>
@@ -302,7 +303,7 @@ const Users = () => {
           </Button></div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="admin-users-tabs flex flex-wrap gap-2">
           {filterTabs.map((tab) => (
             <Button
               key={tab.id}
@@ -383,7 +384,7 @@ const Users = () => {
           </p>
         )}
 
-        <Card className="border-border bg-card overflow-hidden">
+        <Card className="admin-users-table-card border-border bg-card overflow-hidden">
           {isLoading ? (
             <div className="space-y-3 p-4">
               {[...Array(6)].map((_, i) => (

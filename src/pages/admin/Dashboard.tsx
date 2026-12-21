@@ -42,6 +42,7 @@ type ActivityItem = {
 };
 
 const Dashboard = () => {
+  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
   const [stats, setStats] = useState<AdminDashboardStats | null>(null);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [pendingRevisions, setPendingRevisions] = useState<ProductRevision[]>([]);
@@ -252,11 +253,11 @@ const Dashboard = () => {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
+      <div className={redesignEnabled ? "admin-page-redesign admin-dashboard-redesign space-y-6" : "space-y-6"}>
         <div>
           <h1 className="text-3xl font-display font-bold text-foreground">Dashboard Overview</h1>
           <p className="mt-1 text-muted-foreground">Marketplace activity and pending reviews</p>
-          <p className="text-xs text-muted-foreground/60 mt-1 font-mono">GET /admin/dashboard</p>
+          {!redesignEnabled && <p className="text-xs text-muted-foreground/60 mt-1 font-mono">GET /admin/dashboard</p>}
         </div>
 
         {error && !isLoading && (
@@ -270,7 +271,7 @@ const Dashboard = () => {
           </Card>
         )}
 
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <div className="admin-kpi-grid grid gap-6 md:grid-cols-2 lg:grid-cols-4">
           {cards.map((stat) => (
             <Link key={stat.title} to={stat.href}>
               <Card className="border-border bg-card shadow-sm transition-shadow hover:shadow-md">
