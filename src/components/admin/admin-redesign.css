@@ -1,0 +1,29 @@
+/* Provisional Phase 1 tokens and shell refinements. Enabled only by VITE_ADMIN_REDESIGN_ENABLED=true. */
+.admin-shell-hybrid {
+  --admin-forest: #063d2c;
+  --admin-forest-soft: #d7e5dc;
+  --admin-canvas: #f4f1e9;
+  --admin-surface: #fffdf9;
+  --admin-accent: #b7953e;
+  background: var(--admin-canvas);
+}
+
+.admin-shell-hybrid aside { background: var(--admin-surface); border-color: #d8ded8; }
+.admin-shell-hybrid aside nav a[aria-current="page"],
+.admin-shell-hybrid aside nav a:hover { background: var(--admin-forest-soft); color: var(--admin-forest); }
+.admin-shell-hybrid aside nav > div > button[aria-expanded="true"] { color: var(--admin-forest); }
+.admin-shell-hybrid .admin-context-bar {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  max-width: 1440px;
+  margin: 0 auto .75rem;
+  color: #587266;
+  font-size: .75rem;
+  text-transform: capitalize;
+}
+.admin-shell-hybrid .admin-context-bar a { color: var(--admin-forest); font-weight: 700; text-decoration: none; }
+@media (max-width: 1023px) {
+  .admin-shell-hybrid aside { box-shadow: 18px 0 45px rgba(6,61,44,.16); }
+  .admin-shell-hybrid main { overflow-x: hidden; }
+}

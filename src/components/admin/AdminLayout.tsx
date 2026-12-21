@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { 
@@ -26,6 +26,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { adminMessagingService, testOrdersService } from "@/lib/apiServices";
 import logo from "@/assets/logo.png";
+import "./admin-redesign.css";
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -35,6 +36,8 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [testOrdersAvailable, setTestOrdersAvailable] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
   const location = useLocation();
   const navigate = useNavigate();
   const { logout, user } = useAuth();
@@ -117,6 +120,25 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
   };
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
+  const closeSidebar = () => {
+    setSidebarOpen(false);
+    window.setTimeout(() => menuButtonRef.current?.focus(), 0);
+  };
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeSidebar();
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [sidebarOpen]);
+
   const handleLogout = () => {
     logout();
     toast.success("Signed out");
@@ -124,11 +146,11 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className={cn("min-h-screen bg-background", redesignEnabled && "admin-shell-hybrid")} data-admin-redesign={redesignEnabled ? "enabled" : "disabled"}>
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-40 bg-foreground/20 backdrop-blur-sm lg:hidden"
-          onClick={() => setSidebarOpen(false)}
+          onClick={closeSidebar}
         />
       )}
 
@@ -145,7 +167,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
               variant="ghost"
               size="icon"
               className="lg:hidden"
-              onClick={() => setSidebarOpen(false)}
+              onClick={closeSidebar}
             >
               <X className="h-5 w-5" />
             </Button>
@@ -180,7 +202,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                               key={child.href}
                               to={child.href}
                               aria-current={active ? "page" : undefined}
-                              onClick={() => setSidebarOpen(false)}
+                              onClick={closeSidebar}
                               className={cn(
                                 "block rounded-md px-3 py-2 text-sm transition-colors",
                                 active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -200,7 +222,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                 <Link
                   key={item.name}
                   to={item.href}
-                  onClick={() => setSidebarOpen(false)}
+                  onClick={closeSidebar}
                   className={cn(
                     "flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-all duration-200",
                     isActive
@@ -245,6 +267,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
             size="icon"
             className="shrink-0"
             aria-label="Open menu"
+            ref={menuButtonRef}
             onClick={() => setSidebarOpen(true)}
           >
             <Menu className="h-6 w-6" />
@@ -261,7 +284,10 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
           </Button>
         </header>
 
-        <main className="min-h-[calc(100vh-5rem)] p-6 pr-24 pb-40 lg:p-8 lg:pr-24 lg:pb-40">{children}</main>
+        <main className="min-h-[calc(100vh-5rem)] p-6 pr-24 pb-40 lg:p-8 lg:pr-24 lg:pb-40">
+          {redesignEnabled && <div className="admin-context-bar" aria-label="Breadcrumb"><Link to="/admin/dashboard">Admin</Link><span aria-hidden="true">/</span><span>{location.pathname === "/admin/dashboard" || location.pathname === "/admin" ? "Dashboard" : (location.pathname.split("/").filter(Boolean).pop()?.replaceAll("-", " ") || "Workspace")}</span></div>}
+          {children}
+        </main>
       </div>
     </div>
   );
