@@ -107,6 +107,7 @@ type BulkDeleteAction = { kind: "delete" };
 type BulkAction = BulkStatusAction | BulkDeleteAction;
 
 const Products = () => {
+  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
   const [params, setParams] = useSearchParams();
   const initialStatus = (params.get("status") as ProductStatus | null) ?? "all";
 
@@ -499,14 +500,14 @@ const Products = () => {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
+      <div className={redesignEnabled ? "admin-page-redesign admin-products-redesign space-y-6" : "space-y-6"}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h1 className="text-3xl font-display font-bold text-foreground">Products</h1>
             <p className="mt-1 text-muted-foreground">
               Approve, reject, draft, or permanently delete products — including in bulk
             </p>
-            <p className="text-xs text-muted-foreground/60 mt-1 font-mono">GET /admin/products</p>
+            {!redesignEnabled && <p className="text-xs text-muted-foreground/60 mt-1 font-mono">GET /admin/products</p>}
           </div>
           <Button data-testid="add-product-btn" onClick={() => setAddOpen(true)} className="gap-2">
             <Plus className="h-4 w-4" />
@@ -696,7 +697,7 @@ const Products = () => {
           </div>
         )}
 
-        <Card className="border-border bg-card overflow-hidden">
+        <Card className="admin-products-table-card border-border bg-card overflow-hidden">
           {isLoading ? (
             <div className="space-y-3 p-4">
               {[...Array(6)].map((_, i) => (
@@ -845,6 +846,36 @@ const Products = () => {
             </Table>
           )}
         </Card>
+
+        {!isLoading && (
+          <div className="admin-products-mobile-list" aria-label="Product records">
+            {filtered.length === 0 ? <div className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground">No products match these filters.</div> : filtered.map((row) => (
+              <article key={row.id} className="rounded-lg border bg-card p-4 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{row.name}</p>
+                    <p className="text-xs text-muted-foreground">Product ID: #{row.id}</p>
+                    <p className="truncate text-sm text-muted-foreground">Artisan: {row.artisan || "Unknown artisan"}</p>
+                  </div>
+                  <Button asChild size="sm" variant="outline"><Link to={`/admin/products/${row.id}`}><Eye className="mr-1 h-4 w-4" />View</Link></Button>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <Badge variant="outline">{row.category}</Badge>
+                  <Badge variant={statusVariant(row.status)} className="capitalize">{row.status}</Badge>
+                  {row.status === "approved" && row.revisionStatus === "pending" ? <Badge className="border-amber-300 bg-amber-100 text-amber-900">Pending Update</Badge> : null}
+                  <span className="text-sm">₦{Number(row.price ?? 0).toLocaleString()}</span>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {row.revisionStatus === "pending" ? <Button asChild size="sm" variant="outline"><Link to={`/admin/products/${row.id}`}>Review Changes</Link></Button> : null}
+                  {row.status !== "approved" && <Button size="sm" variant="outline" onClick={() => setActionRow({ row, next: "approved" })}><Check className="mr-1 h-4 w-4" />Approve</Button>}
+                  {row.status !== "rejected" && <Button size="sm" variant="outline" className="text-destructive" onClick={() => setActionRow({ row, next: "rejected" })}><X className="mr-1 h-4 w-4" />Reject</Button>}
+                  {row.status !== "draft" && <Button size="sm" variant="ghost" onClick={() => setActionRow({ row, next: "draft" })}><FileText className="mr-1 h-4 w-4" />Draft</Button>}
+                  <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setRemoveRow(row)}><Trash2 className="mr-1 h-4 w-4" />Delete</Button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
 
         {pagination.totalItems > 0 && <AdminListPagination page={pagination.page} pageSize={pagination.pageSize} totalItems={pagination.totalItems} onPageChange={(next) => load(next)} onPageSizeChange={(size) => { setPageSize(size); }} label="products" />}
       </div>

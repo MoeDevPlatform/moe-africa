@@ -19,6 +19,7 @@ import { filterVerificationQueue, loadVerificationQueue, queueCounts, type Queue
 import { verificationDocumentTitle, VERIFICATION_DOCUMENT_LABELS } from "@/lib/verificationDocumentMetadata";
 import { keyOf } from "@/lib/verificationRules";
 import { cn } from "@/lib/utils";
+import AdminListPagination from "@/components/admin/AdminListPagination";
 
 const STATUS_TABS = [
   { value: "pending", label: "Pending" },
@@ -36,6 +37,7 @@ const statusBadge = (s: string) =>
   : <Badge variant="secondary">Pending</Badge>;
 
 const Verification = () => {
+  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
   const qc = useQueryClient();
   const [params, setParams] = useSearchParams();
   const filters: QueueFilters = {
@@ -46,6 +48,7 @@ const Verification = () => {
     to: params.get("to") ?? undefined,
   };
   const page = Math.max(1, Number(params.get("page") ?? 1));
+  const pageSize = Math.max(1, Number(params.get("pageSize") ?? PAGE_SIZE));
   const set = (next: Record<string, string | null>) => setParams((prev) => {
     const p = new URLSearchParams(prev);
     for (const [k, v] of Object.entries(next)) v === null || v === "" ? p.delete(k) : p.set(k, v);
@@ -65,8 +68,8 @@ const Verification = () => {
   const all = queue.data?.items ?? [];
   const counts = queueCounts(all);
   const filtered = useMemo(() => filterVerificationQueue(all, filters), [all, filters.status, filters.type, filters.q, filters.from, filters.to]); // eslint-disable-line react-hooks/exhaustive-deps
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const rows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const rows = filtered.slice((page - 1) * pageSize, page * pageSize);
 
   const [openId, setOpenId] = useState<number | null>(null);
   const open = all.find((i) => i.doc.id === openId) ?? null;
@@ -124,7 +127,7 @@ const Verification = () => {
 
   return (
     <AdminLayout>
-      <div className="space-y-5">
+      <div className={redesignEnabled ? "admin-page-redesign admin-verification-redesign space-y-5" : "space-y-5"}>
         <div>
           <h1 className="text-2xl font-display font-bold">Document Verification</h1>
           <p className="mt-1 text-sm text-muted-foreground">Review artisan documents. Approve or reject with a reason the artisan will see.</p>
@@ -157,7 +160,7 @@ const Verification = () => {
 
         {queue.data?.failed ? <p className="text-xs text-destructive">Documents for {queue.data.failed} artisan(s) couldn't be loaded.</p> : null}
 
-        <div className="max-w-full overflow-x-auto rounded-lg border">
+        <div className="admin-verification-table max-w-full overflow-x-auto rounded-lg border">
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-left">
               <tr><th className="px-3 py-2 font-medium">Artisan</th><th className="px-3 py-2 font-medium">Document</th><th className="px-3 py-2 font-medium">Submitted</th><th className="px-3 py-2 font-medium">Status</th><th className="px-3 py-2" /></tr>
@@ -179,15 +182,25 @@ const Verification = () => {
           </table>
         </div>
 
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Page {page} of {totalPages} · {filtered.length} documents</span>
-            <div className="flex gap-2">
-              <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => set({ page: String(page - 1) })}>Previous</Button>
-              <Button size="sm" variant="outline" disabled={page >= totalPages} onClick={() => set({ page: String(page + 1) })}>Next</Button>
-            </div>
+        {!queue.isLoading && (
+          <div className="admin-verification-mobile-list" aria-label="Verification records">
+            {rows.length === 0 ? <div className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground">No documents match these filters.</div> : rows.map((item) => (
+              <article key={item.doc.id} className="rounded-lg border bg-card p-4 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{item.artisan.brandName || item.artisan.name}</p>
+                    <p className="text-xs text-muted-foreground">Artisan ID: #{item.artisan.id} · {item.artisan.name}</p>
+                    <p className="mt-1 break-words text-sm">{verificationDocumentTitle(item.doc)}</p>
+                  </div>
+                  <Button size="sm" variant="outline" onClick={() => setOpenId(item.doc.id)}>Review</Button>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2">{statusBadge(item.doc.status)}<span className="text-xs text-muted-foreground">Submitted {fmt(item.doc.uploadedAt)}</span></div>
+              </article>
+            ))}
           </div>
         )}
+
+        {filtered.length > 0 && <AdminListPagination page={page} pageSize={pageSize} totalItems={filtered.length} onPageChange={(next) => set({ page: String(next) })} onPageSizeChange={(size) => set({ pageSize: String(size), page: "1" })} label="documents" pageSizes={[10, 15, 20, 50]} />}
       </div>
 
       <Sheet open={!!open} onOpenChange={(o) => !o && setOpenId(null)}>

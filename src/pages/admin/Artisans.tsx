@@ -54,6 +54,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { toast } from "sonner";
+import AdminListPagination from "@/components/admin/AdminListPagination";
 import {
   adminService,
   type AdminArtisanRow,
@@ -68,11 +69,13 @@ type BulkDeleteAction = { kind: "delete" };
 type BulkAction = BulkStatusAction | BulkDeleteAction;
 
 const Artisans = () => {
+  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
   const [params, setParams] = useSearchParams();
   const initialStatus = (params.get("status") as ApprovalStatus | null) ?? "all";
 
   const [rows, setRows] = useState<AdminArtisanRow[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const loadSequence = useRef(0);
   const [isLoading, setIsLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<ApprovalStatus | "all">(initialStatus);
@@ -255,12 +258,12 @@ const Artisans = () => {
     setSelected(new Set());
   };
   const pagination = {
-    page: Math.min(currentPage, Math.max(1, Math.ceil(matches.length / 20))),
-    pageSize: 20,
-    totalPages: Math.max(1, Math.ceil(matches.length / 20)),
+    page: Math.min(currentPage, Math.max(1, Math.ceil(matches.length / pageSize))),
+    pageSize,
+    totalPages: Math.max(1, Math.ceil(matches.length / pageSize)),
     totalItems: matches.length,
   };
-  const filtered = matches.slice((pagination.page - 1) * 20, pagination.page * 20);
+  const filtered = matches.slice((pagination.page - 1) * pageSize, pagination.page * pageSize);
 
   const allFilteredSelected =
     filtered.length > 0 && filtered.every((r) => selected.has(r.id));
@@ -362,14 +365,14 @@ const Artisans = () => {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
+      <div className={redesignEnabled ? "admin-page-redesign admin-artisans-redesign space-y-6" : "space-y-6"}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h1 className="text-3xl font-display font-bold text-foreground">Artisans</h1>
             <p className="mt-1 text-muted-foreground">
               Review, approve, reject, or permanently delete artisan accounts
             </p>
-            <p className="text-xs text-muted-foreground/60 mt-1 font-mono">GET /admin/artisans</p>
+            {!redesignEnabled && <p className="text-xs text-muted-foreground/60 mt-1 font-mono">GET /admin/artisans</p>}
           </div>
           <Button data-testid="add-artisan-btn" onClick={() => setCreateOpen(true)} className="gap-2">
             <Plus className="h-4 w-4" />
@@ -571,7 +574,7 @@ const Artisans = () => {
           </div>
         )}
 
-        <Card className="border-border bg-card overflow-hidden">
+        <Card className="admin-artisans-table-card border-border bg-card overflow-hidden">
           {isLoading ? (
             <div className="space-y-3 p-4">
               {[...Array(6)].map((_, i) => (
@@ -673,31 +676,33 @@ const Artisans = () => {
           )}
         </Card>
 
-        {pagination.totalPages > 1 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-            <span className="text-muted-foreground">
-              Page {pagination.page} of {pagination.totalPages} · {pagination.totalItems} total
-            </span>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={pagination.page <= 1}
-                onClick={() => { setCurrentPage(pagination.page - 1); setSelected(new Set()); }}
-              >
-                Previous
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={pagination.page >= pagination.totalPages}
-                onClick={() => { setCurrentPage(pagination.page + 1); setSelected(new Set()); }}
-              >
-                Next
-              </Button>
-            </div>
+        {!isLoading && (
+          <div className="admin-artisans-mobile-list" aria-label="Artisan records">
+            {filtered.length === 0 ? <div className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground">No artisans match these filters.</div> : filtered.map((row) => (
+              <article key={row.id} className="rounded-lg border bg-card p-4 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{row.brandName || row.businessName || row.name}</p>
+                    <p className="text-xs text-muted-foreground">Artisan ID: #{row.id} · {row.name}</p>
+                    <p className="truncate text-sm text-muted-foreground">{row.email}</p>
+                  </div>
+                  <Button asChild size="sm" variant="outline"><Link to={`/admin/artisans/${row.id}`}><Eye className="mr-1 h-4 w-4" />View</Link></Button>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <Badge variant={statusVariant(row.status)} className="capitalize">{row.status}</Badge>
+                  <span className="text-xs text-muted-foreground">Created {new Date(row.createdAt).toLocaleDateString()}</span>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {row.status !== "approved" && <Button size="sm" variant="outline" onClick={() => setActionRow({ row, next: "approved" })}><Check className="mr-1 h-4 w-4" />Approve</Button>}
+                  {row.status !== "rejected" && <Button size="sm" variant="outline" className="text-destructive" onClick={() => setActionRow({ row, next: "rejected" })}><X className="mr-1 h-4 w-4" />Reject</Button>}
+                  <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setRemoveRow(row)}><Trash2 className="mr-1 h-4 w-4" />Delete</Button>
+                </div>
+              </article>
+            ))}
           </div>
         )}
+
+        {pagination.totalItems > 0 && <AdminListPagination page={pagination.page} pageSize={pagination.pageSize} totalItems={pagination.totalItems} onPageChange={(next) => { setCurrentPage(next); setSelected(new Set()); }} onPageSizeChange={(size) => { setPageSize(size); setCurrentPage(1); setSelected(new Set()); }} label="artisans" />}
       </div>
 
       <Dialog

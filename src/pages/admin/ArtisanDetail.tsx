@@ -47,6 +47,7 @@ const Row = ({ label, value }: { label: string; value: React.ReactNode }) => (
 );
 
 const ArtisanDetailPage = () => {
+  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
   const { id } = useParams();
   const navigate = useNavigate();
   const [detail, setDetail] = useState<AdminArtisanDetail | null>(null);
@@ -223,7 +224,7 @@ const ArtisanDetailPage = () => {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
+      <div className={redesignEnabled ? "admin-page-redesign admin-artisan-detail-redesign space-y-6" : "space-y-6"}>
         <Button asChild variant="ghost" size="sm" className="gap-2">
           <Link to="/admin/artisans">
             <ArrowLeft className="h-4 w-4" /> Back to artisans

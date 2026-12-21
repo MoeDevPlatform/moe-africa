@@ -201,6 +201,7 @@ function RevisionComparison({ live, proposed, changedFields }: { live: Record<st
 }
 
 const ProductDetailPage = () => {
+  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
   const { id } = useParams();
   const navigate = useNavigate();
   const [product, setProduct] = useState<Record<string, any> | null>(null);
@@ -344,7 +345,7 @@ const ProductDetailPage = () => {
 
   return (
       <AdminLayout>
-      <div className="space-y-6">
+      <div className={redesignEnabled ? "admin-page-redesign admin-product-detail-redesign space-y-6" : "space-y-6"}>
         <Button asChild variant="ghost" size="sm" className="gap-2">
           <Link to="/admin/products"><ArrowLeft className="h-4 w-4" /> Back to products</Link>
         </Button>

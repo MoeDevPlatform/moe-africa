@@ -96,6 +96,38 @@
   background: #f7faf7;
 }
 .admin-shell-hybrid .admin-users-mobile-list { display: none; }
+.admin-shell-hybrid .admin-artisans-mobile-list,
+.admin-shell-hybrid .admin-products-mobile-list,
+.admin-shell-hybrid .admin-verification-mobile-list { display: none; }
+.admin-shell-hybrid .admin-artisans-table-card,
+.admin-shell-hybrid .admin-products-table-card,
+.admin-shell-hybrid .admin-verification-table {
+  border-color: #d8ded8;
+  box-shadow: 0 5px 18px rgba(6, 61, 44, .05);
+}
+.admin-shell-hybrid .admin-artisans-table-card table,
+.admin-shell-hybrid .admin-products-table-card table,
+.admin-shell-hybrid .admin-verification-table table { min-width: 900px; }
+.admin-shell-hybrid .admin-artisans-redesign h1,
+.admin-shell-hybrid .admin-products-redesign h1,
+.admin-shell-hybrid .admin-verification-redesign h1,
+.admin-shell-hybrid .admin-artisan-detail-redesign h1,
+.admin-shell-hybrid .admin-product-detail-redesign h1 {
+  color: var(--admin-forest);
+  letter-spacing: -.025em;
+}
+.admin-shell-hybrid .admin-artisan-detail-redesign > div,
+.admin-shell-hybrid .admin-product-detail-redesign > div {
+  border-color: #d8ded8;
+}
+.admin-shell-hybrid .admin-artisans-redesign th,
+.admin-shell-hybrid .admin-products-redesign th,
+.admin-shell-hybrid .admin-verification-redesign th {
+  color: #587266;
+  font-size: .7rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
 .admin-shell-hybrid .admin-dashboard-redesign .admin-secondary-insights {
   border-top: 1px solid #d8ded8;
   padding-top: 1rem;
@@ -152,6 +184,20 @@
   .admin-shell-hybrid .admin-users-redesign .admin-users-mobile-list article:focus-within {
     outline: 2px solid var(--admin-accent);
     outline-offset: 2px;
+  }
+  .admin-shell-hybrid .admin-artisans-table-card,
+  .admin-shell-hybrid .admin-products-table-card,
+  .admin-shell-hybrid .admin-verification-table { display: none; }
+  .admin-shell-hybrid .admin-artisans-mobile-list,
+  .admin-shell-hybrid .admin-products-mobile-list,
+  .admin-shell-hybrid .admin-verification-mobile-list {
+    display: grid;
+    gap: .75rem;
+  }
+  .admin-shell-hybrid .admin-artisans-mobile-list article,
+  .admin-shell-hybrid .admin-products-mobile-list article,
+  .admin-shell-hybrid .admin-verification-mobile-list article {
+    border-color: #d8ded8;
   }
 }
 .admin-shell-hybrid .admin-context-bar a { color: var(--admin-forest); font-weight: 700; text-decoration: none; }
