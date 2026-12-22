@@ -90,7 +90,7 @@ const ArtisanScores = () => {
             {loading ? (
               <Skeleton className="h-64 w-full" />
             ) : (
-              <Table data-testid="scores-table">
+              <Table data-testid="scores-table" className="admin-scores-table">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Artisan</TableHead>
@@ -138,8 +138,26 @@ const ArtisanScores = () => {
                 </TableBody>
               </Table>
             )}
+            {!loading && rows.length > 0 ? (
+              <div className="admin-scores-mobile-list" aria-label="Artisan score records">
+                {rows.map((r) => (
+                  <article key={r.artisanId} className="rounded-lg border bg-card p-4">
+                    <div className="font-medium">{r.name || `#${r.artisanId}`}</div>
+                    <div className="text-xs text-muted-foreground">Artisan ID: #{r.artisanId} · {r.email}</div>
+                    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                      <div><dt className="text-xs text-muted-foreground">Composite</dt><dd className="font-semibold">{fmt(r.compositeScore)}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">Completion</dt><dd>{fmt(r.orderCompletionRate)}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">Reviews</dt><dd>{fmt(r.reviewQualityScore)}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">Activity</dt><dd>{fmt(r.activityScore)}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">Avg response</dt><dd>{r.avgResponseTimeHrs == null ? "—" : `${fmt(r.avgResponseTimeHrs)} hrs`}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">Updated</dt><dd>{r.lastCalculatedAt ? new Date(r.lastCalculatedAt).toLocaleDateString() : "—"}</dd></div>
+                    </dl>
+                  </article>
+                ))}
+              </div>
+            ) : null}
             {redesignEnabled && !loading && total > 0 ? (
-              <AdminListPagination page={page} pageSize={pageSize} totalItems={total} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} label="artisan scores" />
+              <AdminListPagination page={page} pageSize={pageSize} totalItems={total} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} label="artisan scores" pageSizes={[10, 20, 50]} />
             ) : null}
           </CardContent>
         </Card>

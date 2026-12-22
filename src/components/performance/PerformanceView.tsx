@@ -28,6 +28,7 @@ interface Props {
   filterVisible?: (defs: MetricDef[], res: PerformanceResponse) => MetricDef[];
   searchPlaceholder: string;
   emptyText: string;
+  paginationLabel?: string;
 }
 
 const TrendChart = ({ points, series }: { points: TrendPoint[]; series: MetricDef[] }) => {
@@ -67,7 +68,7 @@ const TrendChart = ({ points, series }: { points: TrendPoint[]; series: MetricDe
   );
 };
 
-const PerformanceView = ({ queryKey, fetchList, fetchDetail, nameKey, nameLabel, columns, summary, trendSeries, filterVisible, searchPlaceholder, emptyText }: Props) => {
+const PerformanceView = ({ queryKey, fetchList, fetchDetail, nameKey, nameLabel, columns, summary, trendSeries, filterVisible, searchPlaceholder, emptyText, paginationLabel = "records" }: Props) => {
   const [params, setParams] = useSearchParams();
   const range = params.get("range") ?? "30d";
   const q = params.get("q") ?? "";
@@ -76,7 +77,7 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, nameKey, nameLabel,
   const status = params.get("status") ?? "";
   const dir = (params.get("dir") as "asc" | "desc") ?? "desc";
   const page = Math.max(1, Number(params.get("page") ?? 1));
-  const pageSize = [10, 20, 50, 100].includes(Number(params.get("pageSize"))) ? Number(params.get("pageSize")) : 20;
+  const pageSize = [10, 20, 50].includes(Number(params.get("pageSize"))) ? Number(params.get("pageSize")) : 10;
   const [draft, setDraft] = useState(q);
   const [selected, setSelected] = useState<PerformanceRow | null>(null);
 
@@ -185,7 +186,7 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, nameKey, nameLabel,
 
           {shownSeries.length > 0 && !list.isLoading && !(selected && detail.isLoading) && <TrendChart points={displayTrend} series={shownSeries} />}
 
-          <div className="max-w-full overflow-x-auto overscroll-x-contain rounded-lg border">
+          <div className="admin-performance-table max-w-full overflow-x-auto overscroll-x-contain rounded-lg border">
             <table className="w-full min-w-[1100px] text-sm">
               <thead className="bg-muted/50 text-left">
                 <tr>
@@ -221,6 +222,20 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, nameKey, nameLabel,
             </table>
           </div>
 
+          <div className="admin-performance-mobile-list" aria-label={`${nameLabel} performance records`}>
+            {list.isLoading ? Array.from({ length: 4 }, (_, i) => <div key={i} className="rounded-lg border p-4"><Skeleton className="h-5 w-2/3" /><Skeleton className="mt-3 h-4 w-full" /></div>) : (res?.data ?? []).length === 0 ? (
+              <div className="rounded-lg border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">{emptyText}</div>
+            ) : (res?.data ?? []).map((row) => (
+              <button key={row.id} type="button" aria-pressed={selected?.id === row.id} onClick={() => setSelected(row)} className={cn("w-full rounded-lg border bg-card p-4 text-left transition-colors hover:bg-muted/40", selected?.id === row.id && "border-primary bg-primary/10")}>
+                <span className="block font-medium">{String(row[nameKey] ?? `#${row.id}`)}</span>
+                <span className="mt-1 block text-xs text-muted-foreground">{nameLabel} ID: #{row.id}</span>
+                <span className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                  {shownColumns.slice(0, 4).map((c) => <span key={c.key}><span className="block text-xs text-muted-foreground">{c.label}</span><span className="font-medium tabular-nums">{formatMetric(row[c.key], c.format)}</span></span>)}
+                </span>
+              </button>
+            ))}
+          </div>
+
           {res?.pagination && res.pagination.totalItems > 0 && (
             <AdminListPagination
               page={res.pagination.page}
@@ -228,7 +243,8 @@ const PerformanceView = ({ queryKey, fetchList, fetchDetail, nameKey, nameLabel,
               totalItems={res.pagination.totalItems}
               onPageChange={(next) => update({ page: String(next) })}
               onPageSizeChange={(size) => update({ page: "1", pageSize: String(size) })}
-              label="products"
+              label={paginationLabel}
+              pageSizes={[10, 20, 50]}
             />
           )}
         </>

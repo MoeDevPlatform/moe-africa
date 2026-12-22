@@ -222,6 +222,8 @@
 .admin-sections-redesign,
 .admin-categories-redesign,
 .admin-settings-redesign { min-width: 0; }
+.admin-performance-mobile-list,
+.admin-scores-mobile-list { display: none; }
 .admin-finance-queues-redesign [data-testid^="finance-case-"],
 .admin-test-orders-redesign [data-testid^="test-order-"] { border-color: #d8ded8; }
 .admin-behaviour-redesign table,
@@ -259,4 +261,13 @@
   .admin-custom-orders-redesign .admin-custom-ranking-table { display: none; }
   .admin-custom-orders-redesign .admin-custom-ranking-mobile { display: grid; gap: .75rem; }
   .admin-custom-orders-redesign .admin-custom-ranking-mobile article { min-width: 0; border-color: #d8ded8; }
+  .admin-product-performance-redesign .admin-performance-table,
+  .admin-artisan-performance-redesign .admin-performance-table,
+  .admin-artisan-scores-redesign .admin-scores-table { display: none; }
+  .admin-product-performance-redesign .admin-performance-mobile-list,
+  .admin-artisan-performance-redesign .admin-performance-mobile-list,
+  .admin-artisan-scores-redesign .admin-scores-mobile-list { display: grid; gap: .75rem; }
+  .admin-product-performance-redesign .admin-performance-mobile-list > button,
+  .admin-artisan-performance-redesign .admin-performance-mobile-list > button,
+  .admin-artisan-scores-redesign .admin-scores-mobile-list > article { border-color: #d8ded8; }
 }

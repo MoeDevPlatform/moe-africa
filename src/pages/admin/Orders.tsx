@@ -195,10 +195,10 @@ const Orders = () => {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-3xl font-display font-bold text-foreground">
-              Orders
+              {financeMode ? "Finance Overview" : "Orders"}
             </h1>
             <p className="mt-1 text-muted-foreground">
-              Review and manage customer orders
+              {financeMode ? "Read-only oversight of funding, transfer and verification queues" : "Review and manage customer orders"}
             </p>
           </div>
           <div className="flex gap-2">
@@ -232,6 +232,11 @@ const Orders = () => {
           </div>
         </div>
 
+        {financeMode ? (
+          <div className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-muted-foreground" data-testid="admin-finance-context">
+            Finance queues are shown within the Orders workspace. Financial actions remain restricted to the relevant Finance capabilities.
+          </div>
+        ) : null}
         {financeMode ? <FinanceQueues /> : null}
 
         {!financeMode && section === "readiness" ? (

@@ -54,6 +54,7 @@ const ArtisanPerformance = () => {
         columns={COLUMNS} summary={SUMMARY} trendSeries={TREND}
         searchPlaceholder="Search artisans"
         emptyText="No artisans match these filters."
+        paginationLabel="artisans"
       />
     </div>
   </AdminLayout>;

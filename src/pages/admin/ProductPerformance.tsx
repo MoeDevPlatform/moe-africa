@@ -56,6 +56,7 @@ const ProductPerformance = () => {
         columns={COLUMNS} summary={SUMMARY} trendSeries={TREND}
         searchPlaceholder="Search products or artisans"
         emptyText="No products match these filters."
+        paginationLabel="products"
       />
     </div>
   </AdminLayout>;

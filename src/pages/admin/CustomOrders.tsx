@@ -251,6 +251,7 @@ const CustomOrdersAdminPage = () => {
                   onPageChange={setRankPage}
                   onPageSizeChange={(size) => { setRankPageSize(size); setRankPage(1); }}
                   label="artisans"
+                  pageSizes={[10, 20, 50]}
                 />
               ) : null}
               </>
