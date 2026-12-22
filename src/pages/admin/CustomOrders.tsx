@@ -165,7 +165,8 @@ const CustomOrdersAdminPage = () => {
                 No ranks yet. Recalculate after artisans have completed custom orders.
               </p>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              <div className="admin-custom-ranking-table overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-left text-muted-foreground border-b">
@@ -215,6 +216,30 @@ const CustomOrdersAdminPage = () => {
                   </tbody>
                 </table>
               </div>
+              <div className="admin-custom-ranking-mobile" aria-label="Artisan performance ranking">
+                {ranks.map((r, i) => (
+                  <article key={r.artisanId} className="rounded-lg border bg-card p-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs text-muted-foreground">Rank #{i + 1} · Artisan ID #{r.artisanId}</p>
+                        <Link to={`/admin/artisans/${r.artisanId}`} className="block truncate font-medium text-primary underline-offset-2 hover:underline">
+                          {r.name || r.brandName || `Artisan #${r.artisanId}`}
+                        </Link>
+                        {r.email ? <p className="truncate text-xs text-muted-foreground">{r.email}</p> : null}
+                      </div>
+                      <Badge variant={r.isCustomOrderEligible ? "default" : "secondary"}>
+                        {r.isCustomOrderEligible ? "Eligible" : "Not eligible"}
+                      </Badge>
+                    </div>
+                    <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
+                      <div><dt className="text-muted-foreground">Composite</dt><dd className="font-medium tabular-nums">{Number(r.compositeRank).toFixed(2)}</dd></div>
+                      <div><dt className="text-muted-foreground">Fulfilment</dt><dd className="font-medium tabular-nums">{r.fulfilmentRate != null ? `${Math.round(Number(r.fulfilmentRate) * 100)}%` : "—"}</dd></div>
+                      <div><dt className="text-muted-foreground">Satisfaction</dt><dd className="font-medium tabular-nums">{r.satisfactionScore != null ? Number(r.satisfactionScore).toFixed(2) : "—"}</dd></div>
+                    </dl>
+                  </article>
+                ))}
+              </div>
+              </>
             )}
           </CardContent>
         </Card>

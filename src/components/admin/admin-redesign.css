@@ -233,6 +233,7 @@
   border-bottom: 1px solid #d8ded8;
   padding-bottom: 1rem;
 }
+.admin-custom-ranking-mobile { display: none; }
 @media (max-width: 639px) {
   .admin-orders-redesign [data-testid="admin-order-filters"],
   .admin-custom-orders-redesign [data-testid="admin-custom-order-filters"],
@@ -242,4 +243,7 @@
   }
   .admin-orders-redesign .text-right { text-align: left; }
   .admin-disputes-redesign textarea { min-height: 5rem; }
+  .admin-custom-orders-redesign .admin-custom-ranking-table { display: none; }
+  .admin-custom-orders-redesign .admin-custom-ranking-mobile { display: grid; gap: .75rem; }
+  .admin-custom-orders-redesign .admin-custom-ranking-mobile article { min-width: 0; border-color: #d8ded8; }
 }
