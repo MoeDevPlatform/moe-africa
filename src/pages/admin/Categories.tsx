@@ -59,6 +59,7 @@ const slugify = (s: string) =>
   s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
 
 const Categories = () => {
+  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
   const { toast } = useToast();
   const { categories: contextCategories, refetchCategories } = useCategories();
   const [searchQuery, setSearchQuery] = useState("");
@@ -259,7 +260,7 @@ const Categories = () => {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
+      <div className={redesignEnabled ? "admin-page-redesign admin-categories-redesign space-y-6" : "space-y-6"}>
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>

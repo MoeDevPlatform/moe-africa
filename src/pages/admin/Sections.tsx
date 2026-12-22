@@ -51,6 +51,7 @@ function guideFor(sectionKey: string) {
 }
 
 const Sections = () => {
+  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
   const [sections, setSections] = useState<AdminSection[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -64,7 +65,7 @@ const Sections = () => {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
+      <div className={redesignEnabled ? "admin-page-redesign admin-sections-redesign space-y-6" : "space-y-6"}>
         <div>
           <h1 className="text-3xl font-display font-bold text-foreground">Homepage Sections</h1>
           <p className="mt-1 text-muted-foreground max-w-2xl">

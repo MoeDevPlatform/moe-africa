@@ -14,24 +14,29 @@ import {
 import { adminService, type ArtisanScoreRow } from "@/lib/apiServices";
 import { toast } from "sonner";
 import { Loader2, RefreshCw } from "lucide-react";
+import AdminListPagination from "@/components/admin/AdminListPagination";
 
 const ArtisanScores = () => {
+  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
   const [rows, setRows] = useState<ArtisanScoreRow[]>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(redesignEnabled ? 10 : 50);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [recalculating, setRecalculating] = useState(false);
 
   const load = () => {
     setLoading(true);
     adminService
-      .listArtisanScores({ page: 1, pageSize: 50 })
-      .then((res) => setRows(res.items ?? []))
+      .listArtisanScores({ page, pageSize })
+      .then((res) => { setRows(res.items ?? []); setTotal(res.total ?? res.items?.length ?? 0); })
       .catch((err) => toast.error(err?.message || "Failed to load scores"))
       .finally(() => setLoading(false));
   };
 
   useEffect(() => {
     load();
-  }, []);
+  }, [page, pageSize]);
 
   const recalculate = async () => {
     setRecalculating(true);
@@ -55,7 +60,7 @@ const ArtisanScores = () => {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
+      <div className={redesignEnabled ? "admin-page-redesign admin-artisan-scores-redesign space-y-6" : "space-y-6"}>
         <div className="flex items-start justify-between gap-4">
           <div>
             <h1 className="text-3xl font-display font-bold">Artisan Scores</h1>
@@ -133,6 +138,9 @@ const ArtisanScores = () => {
                 </TableBody>
               </Table>
             )}
+            {redesignEnabled && !loading && total > 0 ? (
+              <AdminListPagination page={page} pageSize={pageSize} totalItems={total} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} label="artisan scores" />
+            ) : null}
           </CardContent>
         </Card>
       </div>

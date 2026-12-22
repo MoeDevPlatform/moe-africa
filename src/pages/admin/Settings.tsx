@@ -14,6 +14,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 
 const Settings = () => {
+  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
   const { logout, user } = useAuth();
   const navigate = useNavigate();
   const [currentPassword, setCurrentPassword] = useState("");
@@ -57,7 +58,7 @@ const Settings = () => {
 
   return (
     <AdminLayout>
-      <div className="max-w-2xl space-y-6">
+      <div className={redesignEnabled ? "admin-page-redesign admin-settings-redesign max-w-2xl space-y-6" : "max-w-2xl space-y-6"}>
         <div>
           <h1 className="text-3xl font-display font-bold text-foreground">Settings</h1>
           <p className="mt-1 text-muted-foreground">

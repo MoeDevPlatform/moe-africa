@@ -213,6 +213,19 @@
 .admin-disputes-redesign,
 .admin-messages-redesign,
 .admin-message-thread-redesign { min-width: 0; }
+.admin-finance-queues-redesign,
+.admin-product-performance-redesign,
+.admin-artisan-performance-redesign,
+.admin-artisan-scores-redesign,
+.admin-behaviour-redesign,
+.admin-test-orders-redesign,
+.admin-sections-redesign,
+.admin-categories-redesign,
+.admin-settings-redesign { min-width: 0; }
+.admin-finance-queues-redesign [data-testid^="finance-case-"],
+.admin-test-orders-redesign [data-testid^="test-order-"] { border-color: #d8ded8; }
+.admin-behaviour-redesign table,
+.admin-artisan-scores-redesign table { min-width: 42rem; }
 .admin-orders-redesign h1,
 .admin-order-details-redesign h1,
 .admin-custom-orders-redesign h1,

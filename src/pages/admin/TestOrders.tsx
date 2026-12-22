@@ -14,6 +14,7 @@ import { toast } from "sonner";
 const status = (value: string | null | undefined) => value?.replace(/_/g, " ") || "not started";
 
 const TestOrders = () => {
+  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
   const [orders, setOrders] = useState<TestOrderSummary[]>([]);
   const [customers, setCustomers] = useState<TestOrderOptionUser[]>([]);
   const [artisans, setArtisans] = useState<TestOrderOptionUser[]>([]);
@@ -60,7 +61,7 @@ const TestOrders = () => {
 
   return (
     <AdminLayout>
-      <div className="space-y-6" data-testid="test-orders-panel">
+      <div className={redesignEnabled ? "admin-page-redesign admin-test-orders-redesign space-y-6" : "space-y-6"} data-testid="test-orders-panel">
         <div>
           <div className="flex items-center gap-2"><FlaskConical className="h-6 w-6 text-amber-600" /><h1 className="text-3xl font-display font-bold">Test Orders</h1></div>
           <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Isolated simulation only. Customer settlement and payouts are labelled simulated; no gateway, card, bank account, or real transfer is used. Progress each order through the existing dashboards.</p>

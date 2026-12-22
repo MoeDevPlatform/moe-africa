@@ -38,9 +38,10 @@ const TREND: MetricDef[] = [
   { key: "newArtisans", label: "New artisans", format: "number", group: "Catalogue" },
 ];
 
-const ArtisanPerformance = () => (
-  <AdminLayout>
-    <div className="space-y-6">
+const ArtisanPerformance = () => {
+  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
+  return <AdminLayout>
+    <div className={redesignEnabled ? "admin-page-redesign admin-artisan-performance-redesign space-y-6" : "space-y-6"}>
       <div>
         <h1 className="text-2xl font-display font-bold">Artisan Performance</h1>
         <p className="mt-1 text-sm text-muted-foreground">Activity, sales and customer feedback per artisan. Select an artisan to update the summary and trend.</p>
@@ -55,7 +56,7 @@ const ArtisanPerformance = () => (
         emptyText="No artisans match these filters."
       />
     </div>
-  </AdminLayout>
-);
+  </AdminLayout>;
+};
 
 export default ArtisanPerformance;

@@ -40,9 +40,10 @@ const TREND: MetricDef[] = [
   { key: "revenue", label: "Revenue", format: "currency", group: "Sales" },
 ];
 
-const ProductPerformance = () => (
-  <AdminLayout>
-    <div className="space-y-6">
+const ProductPerformance = () => {
+  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
+  return <AdminLayout>
+    <div className={redesignEnabled ? "admin-page-redesign admin-product-performance-redesign space-y-6" : "space-y-6"}>
       <div>
         <h1 className="text-2xl font-display font-bold">Product Performance</h1>
         <p className="mt-1 text-sm text-muted-foreground">Views, orders and quality across the catalogue. Select a product to update the summary and trend.</p>
@@ -57,7 +58,7 @@ const ProductPerformance = () => (
         emptyText="No products match these filters."
       />
     </div>
-  </AdminLayout>
-);
+  </AdminLayout>;
+};
 
 export default ProductPerformance;

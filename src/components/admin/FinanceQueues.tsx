@@ -9,6 +9,7 @@ import { adminOrdersService, type FinanceQueueCase } from "@/lib/apiServices";
 import { useAuth } from "@/contexts/AuthContext";
 
 const FinanceQueues = () => {
+  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
   const [searchParams] = useSearchParams();
   const financeView = searchParams.get("finance") || "overview";
   const [queues, setQueues] = useState<Record<string, FinanceQueueCase[]>>({});
@@ -45,7 +46,7 @@ const FinanceQueues = () => {
   const title = financeView === "pending" ? "Pending Payouts" : financeView === "verification" ? "Transfers Awaiting Verification" : financeView === "history" ? "Payment History" : "Finance Overview";
   const explanation = financeView === "pending" ? "Funding requests awaiting an authorised amount approval." : financeView === "verification" ? "Recorded transfers awaiting independent verification." : financeView === "history" ? "Completed transfer history is shown when the Finance history endpoint provides it." : "Monitor all Finance stages without changing the underlying order workflow.";
   if (loading) return <Card className="p-6 text-sm text-muted-foreground">Loading Finance queues…</Card>;
-  return <div className="space-y-5" data-testid="finance-queues">
+  return <div className={redesignEnabled ? "admin-finance-queues-redesign space-y-5" : "space-y-5"} data-testid="finance-queues">
     <div><h2 className="text-2xl font-display font-bold">{title}</h2><p className="mt-1 text-sm text-muted-foreground">{explanation}</p></div>
     <Card className="p-4"><h2 className="font-semibold">My Assigned Cases</h2><p className="text-sm text-muted-foreground mt-1">Only your claimed cases can be processed.</p><div className="mt-3 space-y-2">{(queues.myAssigned ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No assigned cases.</p> : queues.myAssigned.map((c) => <QueueRow key={`${c.stage}-${c.orderId}`} item={c} claiming={claiming} onClaim={claim} canRelease={canRelease} onRelease={release} />)}</div></Card>
     {sections.map(([title, stage, items]) => <Card className="p-4" key={stage}><div className="flex items-center justify-between"><h2 className="font-semibold">{title}</h2><Badge variant="outline">{items.length}</Badge></div><div className="mt-3 space-y-2">{items.length === 0 ? <p className="text-sm text-muted-foreground">No cases awaiting this stage.</p> : items.map((c) => <QueueRow key={`${c.stage}-${c.orderId}`} item={c} claiming={claiming} onClaim={claim} canRelease={canRelease} onRelease={release} />)}</div></Card>)}

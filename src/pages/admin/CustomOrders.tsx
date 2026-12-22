@@ -33,6 +33,9 @@ const CustomOrdersAdminPage = () => {
   const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
   const [rows, setRows] = useState<CustomOrderRecord[]>([]);
   const [ranks, setRanks] = useState<RankRow[]>([]);
+  const [rankPage, setRankPage] = useState(1);
+  const [rankPageSize, setRankPageSize] = useState(10);
+  const [rankTotal, setRankTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [ranksLoading, setRanksLoading] = useState(true);
   const [recalculating, setRecalculating] = useState(false);
@@ -55,9 +58,10 @@ const CustomOrdersAdminPage = () => {
   const loadRanks = () => {
     setRanksLoading(true);
     customOrderService
-      .listAdminRanks({ pageSize: 50 })
+      .listAdminRanks({ page: rankPage, pageSize: rankPageSize })
       .then((res) => {
         const items = Array.isArray(res?.items) ? res.items : [];
+        setRankTotal(typeof res?.total === "number" ? res.total : 0);
         setRanks(
           items.map((r) => ({
             artisanId: r.artisanId,
@@ -79,7 +83,7 @@ const CustomOrdersAdminPage = () => {
   useEffect(() => {
     loadOrders();
     loadRanks();
-  }, [page, pageSize, statusFilter, query]);
+  }, [page, pageSize, statusFilter, query, rankPage, rankPageSize]);
 
   const handleRecalculate = async () => {
     setRecalculating(true);
@@ -239,6 +243,16 @@ const CustomOrdersAdminPage = () => {
                   </article>
                 ))}
               </div>
+              {rankTotal > 0 ? (
+                <AdminListPagination
+                  page={rankPage}
+                  pageSize={rankPageSize}
+                  totalItems={rankTotal}
+                  onPageChange={setRankPage}
+                  onPageSizeChange={(size) => { setRankPageSize(size); setRankPage(1); }}
+                  label="artisans"
+                />
+              ) : null}
               </>
             )}
           </CardContent>
