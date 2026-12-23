@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { useAdminRedesign } from "@/lib/adminRedesign";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -51,7 +52,7 @@ function guideFor(sectionKey: string) {
 }
 
 const Sections = () => {
-  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
+  const redesignEnabled = useAdminRedesign();
   const [sections, setSections] = useState<AdminSection[]>([]);
   const [loading, setLoading] = useState(true);
 

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Download, ExternalLink, FileText, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { useAdminRedesign } from "@/lib/adminRedesign";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,7 +38,7 @@ const statusBadge = (s: string) =>
   : <Badge variant="secondary">Pending</Badge>;
 
 const Verification = () => {
-  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
+  const redesignEnabled = useAdminRedesign();
   const qc = useQueryClient();
   const [params, setParams] = useSearchParams();
   const filters: QueueFilters = {

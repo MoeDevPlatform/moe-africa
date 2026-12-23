@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Link } from "react-router-dom";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { useAdminRedesign } from "@/lib/adminRedesign";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -98,7 +99,7 @@ const formatPrice = (price: number, currency: string) =>
   }).format(price);
 
 const Orders = () => {
-  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
+  const redesignEnabled = useAdminRedesign();
   const [searchParams] = useSearchParams();
   const readinessOrderId = Number(searchParams.get("orderId") || 0) || null;
   const financeMode = Boolean(searchParams.get("finance"));

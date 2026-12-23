@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { useAdminRedesign } from "@/lib/adminRedesign";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,7 +13,7 @@ import { FinanceCaseDetails } from "@/components/admin/FinanceCaseDetails";
 const readable = (value: unknown) => value == null || value === "" ? "Not available" : String(value).replace(/_/g, " ");
 
 const OrderDetails = () => {
-  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
+  const redesignEnabled = useAdminRedesign();
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const orderId = Number(id);

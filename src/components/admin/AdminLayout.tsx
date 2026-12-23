@@ -27,6 +27,7 @@ import { toast } from "sonner";
 import { adminMessagingService, testOrdersService } from "@/lib/apiServices";
 import logo from "@/assets/logo.png";
 import "./admin-redesign.css";
+import { useAdminRedesign } from "@/lib/adminRedesign";
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -37,10 +38,10 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [testOrdersAvailable, setTestOrdersAvailable] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
   const location = useLocation();
   const navigate = useNavigate();
   const { logout, user } = useAuth();
+  const redesignEnabled = useAdminRedesign();
   const capabilities = new Set(user?.adminCapabilities ?? []);
   const isFinanceRecorder = capabilities.has("payout_transfer_record");
   const isFinanceVerifier = capabilities.has("payout_transfer_verify");

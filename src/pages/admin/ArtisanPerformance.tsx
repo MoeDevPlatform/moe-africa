@@ -1,4 +1,5 @@
 import AdminLayout from "@/components/admin/AdminLayout";
+import { useAdminRedesign } from "@/lib/adminRedesign";
 import PerformanceView, { type PerformanceColumn } from "@/components/performance/PerformanceView";
 import { performanceApi } from "@/lib/performanceApi";
 import type { MetricDef } from "@/lib/performanceMetrics";
@@ -39,7 +40,7 @@ const TREND: MetricDef[] = [
 ];
 
 const ArtisanPerformance = () => {
-  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
+  const redesignEnabled = useAdminRedesign();
   return <AdminLayout>
     <div className={redesignEnabled ? "admin-page-redesign admin-artisan-performance-redesign space-y-6" : "space-y-6"}>
       <div>

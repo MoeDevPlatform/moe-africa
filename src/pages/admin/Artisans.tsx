@@ -9,6 +9,7 @@ import {
 import { ARTISAN_BUSINESS_PLACEHOLDER, ARTISAN_NAME_PLACEHOLDER, ARTISAN_NAMING_HELP } from "@/lib/namingConventions";
 import { Link, useSearchParams } from "react-router-dom";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { useAdminRedesign } from "@/lib/adminRedesign";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -69,7 +70,7 @@ type BulkDeleteAction = { kind: "delete" };
 type BulkAction = BulkStatusAction | BulkDeleteAction;
 
 const Artisans = () => {
-  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
+  const redesignEnabled = useAdminRedesign();
   const [params, setParams] = useSearchParams();
   const initialStatus = (params.get("status") as ApprovalStatus | null) ?? "all";
 

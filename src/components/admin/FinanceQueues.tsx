@@ -7,9 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { adminOrdersService, type FinanceQueueCase } from "@/lib/apiServices";
 import { useAuth } from "@/contexts/AuthContext";
+import { useAdminRedesign } from "@/lib/adminRedesign";
 
 const FinanceQueues = () => {
-  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
+  const redesignEnabled = useAdminRedesign();
   const [searchParams] = useSearchParams();
   const financeView = searchParams.get("finance") || "overview";
   const [queues, setQueues] = useState<Record<string, FinanceQueueCase[]>>({});

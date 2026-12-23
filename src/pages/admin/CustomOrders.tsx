@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { useAdminRedesign } from "@/lib/adminRedesign";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,7 +31,7 @@ type RankRow = {
 };
 
 const CustomOrdersAdminPage = () => {
-  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
+  const redesignEnabled = useAdminRedesign();
   const [rows, setRows] = useState<CustomOrderRecord[]>([]);
   const [ranks, setRanks] = useState<RankRow[]>([]);
   const [rankPage, setRankPage] = useState(1);

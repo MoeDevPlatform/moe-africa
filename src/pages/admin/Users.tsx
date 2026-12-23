@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Link } from "react-router-dom";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { useAdminRedesign } from "@/lib/adminRedesign";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -61,7 +62,7 @@ import AdminListPagination from "@/components/admin/AdminListPagination";
 type FilterTab = "all" | UserRole | "suspended";
 
 const Users = () => {
-  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
+  const redesignEnabled = useAdminRedesign();
   const { categories } = useCategories();
   const { user } = useAuth();
   const canManageFinance = user?.adminCapabilities?.includes("finance_staff_manage") ?? false;

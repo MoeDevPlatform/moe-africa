@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { useAdminRedesign } from "@/lib/adminRedesign";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,7 +18,7 @@ import { Loader2, RefreshCw } from "lucide-react";
 import AdminListPagination from "@/components/admin/AdminListPagination";
 
 const ArtisanScores = () => {
-  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
+  const redesignEnabled = useAdminRedesign();
   const [rows, setRows] = useState<ArtisanScoreRow[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(redesignEnabled ? 10 : 50);

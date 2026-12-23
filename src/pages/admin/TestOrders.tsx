@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { useAdminRedesign } from "@/lib/adminRedesign";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,7 +15,7 @@ import { toast } from "sonner";
 const status = (value: string | null | undefined) => value?.replace(/_/g, " ") || "not started";
 
 const TestOrders = () => {
-  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
+  const redesignEnabled = useAdminRedesign();
   const [orders, setOrders] = useState<TestOrderSummary[]>([]);
   const [customers, setCustomers] = useState<TestOrderOptionUser[]>([]);
   const [artisans, setArtisans] = useState<TestOrderOptionUser[]>([]);

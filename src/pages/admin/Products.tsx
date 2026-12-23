@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { useAdminRedesign } from "@/lib/adminRedesign";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -107,7 +108,7 @@ type BulkDeleteAction = { kind: "delete" };
 type BulkAction = BulkStatusAction | BulkDeleteAction;
 
 const Products = () => {
-  const redesignEnabled = import.meta.env.VITE_ADMIN_REDESIGN_ENABLED === "true";
+  const redesignEnabled = useAdminRedesign();
   const [params, setParams] = useSearchParams();
   const initialStatus = (params.get("status") as ProductStatus | null) ?? "all";
 
