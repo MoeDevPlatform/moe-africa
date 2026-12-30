@@ -28,6 +28,52 @@ const Row = ({ label, value }: { label: string; value: React.ReactNode }) => (
   </div>
 );
 
+const ADDRESS_LABELS: Record<string, string> = {
+  label: "Label",
+  addressLine1: "Address line 1",
+  addressLine2: "Address line 2",
+  street: "Street",
+  city: "City",
+  state: "State",
+  country: "Country",
+  postalCode: "Postal code",
+  postcode: "Postal code",
+  zip: "Postal code",
+  phone: "Phone",
+  recipientName: "Recipient",
+  isDefault: "Default address",
+};
+
+const humanAddressLabel = (key: string) => ADDRESS_LABELS[key] ?? key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+
+const readableAddressValue = (value: unknown): string => {
+  if (value === null || value === undefined || value === "") return "—";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (Array.isArray(value)) return value.map(readableAddressValue).join(", ");
+  if (typeof value === "object") return Object.entries(value as Record<string, unknown>)
+    .map(([key, nested]) => `${humanAddressLabel(key)}: ${readableAddressValue(nested)}`)
+    .join("; ");
+  return String(value);
+};
+
+const AddressFields = ({ address }: { address: unknown }) => {
+  if (!address || typeof address !== "object" || Array.isArray(address)) {
+    return <p className="text-sm text-muted-foreground">{readableAddressValue(address) === "—" ? "No address details available." : readableAddressValue(address)}</p>;
+  }
+  const fields = Object.entries(address as Record<string, unknown>).filter(([, value]) => value !== undefined && value !== null && value !== "");
+  if (fields.length === 0) return <p className="text-sm text-muted-foreground">No address details available.</p>;
+  return (
+    <dl className="grid gap-2 sm:grid-cols-2">
+      {fields.map(([key, value]) => (
+        <div key={key} className="rounded-md bg-muted/30 px-3 py-2">
+          <dt className="text-xs font-medium text-muted-foreground">{humanAddressLabel(key)}</dt>
+          <dd className="text-sm break-words">{readableAddressValue(value)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+};
+
 type EditForm = {
   name: string;
   email: string;
@@ -318,9 +364,7 @@ const UserDetailPage = () => {
                       {Array.isArray(user.customerProfile.addresses) && user.customerProfile.addresses.length > 0 ? (
                         <ul className="space-y-2 text-sm">
                           {user.customerProfile.addresses.map((a: unknown, i) => (
-                            <li key={i} className="rounded-md border border-border p-3">
-                              <pre className="whitespace-pre-wrap text-xs">{JSON.stringify(a, null, 2)}</pre>
-                            </li>
+                            <li key={i} className="rounded-md border border-border p-3"><AddressFields address={a} /></li>
                           ))}
                         </ul>
                       ) : (

@@ -2,13 +2,17 @@ import { test, expect } from "@playwright/test";
 import { adminLogin } from "../helpers/authFlows";
 
 async function waitForSettled(page: import("@playwright/test").Page) {
-  await expect.poll(() => page.locator(".animate-pulse").count(), { timeout: 30_000 }).toBe(0);
+  await expect.poll(() => page.locator(".animate-pulse, .animate-spin").count(), { timeout: 30_000 }).toBe(0);
 }
+
+const screenshotPath = (name: string) => `${process.env.ADMIN_SCREENSHOT_DIR ?? "/tmp"}/${name}`;
 
 test.describe("feature-flagged Admin redesign (read-only)", () => {
   test.describe.configure({ timeout: 120_000 });
+  const expectedState = process.env.ADMIN_REDESIGN_EXPECTED ?? "enabled";
 
   test("keeps eligible pages redesigned and held workflows unchanged", async ({ page }) => {
+    test.skip(expectedState !== "enabled", "Run with the redesign flag enabled");
     await adminLogin(page);
 
     const eligible = [
@@ -37,6 +41,12 @@ test.describe("feature-flagged Admin redesign (read-only)", () => {
 
     const held = [
       "/admin/orders",
+      "/admin/orders?finance=overview",
+      "/admin/orders?finance=pending",
+      "/admin/orders?finance=verification",
+      "/admin/orders?finance=history",
+      "/admin/orders/1",
+      "/admin/orders/1?financeCase=1",
       "/admin/custom-orders",
       "/admin/disputes",
       "/admin/verification",
@@ -52,18 +62,49 @@ test.describe("feature-flagged Admin redesign (read-only)", () => {
     await page.goto("/admin/dashboard", { waitUntil: "domcontentloaded" });
     await expect(page.locator(".admin-dashboard-redesign")).toBeVisible();
     await waitForSettled(page);
-    await page.screenshot({ path: "test-results/admin-redesign-dashboard-desktop.png", fullPage: true });
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-dashboard-desktop.png"), fullPage: true });
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/admin/users", { waitUntil: "domcontentloaded" });
     await expect(page.locator(".admin-users-redesign")).toBeVisible();
     await waitForSettled(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-    await page.screenshot({ path: "test-results/admin-redesign-users-mobile.png", fullPage: true });
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-users-mobile.png"), fullPage: true });
 
     await page.goto("/admin/products/performance", { waitUntil: "domcontentloaded" });
     await expect(page.locator(".admin-product-performance-redesign")).toBeVisible();
     await waitForSettled(page);
-    await page.screenshot({ path: "test-results/admin-redesign-product-performance-mobile.png", fullPage: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-product-performance-mobile.png"), fullPage: true });
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/admin/users", { waitUntil: "domcontentloaded" });
+    await waitForSettled(page);
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-users-desktop.png"), fullPage: true });
+    await page.goto("/admin/products", { waitUntil: "domcontentloaded" });
+    await waitForSettled(page);
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-products-desktop.png"), fullPage: true });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/admin/users/1", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".admin-user-detail-redesign")).toBeVisible();
+    await waitForSettled(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-user-detail-mobile.png"), fullPage: true });
+
+    await page.goto("/admin/sections/featured_picks", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".admin-section-detail-redesign")).toBeVisible();
+    await waitForSettled(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
+  test("flag disabled restores the existing shell", async ({ page }) => {
+    test.skip(expectedState !== "disabled", "Run with VITE_ADMIN_REDESIGN_ENABLED=false");
+    await adminLogin(page);
+    for (const route of ["/admin/dashboard", "/admin/users", "/admin/products/performance", "/admin/orders?finance=overview"]) {
+      await page.goto(route, { waitUntil: "domcontentloaded" });
+      await expect(page.locator("[data-admin-redesign='disabled']")).toHaveCount(1);
+      await expect(page.locator(".admin-shell-hybrid")).toHaveCount(0);
+    }
   });
 });
