@@ -19,6 +19,7 @@ import { ArrowLeft, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { adminService, type AdminUserDetail } from "@/lib/apiServices";
 import { useCategories } from "@/contexts/CategoriesContext";
+import { useAdminRedesign } from "@/lib/adminRedesign";
 
 const Row = ({ label, value }: { label: string; value: React.ReactNode }) => (
   <div className="grid grid-cols-3 gap-4 py-2 border-b border-border/60 last:border-0">
@@ -39,6 +40,7 @@ type EditForm = {
 };
 
 const UserDetailPage = () => {
+  const redesignEnabled = useAdminRedesign();
   const { id } = useParams();
   const { categories } = useCategories();
   const [user, setUser] = useState<AdminUserDetail | null>(null);
@@ -139,7 +141,7 @@ const UserDetailPage = () => {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
+      <div className={redesignEnabled ? "admin-page-redesign admin-user-detail-redesign space-y-6" : "space-y-6"}>
         <Button asChild variant="ghost" size="sm" className="gap-2">
           <Link to="/admin/users"><ArrowLeft className="h-4 w-4" /> Back to users</Link>
         </Button>

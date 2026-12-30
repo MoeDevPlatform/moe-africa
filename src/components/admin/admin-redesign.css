@@ -305,6 +305,70 @@
   .admin-shell-hybrid main { overflow-x: hidden; }
 }
 
+/* Shared hybrid page language. These rules are intentionally scoped to the
+   route-gated redesign shell so held workflows retain their existing UI. */
+.admin-shell-hybrid .admin-page-redesign {
+  --admin-border: #d8ded8;
+  --admin-muted-surface: #f3f6f1;
+  color: #17352b;
+}
+.admin-shell-hybrid .admin-page-redesign > :first-child {
+  border-bottom: 1px solid var(--admin-border);
+  padding-bottom: 1rem;
+}
+.admin-shell-hybrid .admin-page-redesign > :first-child h1 {
+  color: var(--admin-forest-deep);
+  font-weight: 750;
+  letter-spacing: -.03em;
+}
+.admin-shell-hybrid .admin-page-redesign > :first-child p { color: #587266; }
+.admin-shell-hybrid .admin-page-redesign :is(input, textarea, [role="combobox"]) {
+  background: rgba(255, 253, 249, .86);
+}
+.admin-shell-hybrid .admin-page-redesign :is(input, textarea, button, a, [role="combobox"]):focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 2px;
+}
+.admin-shell-hybrid .admin-page-redesign :is(.rounded-lg.border, .rounded-md.border) {
+  border-color: var(--admin-border);
+  box-shadow: 0 5px 18px rgba(6, 61, 44, .045);
+}
+.admin-shell-hybrid .admin-page-redesign :is(table thead, [role="rowgroup"]:first-child) {
+  background: var(--admin-muted-surface);
+}
+.admin-shell-hybrid .admin-page-redesign :is(th, dt) { color: #587266; }
+.admin-shell-hybrid .admin-page-redesign :is(.text-primary, .text-accent) { color: var(--admin-forest); }
+.admin-shell-hybrid .admin-page-redesign .admin-page-kicker {
+  color: var(--admin-accent);
+  font-size: .7rem;
+  font-weight: 750;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.admin-shell-hybrid .admin-page-redesign .admin-section-heading {
+  color: var(--admin-forest-deep);
+  font-family: var(--font-display, ui-serif, Georgia, serif);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.admin-shell-hybrid .admin-user-detail-redesign,
+.admin-shell-hybrid .admin-artisan-detail-redesign,
+.admin-shell-hybrid .admin-product-detail-redesign,
+.admin-shell-hybrid .admin-section-detail-redesign { max-width: 1440px; }
+.admin-shell-hybrid .admin-artisans-redesign,
+.admin-shell-hybrid .admin-products-redesign,
+.admin-shell-hybrid .admin-categories-redesign,
+.admin-shell-hybrid .admin-sections-redesign,
+.admin-shell-hybrid .admin-behaviour-redesign,
+.admin-shell-hybrid .admin-settings-redesign,
+.admin-shell-hybrid .admin-messages-redesign { max-width: 1440px; }
+@media (max-width: 639px) {
+  .admin-shell-hybrid .admin-page-redesign { gap: 1rem; }
+  .admin-shell-hybrid .admin-page-redesign > :first-child { padding-bottom: .75rem; }
+  .admin-shell-hybrid .admin-page-redesign > :first-child h1 { font-size: 1.65rem; }
+  .admin-shell-hybrid .admin-page-redesign :is(.rounded-lg.border, .rounded-md.border) { box-shadow: 0 3px 12px rgba(6, 61, 44, .04); }
+}
+
 /* Phase 3 operational pages: shared hierarchy and responsive presentation. */
 .admin-orders-redesign,
 .admin-order-details-redesign,

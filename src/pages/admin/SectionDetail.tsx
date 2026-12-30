@@ -22,8 +22,10 @@ import {
   parseKeywordInput,
   removeKeywordFrom,
 } from "@/lib/sectionKeywords";
+import { useAdminRedesign } from "@/lib/adminRedesign";
 
 const SectionDetail = () => {
+  const redesignEnabled = useAdminRedesign();
   const { sectionKey = "" } = useParams();
   const [section, setSection] = useState<AdminSection | null>(null);
   const [items, setItems] = useState<AdminSectionItem[]>([]);
@@ -353,7 +355,7 @@ const SectionDetail = () => {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
+      <div className={redesignEnabled ? "admin-page-redesign admin-section-detail-redesign space-y-6" : "space-y-6"}>
         <div className="flex items-start gap-4">
           <Button variant="ghost" size="icon" asChild>
             <Link to="/admin/sections">
