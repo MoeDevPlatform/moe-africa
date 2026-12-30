@@ -200,6 +200,93 @@
     border-color: #d8ded8;
   }
 }
+
+/* Phase 5E visual fidelity pass: operational density and refined MOE hierarchy. */
+.admin-shell-hybrid {
+  --admin-forest-deep: #063d2c;
+  --admin-canvas: #f4f1e9;
+  font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+}
+.admin-shell-hybrid aside {
+  background: linear-gradient(180deg, #fffdf9 0%, #f7faf5 100%);
+}
+.admin-shell-hybrid main { max-width: 1680px; margin-inline: auto; }
+.admin-shell-hybrid .admin-page-redesign { max-width: 1440px; margin-inline: auto; }
+.admin-shell-hybrid .admin-page-redesign > :first-child h1 {
+  font-size: clamp(1.8rem, 2.6vw, 2.5rem);
+  line-height: 1.05;
+}
+.admin-shell-hybrid .admin-page-redesign > :first-child p { max-width: 62ch; }
+.admin-shell-hybrid .admin-dashboard-redesign .admin-kpi-grid { gap: .75rem; }
+.admin-shell-hybrid .admin-dashboard-redesign .admin-kpi-grid > a > div {
+  min-height: 6.5rem;
+  border-radius: .9rem;
+}
+.admin-shell-hybrid .admin-dashboard-redesign .admin-secondary-insights {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.35fr);
+  gap: 1rem;
+  align-items: start;
+}
+.admin-shell-hybrid .admin-dashboard-redesign .admin-secondary-insights::before {
+  grid-column: 1 / -1;
+  margin-bottom: -.5rem;
+}
+.admin-shell-hybrid .admin-dashboard-redesign .admin-secondary-insights > .admin-recent-activity {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+}
+.admin-shell-hybrid .admin-dashboard-redesign .admin-secondary-insights > .grid { grid-column: 1 / -1; }
+.admin-shell-hybrid .admin-dashboard-redesign .admin-recent-activity .space-y-3 > a { padding: .625rem .75rem; }
+.admin-shell-hybrid .admin-users-redesign .admin-users-tabs {
+  box-shadow: 0 4px 14px rgba(6, 61, 44, .04);
+}
+.admin-shell-hybrid .admin-users-redesign .admin-users-table-card,
+.admin-shell-hybrid .admin-product-performance-redesign .admin-performance-table,
+.admin-shell-hybrid .admin-artisan-performance-redesign .admin-performance-table,
+.admin-shell-hybrid .admin-artisan-scores-redesign .admin-scores-table {
+  border-radius: .9rem;
+  box-shadow: 0 5px 18px rgba(6, 61, 44, .05);
+}
+.admin-shell-hybrid .admin-users-redesign .admin-users-table-card tbody tr { transition: background-color .15s ease; }
+.admin-shell-hybrid .admin-users-redesign .admin-users-mobile-list article,
+.admin-shell-hybrid .admin-performance-mobile-list > button { box-shadow: 0 4px 14px rgba(6, 61, 44, .04); }
+.admin-shell-hybrid .admin-product-performance-redesign > div:nth-child(2),
+.admin-shell-hybrid .admin-artisan-performance-redesign > div:nth-child(2),
+.admin-shell-hybrid .admin-artisan-scores-redesign > div:nth-child(2) {
+  padding: .75rem;
+  border: 1px solid #d8ded8;
+  border-radius: .9rem;
+  background: rgba(255, 253, 249, .72);
+  box-shadow: 0 4px 14px rgba(6, 61, 44, .04);
+}
+.admin-shell-hybrid .admin-product-performance-redesign dl,
+.admin-shell-hybrid .admin-artisan-performance-redesign dl,
+.admin-shell-hybrid .admin-artisan-scores-redesign dl { box-shadow: 0 4px 14px rgba(6, 61, 44, .04); }
+.admin-shell-hybrid .admin-product-performance-redesign dl > div,
+.admin-shell-hybrid .admin-artisan-performance-redesign dl > div,
+.admin-shell-hybrid .admin-artisan-scores-redesign dl > div { padding: 1rem .85rem; }
+.admin-shell-hybrid .admin-product-performance-redesign .admin-performance-table thead,
+.admin-shell-hybrid .admin-artisan-performance-redesign .admin-performance-table thead,
+.admin-shell-hybrid .admin-artisan-scores-redesign .admin-scores-table thead {
+  background: #eaf1eb;
+  color: #17352b;
+}
+@media (max-width: 639px) {
+  .admin-shell-hybrid main { padding-inline: .875rem; }
+  .admin-shell-hybrid .admin-page-redesign { width: 100%; }
+  .admin-shell-hybrid .admin-page-redesign > :first-child h1 { font-size: 1.7rem; }
+  .admin-shell-hybrid .admin-dashboard-redesign .admin-secondary-insights {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: .75rem;
+  }
+  .admin-shell-hybrid .admin-dashboard-redesign .admin-secondary-insights > .admin-recent-activity {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .admin-shell-hybrid .admin-dashboard-redesign .admin-secondary-insights > .grid { grid-column: auto; }
+}
 .admin-shell-hybrid .admin-context-bar a { color: var(--admin-forest); font-weight: 700; text-decoration: none; }
 @media (max-width: 1023px) {
   .admin-shell-hybrid aside { box-shadow: 18px 0 45px rgba(6,61,44,.16); }
