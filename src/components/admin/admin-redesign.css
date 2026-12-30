@@ -238,6 +238,9 @@
 }
 .admin-shell-hybrid .admin-dashboard-redesign .admin-secondary-insights > .grid { grid-column: 1 / -1; }
 .admin-shell-hybrid .admin-dashboard-redesign .admin-recent-activity .space-y-3 > a { padding: .625rem .75rem; }
+.admin-shell-hybrid .admin-dashboard-redesign .admin-kpi-grid > a:nth-child(4) > div { border-top-color: var(--admin-accent); }
+.admin-shell-hybrid .admin-dashboard-redesign .admin-secondary-insights > .admin-recent-activity { border-top: 3px solid #c7d8cc; }
+.admin-shell-hybrid .admin-dashboard-redesign .admin-secondary-insights > .admin-recent-activity .grid { gap: .5rem; }
 .admin-shell-hybrid .admin-users-redesign .admin-users-tabs {
   box-shadow: 0 4px 14px rgba(6, 61, 44, .04);
 }
