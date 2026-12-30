@@ -201,6 +201,15 @@
   }
 }
 
+/* Mobile-only hierarchy refinement for the production-connected Dashboard. */
+@media (max-width: 639px) {
+  .admin-shell-hybrid .admin-dashboard-redesign .admin-kpi-grid { gap: .6rem; }
+  .admin-shell-hybrid .admin-dashboard-redesign .admin-kpi-grid > a > div { min-height: 5.5rem; }
+  .admin-shell-hybrid .admin-dashboard-redesign .admin-kpi-grid .text-3xl { font-size: 1.55rem; }
+  .admin-shell-hybrid .admin-dashboard-redesign .admin-secondary-insights .grid,
+  .admin-shell-hybrid .admin-dashboard-redesign .admin-recent-activity .grid { grid-template-columns: 1fr; }
+}
+
 /* Phase 5E visual fidelity pass: operational density and refined MOE hierarchy. */
 .admin-shell-hybrid {
   --admin-forest-deep: #063d2c;

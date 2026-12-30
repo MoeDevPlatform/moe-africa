@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import "./admin-concepts.css";
 
 type Concept = "commerce" | "premium";
@@ -43,6 +43,8 @@ export default function AdminConcepts() {
   const [page, setPage] = useState(1);
   const [demoState, setDemoState] = useState<"ready" | "empty" | "unavailable">("ready");
   const [expanded, setExpanded] = useState<string[]>(["Overview", "People", "Commerce", "Finance"]);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const filtered = useMemo(() => users.filter((user) => {
     const text = `${user.name} ${user.email} ${user.id} ${user.artisan || ""}`.toLowerCase();
     const withinPeriod = period === "Any date" || (period === "Last 30 days" ? user.id >= 1050 : user.id >= 1025);
@@ -54,11 +56,29 @@ export default function AdminConcepts() {
   const reset = (fn: (value: string) => void, value: string) => { fn(value); setPage(1); };
   const isPremium = concept === "premium";
   const toggleGroup = (label: string) => setExpanded((old) => old.includes(label) ? old.filter((x) => x !== label) : [...old, label]);
-  const navigate = (id: string) => { if (["dashboard", "users", "detail", "orders", "finance"].includes(id)) setScreen(id as Screen); setMobileOpen(false); };
+  const closeMobileNav = () => {
+    setMobileOpen(false);
+    window.setTimeout(() => menuButtonRef.current?.focus(), 0);
+  };
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeMobileNav();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    window.setTimeout(() => closeButtonRef.current?.focus(), 0);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileOpen]);
+  const navigate = (id: string) => { if (["dashboard", "users", "detail", "orders", "finance"].includes(id)) setScreen(id as Screen); closeMobileNav(); };
 
   return <main className={`concept-shell concept-${concept}`} data-testid="prototype-admin">
-    <aside className={`concept-sidebar ${mobileOpen ? "is-open" : ""}`}>
-      <div className="concept-brand"><span className="concept-mark">M</span><div><strong>MOE Africa</strong><small>Admin studio</small></div><button className="concept-close" onClick={() => setMobileOpen(false)} aria-label="Close navigation">×</button></div>
+    <aside className={`concept-sidebar ${mobileOpen ? "is-open" : ""}`} role={mobileOpen ? "dialog" : undefined} aria-modal={mobileOpen ? "true" : undefined} aria-label="Prototype navigation">
+      <div className="concept-brand"><span className="concept-mark">M</span><div><strong>MOE Africa</strong><small>Admin studio</small></div><button ref={closeButtonRef} className="concept-close" onClick={closeMobileNav} aria-label="Close navigation">×</button></div>
       <div className="concept-fixture">Synthetic design fixture · no live data</div>
       <nav aria-label="Prototype navigation">{navGroups.map((group) => <section key={group.label}>
         <button className="concept-group" onClick={() => toggleGroup(group.label)} aria-expanded={expanded.includes(group.label)}>{group.label}<span>{expanded.includes(group.label) ? "−" : "+"}</span></button>
@@ -66,9 +86,9 @@ export default function AdminConcepts() {
       </section>)}</nav>
       <div className="concept-sidebar-foot">Concept {isPremium ? "B" : "A"}<span>Prototype only</span></div>
     </aside>
-    {mobileOpen && <button className="concept-scrim" onClick={() => setMobileOpen(false)} aria-label="Close navigation overlay" />}
+    {mobileOpen && <button className="concept-scrim" onClick={closeMobileNav} aria-label="Close navigation overlay" />}
     <div className="concept-main">
-      <header className="concept-topbar"><button className="concept-menu" data-testid="prototype-mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open navigation">☰</button><div><span className="concept-eyebrow">Admin workspace / Prototype</span><h1>{screen === "dashboard" ? "Good morning, Amaka" : screen === "users" ? "Users" : screen === "detail" ? "Artisan detail" : screen === "orders" ? "Orders" : "Finance overview"}</h1></div><div className="concept-switch" data-testid="prototype-concept-switch"><span>Concept</span><button data-testid="prototype-concept-a" className={!isPremium ? "selected" : ""} onClick={() => setConcept("commerce")}>A · Commerce</button><button data-testid="prototype-concept-b" className={isPremium ? "selected" : ""} onClick={() => setConcept("premium")}>B · Premium</button></div></header>
+      <header className="concept-topbar"><button ref={menuButtonRef} className="concept-menu" data-testid="prototype-mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open navigation">☰</button><div><span className="concept-eyebrow">Admin workspace / Prototype</span><h1>{screen === "dashboard" ? "Good morning, Amaka" : screen === "users" ? "Users" : screen === "detail" ? "Artisan detail" : screen === "orders" ? "Orders" : "Finance overview"}</h1></div><div className="concept-switch" data-testid="prototype-concept-switch"><span>Concept</span><button data-testid="prototype-concept-a" className={!isPremium ? "selected" : ""} onClick={() => setConcept("commerce")}>A · Commerce</button><button data-testid="prototype-concept-b" className={isPremium ? "selected" : ""} onClick={() => setConcept("premium")}>B · Premium</button></div></header>
       {screen === "dashboard" && <Dashboard onNavigate={() => navigate("users")} premium={isPremium} demoState={demoState} setDemoState={setDemoState} />}
       {screen === "users" && <UsersDirectory query={query} setQuery={setQuery} role={role} setRole={setRole} status={status} setStatus={setStatus} period={period} setPeriod={setPeriod} sort={sort} setSort={setSort} pageSize={pageSize} setPageSize={setPageSize} page={currentPage} pages={pages} shown={shown} filteredLength={filtered.length} setPage={setPage} reset={reset} />}
       {screen === "detail" && <ArtisanDetail />}

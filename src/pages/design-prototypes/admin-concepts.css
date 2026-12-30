@@ -19,3 +19,32 @@
 @media(max-width:760px){.concept-detail-grid{grid-template-columns:1fr}.concept-definition{grid-template-columns:1fr;gap:3px}.concept-record{grid-template-columns:1fr;gap:3px}.concept-steps{grid-template-columns:1fr 1fr}}
 .concept-simulated{display:inline-block;margin-left:8px;padding:3px 6px;border-radius:4px;background:#fae3db;color:#9b4d32;font-size:9px;font-weight:800;letter-spacing:.06em}.concept-status.paid{background:#e0f2e7;color:#216b46}.concept-status.simulated{background:#fae3db;color:#9b4d32}.concept-order-table td small{display:block;color:#778b81;font-size:11px;margin-top:3px}.concept-order-mobile{display:none}.concept-record-head{display:flex;align-items:start;justify-content:space-between;gap:12px}.concept-order-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}.concept-order-meta span{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#294a3d}.concept-order-meta small{color:#71847b;font-size:10px;text-transform:uppercase;letter-spacing:.08em}.concept-finance-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}.concept-finance-layout{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin-bottom:14px}.concept-case-row{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;border:0;border-top:1px solid #eee8dc;background:none;padding:15px 0;text-align:left;color:#294a3d;cursor:pointer}.concept-case-row span{display:flex;flex-direction:column;gap:4px}.concept-case-row small{color:#71847b;font-size:11px}.concept-case-row b{white-space:nowrap;color:#176344;font-size:12px}.concept-finance .concept-steps{display:grid;gap:8px;margin-top:16px}.concept-finance .concept-steps span{padding:9px 10px;border-left:3px solid #cfc8ba;background:#f7f3ea;color:#71847b;font-size:12px;text-align:left}.concept-finance .concept-steps .done{border-color:#4c9b70;color:#216b46}.concept-finance .concept-steps .current{border-color:#b7953e;color:#815f16;font-weight:700}
 @media(max-width:760px){.concept-order-table{display:none}.concept-order-mobile{display:grid;gap:10px}.concept-finance-summary{grid-template-columns:repeat(2,1fr)}.concept-finance-layout{grid-template-columns:1fr}.concept-order-meta{grid-template-columns:1fr 1fr}.concept-order-meta span:last-child{grid-column:1/-1}.concept-case-row{align-items:flex-start}.concept-case-row b{font-size:11px}}
+
+/* Mobile refinement: keep the prototype usable at compact widths without changing its desktop direction. */
+@media (max-width:760px) {
+  .concept-shell { min-height:100dvh; overflow-x:hidden; }
+  .concept-main { min-width:0; width:100%; }
+  .concept-sidebar { width:min(84vw, 300px); max-width:300px; }
+  .concept-sidebar.is-open { box-shadow:12px 0 32px rgba(7, 30, 22, .22); }
+  .concept-scrim { background:rgba(7, 30, 22, .4); backdrop-filter:blur(2px); }
+  .concept-topbar { min-height:72px; align-items:flex-start; }
+  .concept-content { padding:20px 14px 28px; }
+  .concept-page-heading { margin-bottom:18px; gap:12px; }
+  .concept-page-heading h2, .concept-hero h2 { font-size:28px; }
+  .concept-toolbar { grid-template-columns:1fr; gap:8px; padding:10px; }
+  .concept-toolbar input { grid-column:auto; width:100%; min-height:44px; }
+  .concept-toolbar select, .concept-toolbar button { width:100%; min-height:44px; }
+  .concept-table-meta { margin:10px 0; }
+  .concept-order-mobile article, .concept-finance .concept-panel { padding:14px; border-radius:10px; }
+  .concept-order-mobile .concept-panel h3 { font-size:17px; margin:12px 0 6px; }
+  .concept-order-meta { gap:10px; margin-top:12px; }
+  .concept-finance-summary { gap:8px; }
+  .concept-finance-summary .concept-metric { min-height:84px; padding:11px; }
+  .concept-finance-summary .concept-metric strong { font-size:18px; }
+  .concept-finance .concept-case-row { padding:13px 0; }
+  .concept-finance .concept-case-row b { max-width:70px; text-align:right; white-space:normal; }
+  .concept-finance .concept-steps { margin-top:12px; }
+  .concept-finance .concept-steps span { padding:9px; }
+  .concept-pagination { justify-content:center; gap:4px; }
+  .concept-pagination button { min-height:40px; min-width:40px; }
+}
