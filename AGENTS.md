@@ -31,3 +31,15 @@
 - Metric visibility controls intersect known labels with the server's boolean catalogue and PATCH only changed keys; saved server state is restored on failure so unknown controls and false confirmations cannot appear.
 - Artisan-visible metrics come only from the server's visibleMetrics; the frontend catalogue holds labels, never visibility rules.
 - Size guide illustrations are chosen from saved productType/audience and show only measurement columns with saved values.
+
+## Task workflow
+
+- Identify requested scope, exclusions, affected FE-P/PRD/API/design/parity records and risk level before editing.
+- Consult the minimum authoritative references in `../docs/DOCUMENTATION_LOOKUP.md`; expand only for dependencies or material risk.
+- Preserve existing functionality, API contracts, permissions, ownership, audit history and design boundaries. Do not invent API shapes, permissions or business rules.
+- Check shared-component consumers before changing navigation, pagination, tokens or other cross-page infrastructure; avoid unrelated refactoring.
+- Use focused validation proportional to risk, isolated fixtures for mutations and the regression guidance in `../docs/REGRESSION_TESTING_AND_ACCEPTANCE.md`.
+- Update affected documentation and report unresolved gaps or deviations. Distinguish implemented, locally validated, deployed, hosted-verified and accepted states.
+- Never deploy, change production data, enable the Admin redesign flag or alter payment/Finance settings without separate explicit authorization.
+
+The workspace-relative documentation path is `../docs/`; standalone checkouts must either provide the same docs or report that limitation before proceeding.
