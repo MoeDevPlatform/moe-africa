@@ -42,4 +42,6 @@
 - Update affected documentation and report unresolved gaps or deviations. Distinguish implemented, locally validated, deployed, hosted-verified and accepted states.
 - Never deploy, change production data, enable the Admin redesign flag or alter payment/Finance settings without separate explicit authorization.
 
+Apply the approved Level 1–3 classification in `../ENGINEERING_GOVERNANCE.md`: assess cumulative impact (do not split high-risk work to evade review); stop Level 2 work when missing documentation prevents reliable impact assessment; stop Level 3 work until required specifications, approvals and recovery evidence exist.
+
 The workspace-relative documentation path is `../docs/`; standalone checkouts must either provide the same docs or report that limitation before proceeding.
