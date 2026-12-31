@@ -99,6 +99,8 @@ test.describe("feature-flagged Admin redesign (read-only)", () => {
     await page.goto("/admin/orders", { waitUntil: "domcontentloaded" });
     await expect(page.locator(".admin-orders-redesign")).toBeVisible();
     await waitForSettled(page);
+    await expect(page.locator(".admin-orders-table [aria-label^='Actions for']")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /view order/i }).first()).toBeVisible();
     await page.screenshot({ path: screenshotPath("moe-admin-redesign-orders-desktop.png"), fullPage: true });
     await page.goto("/admin/orders?finance=overview", { waitUntil: "domcontentloaded" });
     await expect(page.locator(".admin-finance-queues-redesign")).toBeVisible();
@@ -107,7 +109,18 @@ test.describe("feature-flagged Admin redesign (read-only)", () => {
     await page.goto("/admin/orders/1", { waitUntil: "domcontentloaded" });
     await expect(page.locator(".admin-order-details-redesign")).toBeVisible();
     await waitForSettled(page);
+    await expect(page.locator("pre")).toHaveCount(0);
+    await page.getByRole("button", { name: /update fulfilment status/i }).click();
+    await expect(page.getByTestId("order-fulfilment-status-dialog")).toBeVisible();
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-update-status-dialog.png"), fullPage: true });
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByTestId("order-fulfilment-status-dialog")).toBeHidden();
     await page.screenshot({ path: screenshotPath("moe-admin-redesign-order-details-desktop.png"), fullPage: true });
+    await page.goto("/admin/orders/2", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".admin-order-details-redesign")).toBeVisible();
+    await waitForSettled(page);
+    await expect(page.locator("pre")).toHaveCount(0);
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-order-details-simple-desktop.png"), fullPage: true });
     await page.goto("/admin/orders/1?financeCase=1", { waitUntil: "domcontentloaded" });
     await expect(page.locator(".admin-order-details-redesign")).toBeVisible();
     await waitForSettled(page);

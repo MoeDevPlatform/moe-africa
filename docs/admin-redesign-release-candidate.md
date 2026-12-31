@@ -6,7 +6,7 @@ Release commit: `a731c5a16b837a41f51d722098bdd6e0bf5c0dc2` on `main`.
 
 ## Scope
 
-This candidate contains the route-scoped Admin redesign corrections in `UserDetail.tsx`, the Orders/Finance presentation pass, and focused read-only regression coverage in `tests/playwright/admin-redesign-readonly.spec.ts`. Customer addresses are rendered as labelled fields instead of raw JSON. Orders, Order Details and Finance query/case views are now included in the visual redesign scope; their existing workflows, permissions and financial safeguards remain unchanged. Product Performance, User Details and Section Details receive mobile overflow assertions.
+This candidate contains the route-scoped Admin redesign corrections in `UserDetail.tsx`, the Orders/Finance presentation pass, and focused read-only regression coverage in `tests/playwright/admin-redesign-readonly.spec.ts`. Customer addresses and order customer specifications are rendered as labelled information instead of raw JSON. Orders, Order Details and Finance query/case views are now included in the visual redesign scope; their existing workflows, permissions and financial safeguards remain unchanged. The redesigned Orders listing uses explicit View Order actions, while status management is confirmed from Order Details. Product Performance, User Details and Section Details receive mobile overflow assertions.
 
 The Dashboard command-centre package adds a marketplace overview hero, contextual quick actions, a compact attention queue and a verified marketplace-pulse panel while retaining existing revision, activity, curation and scoring data sources.
 
