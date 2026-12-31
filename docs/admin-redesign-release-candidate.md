@@ -1,6 +1,8 @@
 # Admin Redesign Release Candidate
 
-Status: preview-only; Product Owner visual acceptance and production approval are pending.
+Status: Product Owner approved for restricted production release; Vercel production deployment is pending because Vercel project access is unavailable in this environment.
+
+Release commit: `a731c5a16b837a41f51d722098bdd6e0bf5c0dc2` on `main`.
 
 ## Scope
 
@@ -15,4 +17,6 @@ This candidate contains the route-scoped Admin redesign corrections in `UserDeta
 
 ## Release controls
 
-Keep `VITE_ADMIN_REDESIGN_ENABLED=false` in production until visual acceptance. Enable it only in a protected Vercel preview for review. Promote the exact approved commit through the existing Vercel workflow; rollback by restoring the prior deployment or disabling the flag and redeploying.
+Set `VITE_ADMIN_REDESIGN_ENABLED=true` only in the Vercel **Production** environment for the approved `main` deployment. Keep Preview and Development values explicit and separate. Promote the exact `main` commit through the existing Vercel workflow; rollback by restoring the prior deployment or setting the Production flag to `false` and redeploying the prior known-good commit.
+
+Current deployment status: GitHub `main` is pushed and clean; no Vercel deployment was initiated or verified from this environment because the Vercel CLI/project credentials are unavailable. Manual release steps are required: open the linked Vercel project, set the Production environment variable, redeploy commit `a731c5a16b837a41f51d722098bdd6e0bf5c0dc2`, then run the focused authenticated read-only suite against the deployment URL.
