@@ -117,9 +117,8 @@ const BehaviourPage = () => {
               Behaviour & recommendations
             </h1>
             <p className="mt-1 text-muted-foreground max-w-2xl">
-              Real marketplace signals captured from customer browsing (views, search, cart,
-              wishlist). These records feed demand badges and recommendation insights — not
-              fabricated analytics.
+              Marketplace activity signals from customer browsing, including views, search, cart
+              and wishlist interactions.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -150,7 +149,7 @@ const BehaviourPage = () => {
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="admin-behaviour-metrics grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <Card>
             <CardHeader className="pb-2">
               <CardDescription>Total events ({period})</CardDescription>
@@ -189,8 +188,7 @@ const BehaviourPage = () => {
           <CardHeader>
             <CardTitle className="text-lg">Events by type</CardTitle>
             <CardDescription>
-              All persisted behaviour event types in the selected window. Client dedupes the same
-              session + event + entity within 5 minutes.
+              Recorded marketplace activity grouped by interaction type for the selected window.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -213,14 +211,7 @@ const BehaviourPage = () => {
             )}
             {summary?.trackedEventTypes && (
               <p className="text-xs text-muted-foreground mt-4">
-                Tracked by the storefront: {summary.trackedEventTypes.map(labelFor).join(" · ")}
-              </p>
-            )}
-            {summary?.demandThresholds && (
-              <p className="text-xs text-muted-foreground mt-1">
-                High-demand badge: &gt;{summary.demandThresholds.viewsTodayHigh} views today or &gt;
-                {summary.demandThresholds.viewsWeekHigh} this week. Soft “viewed today” badge from{" "}
-                {summary.demandThresholds.viewsTodayShowBadge}+ views today.
+                Available activity: {summary.trackedEventTypes.map(labelFor).join(" · ")}
               </p>
             )}
           </CardContent>

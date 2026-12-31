@@ -37,6 +37,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [testOrdersAvailable, setTestOrdersAvailable] = useState(false);
+  const [logoFailed, setLogoFailed] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
@@ -140,6 +141,11 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
     };
   }, [sidebarOpen]);
 
+  useEffect(() => {
+    const active = document.querySelector<HTMLElement>("aside nav [aria-current='page']");
+    active?.scrollIntoView({ block: "nearest" });
+  }, [location.pathname, location.search]);
+
   const handleLogout = () => {
     logout();
     toast.success("Signed out");
@@ -163,7 +169,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
       >
         <div className="flex h-full flex-col">
           <div className="flex h-20 items-center justify-between border-b border-border px-6">
-            <img loading="lazy" decoding="async" src={logo} alt="MOE" className="h-12 w-auto" />
+            {logoFailed ? <span className="admin-logo-fallback" aria-label="MOE">MOE</span> : <img loading="lazy" decoding="async" src={logo} alt="MOE" onError={() => setLogoFailed(true)} className="h-12 w-auto object-contain" />}
             <Button
               variant="ghost"
               size="icon"
@@ -246,9 +252,10 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
 
           <div className="border-t border-border p-4 shrink-0">
             {user && (
-              <p className="mb-2 text-xs text-muted-foreground truncate" title={user.email}>
-                {user.name} · {user.email}
-              </p>
+            <div className="mb-2 flex min-w-0 items-center gap-2">
+              <span className="admin-account-avatar" aria-hidden="true">{(user?.name || user?.email || "A").slice(0, 1).toUpperCase()}</span>
+              <p className="min-w-0 truncate text-xs text-muted-foreground" title={user.email}>{user.name || "Administrator"}<span className="block truncate text-[11px] text-muted-foreground/70">{user.email}</span></p>
+            </div>
             )}
             <Button
               variant="ghost"
@@ -274,7 +281,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
           >
             <Menu className="h-6 w-6" />
           </Button>
-          <img loading="lazy" decoding="async" src={logo} alt="MOE" className="h-9 sm:h-10 w-auto" />
+          {logoFailed ? <span className="admin-logo-fallback" aria-label="MOE">MOE</span> : <img loading="lazy" decoding="async" src={logo} alt="MOE" onError={() => setLogoFailed(true)} className="h-9 sm:h-10 w-auto object-contain" />}
           <Button
             variant="ghost"
             size="icon"

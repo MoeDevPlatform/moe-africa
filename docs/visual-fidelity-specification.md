@@ -24,6 +24,13 @@
 - Small product shelves remain content-sized rather than duplicating items; no blank filler cards. Carousels retain manual controls and their existing sources.
 - Dashboard preserves responsive product table/cards and scrollable tabs; no order or verification state changes.
 
+## Admin redesign implementation standard
+- Eligible Admin lists render one responsive presentation per breakpoint: desktop tables at `min-width: 640px`, mobile record lists below that breakpoint. Empty, loading and error states belong to the active presentation only.
+- Admin navigation uses a resilient branded asset with a compact initials fallback, an independently scrolling menu and active-item scroll-into-view. Account identity is shown as an avatar/initial, display name and secondary email.
+- The Dashboard command-centre pattern leads with verified KPIs, actionable review queues, a data-backed marketplace pulse and compact secondary insights. It must not invent trend series, comparison rates or unavailable metrics.
+- Technical endpoint/debug labels are excluded from administrator-facing copy. Operational explanations use plain language while preserving legitimate IDs, audit information and actionable errors.
+- Behaviour metrics use a balanced responsive grid: two columns on small screens, three at intermediate widths and five equal cards only when the viewport supports it. This is a layout standard, not a new analytics definition.
+
 ## Review evidence
 Live preview inspected at 360×800, 390×844, 822×634 and 1440×1000, plus 1280×1800 captures. Representative catalogue, artisan directory, product detail, storefront, settings, orders and wishlist had no document-level horizontal overflow. Gallery fullscreen, product navigation, account payment tab and mobile menu were exercised. No frontend Playwright test files were created; temporary browser inspection scripts are outside the repository.
 

@@ -121,7 +121,7 @@ const Settings = () => {
               <KeyRound className="h-5 w-5 text-muted-foreground" />
               Change password
             </CardTitle>
-            <CardDescription>Use at least 8 characters. Enforced by the API.</CardDescription>
+              <CardDescription>Use at least 8 characters with a mix of letters, numbers and symbols.</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">

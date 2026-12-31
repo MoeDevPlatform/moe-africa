@@ -11,6 +11,33 @@
 .admin-shell-hybrid aside { background: var(--admin-surface); border-color: #d8ded8; }
 .admin-shell-hybrid aside nav a[aria-current="page"],
 .admin-shell-hybrid aside nav a:hover { background: var(--admin-forest-soft); color: var(--admin-forest); }
+.admin-logo-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: .75rem;
+  background: var(--admin-forest);
+  color: #fffdf9;
+  font-family: Georgia, serif;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+.admin-account-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  background: var(--admin-forest-soft);
+  color: var(--admin-forest);
+  font-size: .75rem;
+  font-weight: 700;
+}
 .admin-shell-hybrid aside nav > div > button[aria-expanded="true"] { color: var(--admin-forest); }
 .admin-shell-hybrid .admin-context-bar {
   display: flex;
@@ -199,6 +226,17 @@
   .admin-shell-hybrid .admin-verification-mobile-list article {
     border-color: #d8ded8;
   }
+}
+
+@media (min-width: 640px) {
+  .admin-shell-hybrid .admin-artisans-mobile-list,
+  .admin-shell-hybrid .admin-products-mobile-list,
+  .admin-shell-hybrid .admin-users-mobile-list,
+  .admin-shell-hybrid .admin-verification-mobile-list { display: none; }
+  .admin-shell-hybrid .admin-artisans-table-card,
+  .admin-shell-hybrid .admin-products-table-card,
+  .admin-shell-hybrid .admin-users-table-card,
+  .admin-shell-hybrid .admin-verification-table { display: block; }
 }
 
 /* Mobile-only hierarchy refinement for the production-connected Dashboard. */

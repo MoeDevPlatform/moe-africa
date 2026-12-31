@@ -508,7 +508,6 @@ const Products = () => {
             <p className="mt-1 text-muted-foreground">
               Approve, reject, draft, or permanently delete products — including in bulk
             </p>
-            {!redesignEnabled && <p className="text-xs text-muted-foreground/60 mt-1 font-mono">GET /admin/products</p>}
           </div>
           <Button data-testid="add-product-btn" onClick={() => setAddOpen(true)} className="gap-2">
             <Plus className="h-4 w-4" />
@@ -1054,7 +1053,7 @@ const Products = () => {
         <DialogContent className="max-w-4xl max-h-[calc(100dvh-3rem)] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Add product</DialogTitle>
-            <DialogDescription>POST /admin/products for an artisan.</DialogDescription>
+            <DialogDescription>Add a product to the artisan marketplace catalogue.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">

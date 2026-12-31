@@ -373,7 +373,6 @@ const Artisans = () => {
             <p className="mt-1 text-muted-foreground">
               Review, approve, reject, or permanently delete artisan accounts
             </p>
-            {!redesignEnabled && <p className="text-xs text-muted-foreground/60 mt-1 font-mono">GET /admin/artisans</p>}
           </div>
           <Button data-testid="add-artisan-btn" onClick={() => setCreateOpen(true)} className="gap-2">
             <Plus className="h-4 w-4" />
@@ -820,7 +819,7 @@ const Artisans = () => {
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Add artisan</DialogTitle>
-            <DialogDescription>Create a new artisan account (POST /admin/artisans).</DialogDescription>
+            <DialogDescription>Create a new artisan account and marketplace profile.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-2">
             <div className="grid grid-cols-2 gap-3">

@@ -264,7 +264,6 @@ const Dashboard = () => {
             <p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-[#587266]">Marketplace command centre</p>
             <h1 className="text-3xl font-display font-bold text-foreground md:text-4xl">Good morning, Admin</h1>
             <p className="mt-2 max-w-xl text-sm text-[#587266]">A focused view of marketplace health, review queues and the next actions that keep MOE moving.</p>
-            {!redesignEnabled && <p className="mt-1 text-xs text-muted-foreground/60 font-mono">GET /admin/dashboard</p>}
           </div>
           <div className="flex flex-wrap gap-2">
             <Button asChild size="sm" className="bg-[#063d2c] hover:bg-[#0b513b]"><Link to="/admin/products"><Package className="mr-2 h-4 w-4" />Review products</Link></Button>

@@ -89,6 +89,12 @@ test.describe("feature-flagged Admin redesign (read-only)", () => {
     await page.goto("/admin/products", { waitUntil: "domcontentloaded" });
     await waitForSettled(page);
     await page.screenshot({ path: screenshotPath("moe-admin-redesign-products-desktop.png"), fullPage: true });
+    await page.goto("/admin/artisans", { waitUntil: "domcontentloaded" });
+    await waitForSettled(page);
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-artisans-desktop.png"), fullPage: true });
+    await page.goto("/admin/behaviour", { waitUntil: "domcontentloaded" });
+    await waitForSettled(page);
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-behaviour-desktop.png"), fullPage: true });
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/admin/users/1", { waitUntil: "domcontentloaded" });
@@ -101,6 +107,12 @@ test.describe("feature-flagged Admin redesign (read-only)", () => {
     await expect(page.locator(".admin-section-detail-redesign")).toBeVisible();
     await waitForSettled(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/admin/dashboard", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".admin-dashboard-redesign")).toBeVisible();
+    await waitForSettled(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   });
 
   test("flag disabled restores the existing shell", async ({ page }) => {
