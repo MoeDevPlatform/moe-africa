@@ -24,6 +24,13 @@
 - Small product shelves remain content-sized rather than duplicating items; no blank filler cards. Carousels retain manual controls and their existing sources.
 - Dashboard preserves responsive product table/cards and scrollable tabs; no order or verification state changes.
 
+### Test Tools and Verification extensions (provisional presentation)
+
+- Test Orders use the same compact Admin listing language as other management pages, with an explicit simulated/test-order label, separate payment and fulfilment status badges, a dialog for the existing creation fields and a mobile record list. Search and page controls are client-side because the current endpoint returns an array without page/total metadata; this is not a replacement for server-backed pagination.
+- Document Verification uses the shared identity/status/review pattern and a structured review sheet. Missing or inaccessible stored files are presented as unavailable with an actionable explanation; no placeholder document, fabricated preview or status transition is introduced.
+- These are route-scoped presentation rules only. Simulator authorization, storage/proxy behavior, review permissions, audit history and all backend contracts remain authoritative. Exact spacing and token changes beyond the existing Admin foundation remain provisional.
+- Verification queues use a 10-record default with 10/20/50 controls where the assembled queue supports client pagination; summary counts and explicit file-availability labels make pending work scannable without implying that a missing stored object was reviewed successfully.
+
 ## Admin redesign implementation standard
 - Eligible Admin lists render one responsive presentation per breakpoint: desktop tables at `min-width: 640px`, mobile record lists below that breakpoint. Empty, loading and error states belong to the active presentation only.
 - Admin navigation uses a resilient branded asset with a compact initials fallback, an independently scrolling menu and active-item scroll-into-view. Account identity is shown as an avatar/initial, display name and secondary email.

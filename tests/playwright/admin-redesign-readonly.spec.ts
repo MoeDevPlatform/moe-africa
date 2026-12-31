@@ -5,6 +5,10 @@ async function waitForSettled(page: import("@playwright/test").Page) {
   await expect.poll(() => page.locator(".animate-pulse, .animate-spin").count(), { timeout: 30_000 }).toBe(0);
 }
 
+async function waitForVerificationSettled(page: import("@playwright/test").Page) {
+  await expect.poll(async () => (await page.locator(".admin-verification-table tbody tr").count()) + (await page.getByText("Couldn't load documents.").count()), { timeout: 30_000 }).toBeGreaterThan(0);
+}
+
 const screenshotPath = (name: string) => `${process.env.ADMIN_SCREENSHOT_DIR ?? "/tmp"}/${name}`;
 
 test.describe("feature-flagged Admin redesign (read-only)", () => {
@@ -39,6 +43,8 @@ test.describe("feature-flagged Admin redesign (read-only)", () => {
       "/admin/behaviour",
       "/admin/messages",
       "/admin/settings",
+      "/admin/verification",
+      "/admin/test-orders",
     ];
     for (const route of eligible) {
       await page.goto(route, { waitUntil: "domcontentloaded" });
@@ -49,8 +55,6 @@ test.describe("feature-flagged Admin redesign (read-only)", () => {
     const held = [
       "/admin/custom-orders",
       "/admin/disputes",
-      "/admin/verification",
-      "/admin/test-orders",
     ];
     for (const route of held) {
       await page.goto(route, { waitUntil: "domcontentloaded" });
@@ -125,6 +129,42 @@ test.describe("feature-flagged Admin redesign (read-only)", () => {
     await expect(page.locator(".admin-order-details-redesign")).toBeVisible();
     await waitForSettled(page);
     await page.screenshot({ path: screenshotPath("moe-admin-redesign-finance-case-desktop.png"), fullPage: true });
+    await page.goto("/admin/test-orders", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".admin-test-orders-redesign")).toBeVisible();
+    await waitForSettled(page);
+    await expect(page.locator(".admin-test-orders-table")).toBeVisible();
+    await expect(page.locator(".admin-test-orders-mobile-list")).toBeHidden();
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-test-orders-desktop.png"), fullPage: true });
+    const createTestOrder = page.getByTestId("open-create-test-order");
+    if (await createTestOrder.isEnabled()) {
+      await createTestOrder.click();
+      await expect(page.getByTestId("create-test-order-dialog")).toBeVisible();
+      await page.screenshot({ path: screenshotPath("moe-admin-redesign-test-order-create.png"), fullPage: true });
+      await page.getByRole("button", { name: "Cancel" }).click();
+      await expect(page.getByTestId("create-test-order-dialog")).toBeHidden();
+    }
+    await page.goto("/admin/verification", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".admin-verification-redesign")).toBeVisible();
+    await waitForVerificationSettled(page);
+    await expect(page.locator(".admin-verification-table")).toBeVisible();
+    await expect(page.locator(".admin-verification-mobile-list")).toBeHidden();
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-verification-desktop.png"), fullPage: true });
+    const reviewButton = page.getByRole("button", { name: "Review" }).first();
+    if (await reviewButton.count()) {
+      await reviewButton.click();
+      await expect(page.getByTestId("verification-review-sheet")).toBeVisible();
+      await page.screenshot({ path: screenshotPath("moe-admin-redesign-verification-review.png"), fullPage: true });
+      await page.route("**/admin/artisans/*/documents/*/file", (route) => route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ message: "Not found" }) }));
+      const fullSize = page.getByRole("button", { name: "Full size" });
+      if (await fullSize.count()) {
+        await fullSize.click();
+        await expect(page.getByRole("alert")).toContainText(/stored document file is unavailable/i);
+        await page.screenshot({ path: screenshotPath("moe-admin-redesign-verification-missing-file.png"), fullPage: true });
+      }
+      await page.unroute("**/admin/artisans/*/documents/*/file");
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("verification-review-sheet")).toBeHidden();
+    }
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/admin/users/1", { waitUntil: "domcontentloaded" });
@@ -158,6 +198,20 @@ test.describe("feature-flagged Admin redesign (read-only)", () => {
     await waitForSettled(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await page.screenshot({ path: screenshotPath("moe-admin-redesign-finance-case-mobile.png"), fullPage: true });
+    await page.goto("/admin/test-orders", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".admin-test-orders-redesign")).toBeVisible();
+    await waitForSettled(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await expect(page.locator(".admin-test-orders-table")).toBeHidden();
+    await expect(page.locator(".admin-test-orders-mobile-list")).toBeVisible();
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-test-orders-mobile.png"), fullPage: true });
+    await page.goto("/admin/verification", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".admin-verification-redesign")).toBeVisible();
+    await waitForVerificationSettled(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await expect(page.locator(".admin-verification-table")).toBeHidden();
+    await expect(page.locator(".admin-verification-mobile-list")).toBeVisible();
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-verification-mobile.png"), fullPage: true });
 
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto("/admin/dashboard", { waitUntil: "domcontentloaded" });

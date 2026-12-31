@@ -23,3 +23,11 @@ The Dashboard command-centre package adds a marketplace overview hero, contextua
 Set `VITE_ADMIN_REDESIGN_ENABLED=true` only in the Vercel **Production** environment for the approved `main` deployment. Keep Preview and Development values explicit and separate. Promote the exact `main` commit through the existing Vercel workflow; rollback by restoring the prior deployment or setting the Production flag to `false` and redeploying the prior known-good commit.
 
 Current deployment status: GitHub `main` is pushed and clean; no Vercel deployment was initiated or verified from this environment because the Vercel CLI/project credentials are unavailable. Manual release steps are required: open the linked Vercel project, set the Production environment variable, redeploy commit `a731c5a16b837a41f51d722098bdd6e0bf5c0dc2`, then run the focused authenticated read-only suite against the deployment URL.
+
+## Test Orders and Document Verification extension (2026-12-31)
+
+The current uncommitted development pass extends the route allowlist to `/admin/test-orders` and `/admin/verification` only. Test Orders uses a simulator-labelled dialog/list presentation over the existing handlers; Verification uses the existing review sheet and transparent missing-file state. Custom Orders and Disputes remain excluded, and no backend, permission, storage or business-rule changes were made.
+
+Focused local checks passed with the redesign enabled on `http://127.0.0.1:8080` against the hosted API, including desktop/mobile rendering, Test Orders create-dialog cancellation, Verification review-sheet cancellation and 390px overflow. The endpoint limitations and missing-document storage issue remain open. These changes are not committed, pushed or deployed; the release candidate document must be updated with the eventual commit before any release promotion.
+
+The latest focused correction adds Verification summary counts, explicit attached/unavailable file status, 10/20/50 pagination controls and an isolated 404 response check for the unavailable-file alert. It does not restore storage, alter review status or change simulator behavior.

@@ -28,7 +28,8 @@ const STATUS_TABS = [
   { value: "rejected", label: "Rejected" },
   { value: "all", label: "All" },
 ] as const;
-const PAGE_SIZE = 15;
+const PAGE_SIZE = 10;
+const PAGE_SIZES = [10, 20, 50];
 const isPdf = (url?: string) => !!url && /\.pdf($|\?)/i.test(url);
 const fmt = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
@@ -49,7 +50,8 @@ const Verification = () => {
     to: params.get("to") ?? undefined,
   };
   const page = Math.max(1, Number(params.get("page") ?? 1));
-  const pageSize = Math.max(1, Number(params.get("pageSize") ?? PAGE_SIZE));
+  const requestedPageSize = Number(params.get("pageSize") ?? PAGE_SIZE);
+  const pageSize = PAGE_SIZES.includes(requestedPageSize) ? requestedPageSize : PAGE_SIZE;
   const set = (next: Record<string, string | null>) => setParams((prev) => {
     const p = new URLSearchParams(prev);
     for (const [k, v] of Object.entries(next)) v === null || v === "" ? p.delete(k) : p.set(k, v);
@@ -128,11 +130,17 @@ const Verification = () => {
 
   return (
     <AdminLayout>
-      <div className={redesignEnabled ? "admin-page-redesign admin-verification-redesign space-y-5" : "space-y-5"}>
+      <div className={redesignEnabled ? "admin-page-redesign admin-verification-redesign space-y-5" : "space-y-5"} data-testid="verification-panel">
         <div>
           <h1 className="text-2xl font-display font-bold">Document Verification</h1>
           <p className="mt-1 text-sm text-muted-foreground">Review artisan documents. Approve or reject with a reason the artisan will see.</p>
         </div>
+
+        {redesignEnabled && queue.data ? <div className="grid gap-3 sm:grid-cols-4" aria-label="Verification summary">
+          {[{ label: "Pending review", value: counts.pending }, { label: "Approved", value: counts.approved }, { label: "Rejected", value: counts.rejected }, { label: "All submissions", value: all.length }].map((metric) => (
+            <div key={metric.label} className="rounded-xl border bg-card p-4 shadow-sm"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{metric.label}</p><p className="mt-1 text-2xl font-semibold text-foreground">{metric.value}</p></div>
+          ))}
+        </div> : null}
 
         <div role="tablist" aria-label="Document status" className="flex flex-wrap gap-1 border-b">
           {STATUS_TABS.map((t) => (
@@ -164,18 +172,19 @@ const Verification = () => {
         <div className="admin-verification-table max-w-full overflow-x-auto rounded-lg border">
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-left">
-              <tr><th className="px-3 py-2 font-medium">Artisan</th><th className="px-3 py-2 font-medium">Document</th><th className="px-3 py-2 font-medium">Submitted</th><th className="px-3 py-2 font-medium">Status</th><th className="px-3 py-2" /></tr>
+              <tr><th className="px-3 py-2 font-medium">Artisan</th><th className="px-3 py-2 font-medium">Document</th><th className="px-3 py-2 font-medium">Submitted</th><th className="px-3 py-2 font-medium">Status</th><th className="px-3 py-2 font-medium">File</th><th className="px-3 py-2" /></tr>
             </thead>
             <tbody>
-              {queue.isLoading ? Array.from({ length: 6 }, (_, i) => <tr key={i} className="border-t"><td colSpan={5} className="px-3 py-3"><Skeleton className="h-4 w-full" /></td></tr>)
-              : queue.isError ? <tr><td colSpan={5} className="px-3 py-8 text-center">Couldn't load documents. <Button variant="link" className="h-auto p-0" onClick={() => queue.refetch()}>Retry</Button></td></tr>
-              : rows.length === 0 ? <tr><td colSpan={5} className="px-3 py-10 text-center text-muted-foreground">No documents match these filters.</td></tr>
+              {queue.isLoading ? Array.from({ length: 6 }, (_, i) => <tr key={i} className="border-t"><td colSpan={6} className="px-3 py-3"><Skeleton className="h-4 w-full" /></td></tr>)
+              : queue.isError ? <tr><td colSpan={6} className="px-3 py-8 text-center">Couldn't load documents. <Button variant="link" className="h-auto p-0" onClick={() => queue.refetch()}>Retry</Button></td></tr>
+              : rows.length === 0 ? <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">No documents match these filters.</td></tr>
               : rows.map((item) => (
                 <tr key={item.doc.id} className="cursor-pointer border-t hover:bg-muted/40" onClick={() => setOpenId(item.doc.id)}>
-                  <td className="px-3 py-2"><p className="font-medium">{item.artisan.brandName || item.artisan.name}</p><p className="text-xs text-muted-foreground">{item.artisan.name}</p></td>
+                  <td className="px-3 py-2"><p className="font-medium">{item.artisan.brandName || item.artisan.name}</p><p className="text-xs text-muted-foreground">Artisan ID: #{item.artisan.id}</p></td>
                   <td className="px-3 py-2"><p className="break-words">{verificationDocumentTitle(item.doc)}</p>{item.doc.type === "other" && <p className="text-xs text-muted-foreground">Other document</p>}</td>
                   <td className="whitespace-nowrap px-3 py-2">{fmt(item.doc.uploadedAt)}</td>
                   <td className="px-3 py-2">{statusBadge(item.doc.status)}</td>
+                  <td className="px-3 py-2">{item.doc.fileUrl ? <Badge variant="outline">Attached</Badge> : <Badge variant="secondary">Unavailable</Badge>}</td>
                   <td className="px-3 py-2 text-right"><Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); setOpenId(item.doc.id); }}>Review</Button></td>
                 </tr>
               ))}
@@ -201,11 +210,11 @@ const Verification = () => {
           </div>
         )}
 
-        {filtered.length > 0 && <AdminListPagination page={page} pageSize={pageSize} totalItems={filtered.length} onPageChange={(next) => set({ page: String(next) })} onPageSizeChange={(size) => set({ pageSize: String(size), page: "1" })} label="documents" pageSizes={[10, 15, 20, 50]} />}
+        {filtered.length > 0 && <AdminListPagination page={page} pageSize={pageSize} totalItems={filtered.length} onPageChange={(next) => set({ page: String(next) })} onPageSizeChange={(size) => set({ pageSize: String(size), page: "1" })} label="documents" pageSizes={PAGE_SIZES} />}
       </div>
 
       <Sheet open={!!open} onOpenChange={(o) => !o && setOpenId(null)}>
-        <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+        <SheetContent className="w-full overflow-y-auto sm:max-w-xl" data-testid="verification-review-sheet">
           {open && (
             <div className="space-y-5">
               <SheetHeader>
@@ -221,11 +230,11 @@ const Verification = () => {
               </div>
 
               <div className="space-y-2">
-                {open.doc.fileUrl ? (isPdf(open.doc.fileUrl) ? (
+                {open.doc.fileUrl && !fileUnavailable ? (isPdf(open.doc.fileUrl) ? (
                   <div className="flex items-center gap-3 rounded-md border bg-muted/30 p-4 text-sm"><FileText className="h-8 w-8 text-muted-foreground" /><span>PDF document — open it to inspect.</span></div>
                 ) : (
                   <a href={open.doc.fileUrl} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-md border bg-muted/30">
-                    <img src={open.doc.fileUrl} alt={verificationDocumentTitle(open.doc)} className="max-h-[420px] w-full object-contain" onError={(e) => { e.currentTarget.src = "/placeholder.svg"; }} />
+                    <img src={open.doc.fileUrl} alt={verificationDocumentTitle(open.doc)} className="max-h-[420px] w-full object-contain" onError={() => setFileUnavailable(true)} />
                   </a>
                 )) : <p className="text-sm text-muted-foreground">No file attached.</p>}
                 {fileUnavailable ? (

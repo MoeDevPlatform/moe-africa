@@ -401,6 +401,16 @@
 }
 .admin-shell-hybrid .admin-order-details-redesign > .grid:first-of-type > div { background: #fffdf9; }
 .admin-shell-hybrid .admin-order-details-redesign .border-l-2 { border-color: #b7953e; }
+.admin-shell-hybrid .admin-test-orders-redesign > :first-child {
+  background: linear-gradient(120deg, #f7f0df 0%, #fffdf9 72%);
+  border: 1px solid #e2d4b1;
+  border-radius: 1rem;
+  padding: 1.25rem 1.5rem;
+}
+.admin-shell-hybrid .admin-test-orders-redesign .admin-test-orders-table,
+.admin-shell-hybrid .admin-test-orders-redesign .admin-test-orders-mobile-list { border-color: #e2d4b1; }
+.admin-shell-hybrid .admin-test-orders-redesign .admin-test-orders-table tr:hover { background: rgba(247, 240, 223, .45); }
+.admin-shell-hybrid .admin-test-orders-redesign .admin-test-orders-mobile-list { display: none; }
 @media (max-width: 639px) {
   .admin-shell-hybrid .admin-orders-redesign > :first-child { padding: 1rem; }
   .admin-shell-hybrid .admin-orders-redesign > :first-child > div:last-child { display: grid; grid-template-columns: 1fr; }
@@ -408,6 +418,11 @@
   .admin-shell-hybrid .admin-orders-redesign .finance-case-row { align-items: stretch; }
   .admin-shell-hybrid .admin-orders-redesign .finance-case-row > div:last-child { width: 100%; }
   .admin-shell-hybrid .admin-orders-redesign .finance-case-row > div:last-child > * { flex: 1 1 auto; }
+  .admin-shell-hybrid .admin-test-orders-redesign > :first-child { padding: 1rem; }
+  .admin-shell-hybrid .admin-test-orders-redesign .admin-test-orders-mobile-list { display: grid; }
+}
+@media (min-width: 1024px) {
+  .admin-shell-hybrid .admin-test-orders-redesign .admin-test-orders-table { display: block; }
 }
 @media (max-width: 1023px) {
   .admin-shell-hybrid aside { box-shadow: 18px 0 45px rgba(6,61,44,.16); }
