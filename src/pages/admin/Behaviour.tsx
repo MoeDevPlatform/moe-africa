@@ -195,18 +195,13 @@ const BehaviourPage = () => {
             {loading ? (
               <Skeleton className="h-24 w-full" />
             ) : typeTotals.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No events yet. Browse the marketplace (product pages, search, cart) to generate
-                signals.
-              </p>
+              <div className="rounded-lg border border-dashed bg-muted/20 p-8 text-center"><p className="font-medium">No activity in this period</p><p className="mt-1 text-sm text-muted-foreground">Try a wider date window to review marketplace activity.</p><Button variant="outline" size="sm" className="mt-4" onClick={() => setPeriod("7d")} disabled={period === "7d"}>Review last 7 days</Button></div>
             ) : (
-              <div className="flex flex-wrap gap-2">
-                {typeTotals.map((t) => (
-                  <Badge key={t.eventType} variant="secondary" className="text-sm py-1.5 px-3">
-                    {labelFor(t.eventType)}
-                    <span className="ml-2 font-mono tabular-nums">{t.count}</span>
-                  </Badge>
-                ))}
+              <div className="space-y-3">
+                {typeTotals.map((t) => {
+                  const max = Math.max(...typeTotals.map((item) => item.count), 1);
+                  return <div key={t.eventType} className="grid grid-cols-[minmax(7rem,10rem)_1fr_auto] items-center gap-3 text-sm"><span className="font-medium">{labelFor(t.eventType)}</span><div className="h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${labelFor(t.eventType)} ${t.count}`}><div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(4, (t.count / max) * 100)}%` }} /></div><span className="tabular-nums text-muted-foreground">{t.count.toLocaleString()}</span></div>;
+                })}
               </div>
             )}
             {summary?.trackedEventTypes && (

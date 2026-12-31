@@ -482,6 +482,8 @@
 .admin-shell-hybrid .admin-users-redesign input[placeholder*="Search name"],
 .admin-shell-hybrid .admin-custom-orders-redesign input[data-testid="admin-custom-order-search"],
 .admin-shell-hybrid .admin-disputes-redesign input[data-testid="admin-disputes-search"] { flex: 1 1 400px; width: min(100%, 520px); }
+
+.admin-shell-hybrid .admin-test-orders-table tbody td:first-child > span { display: inline-block; max-width: 13rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .admin-shell-hybrid .admin-user-detail-redesign,
 .admin-shell-hybrid .admin-artisan-detail-redesign,
 .admin-shell-hybrid .admin-product-detail-redesign,

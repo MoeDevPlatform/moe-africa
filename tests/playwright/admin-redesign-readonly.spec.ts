@@ -134,6 +134,13 @@ test.describe("feature-flagged Admin redesign (read-only)", () => {
     await waitForSettled(page);
     await expect(page.locator(".admin-test-orders-table")).toBeVisible();
     await expect(page.locator(".admin-test-orders-mobile-list")).toBeHidden();
+    await expect(page.locator(".admin-test-orders-table [aria-label^='Simulator controls']")).toHaveCount(0);
+    if (await page.locator(".admin-test-orders-table tbody tr[data-testid^='test-order-row-']").count()) {
+      await page.getByRole("button", { name: "Manage" }).first().click();
+      await expect(page.getByTestId("test-order-management-drawer")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("test-order-management-drawer")).toBeHidden();
+    }
     await page.screenshot({ path: screenshotPath("moe-admin-redesign-test-orders-desktop.png"), fullPage: true });
     const createTestOrder = page.getByTestId("open-create-test-order");
     if (await createTestOrder.isEnabled()) {
@@ -167,6 +174,19 @@ test.describe("feature-flagged Admin redesign (read-only)", () => {
     }
 
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/admin/custom-orders", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".admin-custom-orders-redesign")).toBeVisible();
+    await waitForSettled(page);
+    await expect(page.locator(".admin-custom-orders-redesign").locator("table")).toHaveCount(1);
+    await page.goto("/admin/disputes", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".admin-disputes-redesign")).toBeVisible();
+    await waitForSettled(page);
+    await expect(page.getByTestId("admin-disputes-search")).toBeVisible();
+    await page.goto("/admin/behaviour", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".admin-behaviour-redesign")).toBeVisible();
+    await waitForSettled(page);
+    await expect(page.getByText("Events by type")).toBeVisible();
+
     await page.goto("/admin/users/1", { waitUntil: "domcontentloaded" });
     await expect(page.locator(".admin-user-detail-redesign")).toBeVisible();
     await waitForSettled(page);

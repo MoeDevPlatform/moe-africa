@@ -29,7 +29,7 @@ const Disputes = () => {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(10);
   const [totalItems, setTotalItems] = useState(0);
   const [selectedCase, setSelectedCase] = useState<Dispute | null>(null);
 
@@ -88,6 +88,10 @@ const Disputes = () => {
           </Card>
         ) : (
           <div className="space-y-4">
+          <div className="hidden overflow-x-auto rounded-lg border lg:block">
+            <table className="w-full text-left text-sm"><thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground"><tr><th className="px-4 py-3">Case</th><th className="px-4 py-3">Customer</th><th className="px-4 py-3">Issue</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Submitted</th><th className="px-4 py-3 text-right">Action</th></tr></thead><tbody className="divide-y">{rows.map((d) => <tr key={d.id}><td className="px-4 py-3 font-medium">Order #{d.orderId}<p className="text-xs text-muted-foreground">Case #{d.id}</p></td><td className="px-4 py-3">Customer #{d.customerId}</td><td className="px-4 py-3">{d.issueType}</td><td className="px-4 py-3"><Badge variant="secondary" className="capitalize">{d.status.replace(/_/g, " ")}</Badge></td><td className="px-4 py-3 text-xs text-muted-foreground">{new Date(d.createdAt).toLocaleDateString()}</td><td className="px-4 py-3 text-right"><Button variant="outline" size="sm" onClick={() => setSelectedCase(d)}>View case</Button></td></tr>)}</tbody></table>
+          </div>
+          <div className="grid gap-4 lg:hidden">
             {rows.map((d) => (
               <Card key={d.id}>
                 <CardHeader className="flex flex-row items-start justify-between gap-4">
@@ -144,12 +148,13 @@ const Disputes = () => {
               </Card>
             ))}
           </div>
+          </div>
         )}
         {totalItems > 0 ? <AdminListPagination page={page} pageSize={pageSize} totalItems={totalItems} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} /> : null}
       </div>
       <Dialog open={!!selectedCase} onOpenChange={(open) => !open && setSelectedCase(null)}>
         <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-2xl">
-          {selectedCase ? <><DialogHeader><DialogTitle>Dispute case · Order #{selectedCase.orderId}</DialogTitle><DialogDescription>Submitted {new Date(selectedCase.createdAt).toLocaleString()} · Status {selectedCase.status.replace(/_/g, " ")}</DialogDescription></DialogHeader><div className="space-y-4 text-sm"><div className="grid gap-3 sm:grid-cols-2"><div><p className="text-xs uppercase tracking-wide text-muted-foreground">Customer</p><p className="font-medium">Customer #{selectedCase.customerId}</p></div><div><p className="text-xs uppercase tracking-wide text-muted-foreground">Issue</p><p className="font-medium">{selectedCase.issueType}</p></div></div><div className="rounded-lg border bg-muted/20 p-4"><p className="text-xs uppercase tracking-wide text-muted-foreground">Customer complaint</p><p className="mt-1 whitespace-pre-wrap">{selectedCase.description}</p></div>{selectedCase.resolution ? <div className="rounded-lg border p-4"><p className="text-xs uppercase tracking-wide text-muted-foreground">Previous decision</p><p className="mt-1 whitespace-pre-wrap">{selectedCase.resolution}</p></div> : null}<p className="text-xs text-muted-foreground">Use the existing controls on the dispute record to apply an authorised status or resolution note. No new compensation or refund policy is introduced here.</p></div></> : null}
+          {selectedCase ? <><DialogHeader><DialogTitle>Dispute case · Order #{selectedCase.orderId}</DialogTitle><DialogDescription>Submitted {new Date(selectedCase.createdAt).toLocaleString()} · Status {selectedCase.status.replace(/_/g, " ")}</DialogDescription></DialogHeader><div className="space-y-4 text-sm"><div className="grid gap-3 sm:grid-cols-2"><div><p className="text-xs uppercase tracking-wide text-muted-foreground">Customer</p><p className="font-medium">Customer #{selectedCase.customerId}</p></div><div><p className="text-xs uppercase tracking-wide text-muted-foreground">Issue</p><p className="font-medium">{selectedCase.issueType}</p></div></div><div className="rounded-lg border bg-muted/20 p-4"><p className="text-xs uppercase tracking-wide text-muted-foreground">Customer complaint</p><p className="mt-1 whitespace-pre-wrap">{selectedCase.description}</p></div>{selectedCase.resolution ? <div className="rounded-lg border p-4"><p className="text-xs uppercase tracking-wide text-muted-foreground">Previous decision</p><p className="mt-1 whitespace-pre-wrap">{selectedCase.resolution}</p></div> : null}<Textarea placeholder="Resolution note" value={resolutionDraft[selectedCase.id] ?? selectedCase.resolution ?? ""} onChange={(e) => setResolutionDraft((prev) => ({ ...prev, [selectedCase.id]: e.target.value }))} /><div className="flex flex-wrap gap-2"><Select defaultValue={selectedCase.status} onValueChange={(value) => { void update(selectedCase.id, value); setSelectedCase(null); }}><SelectTrigger className="w-44"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="open">Open</SelectItem><SelectItem value="under_review">Under review</SelectItem><SelectItem value="resolved">Resolved</SelectItem><SelectItem value="closed">Closed</SelectItem></SelectContent></Select><Button variant="outline" onClick={() => { void update(selectedCase.id, selectedCase.status); setSelectedCase(null); }}>Save note</Button></div><p className="text-xs text-muted-foreground">Existing authorised resolution controls only. No new compensation or refund policy is introduced here.</p></div></> : null}
         </DialogContent>
       </Dialog>
     </AdminLayout>

@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select";
 import { Link } from "react-router-dom";
 import AdminListPagination from "@/components/admin/AdminListPagination";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 type RankRow = {
   artisanId: number;
@@ -44,8 +45,9 @@ const CustomOrdersAdminPage = () => {
   const [statusFilter, setStatusFilter] = useState("all");
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(10);
   const [total, setTotal] = useState(0);
+  const [selectedRequest, setSelectedRequest] = useState<CustomOrderRecord | null>(null);
 
   const loadOrders = () => {
     setLoading(true);
@@ -309,55 +311,16 @@ const CustomOrdersAdminPage = () => {
             ) : visibleRows.length === 0 ? (
               <p className="text-sm text-muted-foreground">No custom orders match these filters.</p>
             ) : (
-              <div className="space-y-3">
-                {visibleRows.map((row) => (
-                  <div
-                    key={row.id}
-                    className="flex flex-wrap items-start justify-between gap-3 border rounded-lg p-3"
-                  >
-                    <div className="space-y-1 min-w-0">
-                      <p className="font-medium truncate">
-                        {row.artisanName || `Artisan ${row.artisanId}`}
-                      </p>
-                      <p className="text-sm text-muted-foreground line-clamp-2">
-                        {row.description || "No description"}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Customer: {row.customerName || row.customerId}
-                        {row.budget != null ? ` · Budget ₦${row.budget.toLocaleString()}` : ""}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {row.status === "in_review" && (
-                        <Button
-                          size="sm"
-                          data-testid="admin-send-custom-order"
-                          disabled={sendingId === row.id}
-                          onClick={() => void sendToArtisan(row.id)}
-                        >
-                          {sendingId === row.id ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            "Send to artisan"
-                          )}
-                        </Button>
-                      )}
-                      <Badge variant="outline" className="capitalize">
-                        {row.status === "in_review"
-                          ? "Needs review"
-                          : row.status === "pending"
-                            ? "With artisan"
-                            : row.status.replace("_", " ")}
-                      </Badge>
-                    </div>
-                  </div>
-                ))}
+              <div className="space-y-3"><div className="hidden overflow-x-auto rounded-lg border lg:block">
+                <table className="w-full text-left text-sm"><thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground"><tr><th className="px-4 py-3">Request</th><th className="px-4 py-3">Customer</th><th className="px-4 py-3">Artisan</th><th className="px-4 py-3">Budget</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Submitted</th><th className="px-4 py-3 text-right">Action</th></tr></thead><tbody className="divide-y">{visibleRows.map((row) => <tr key={row.id}><td className="max-w-[280px] px-4 py-3"><p className="font-medium">Request #{row.id}</p><p className="truncate text-xs text-muted-foreground">{row.description || "No description"}</p></td><td className="px-4 py-3">{row.customerName || `Customer #${row.customerId}`}</td><td className="px-4 py-3">{row.artisanName || `Artisan #${row.artisanId}`}</td><td className="px-4 py-3">{row.budget != null ? `₦${row.budget.toLocaleString()}` : "—"}</td><td className="px-4 py-3"><Badge variant="outline" className="capitalize">{row.status === "in_review" ? "Needs review" : row.status === "pending" ? "With artisan" : row.status.replace("_", " ")}</Badge></td><td className="px-4 py-3 text-xs text-muted-foreground">{row.createdAt ? new Date(row.createdAt).toLocaleDateString() : "—"}</td><td className="px-4 py-3 text-right"><Button size="sm" variant="outline" onClick={() => setSelectedRequest(row)}>View request</Button></td></tr>)}</tbody></table>
               </div>
+              <div className="grid gap-3 lg:hidden">{visibleRows.map((row) => <article key={row.id} className="rounded-lg border bg-card p-4"><div className="flex items-start justify-between gap-3"><div><p className="font-medium">Request #{row.id}</p><p className="text-xs text-muted-foreground">{row.createdAt ? new Date(row.createdAt).toLocaleDateString() : "—"}</p></div><Badge variant="outline" className="capitalize">{row.status.replace("_", " ")}</Badge></div><p className="mt-3 line-clamp-2 text-sm text-muted-foreground">{row.description || "No description"}</p><dl className="mt-3 grid grid-cols-2 gap-2 text-xs"><div><dt className="text-muted-foreground">Customer</dt><dd>{row.customerName || `#${row.customerId}`}</dd></div><div><dt className="text-muted-foreground">Artisan</dt><dd>{row.artisanName || `#${row.artisanId}`}</dd></div><div><dt className="text-muted-foreground">Budget</dt><dd>{row.budget != null ? `₦${row.budget.toLocaleString()}` : "—"}</dd></div></dl><Button className="mt-3 w-full" variant="outline" onClick={() => setSelectedRequest(row)}>View request</Button></article>)}</div></div>
             )}
             {total > 0 ? <AdminListPagination page={page} pageSize={pageSize} totalItems={total} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} /> : null}
           </CardContent>
         </Card>
       </div>
+      <Sheet open={!!selectedRequest} onOpenChange={(open) => !open && setSelectedRequest(null)}><SheetContent className="w-full overflow-y-auto sm:max-w-[560px]"><SheetHeader><SheetTitle>Custom order request</SheetTitle><SheetDescription>{selectedRequest ? `Request #${selectedRequest.id}` : ""}</SheetDescription></SheetHeader>{selectedRequest ? <div className="mt-6 space-y-5 text-sm"><div className="rounded-lg border bg-muted/20 p-4"><p className="text-xs uppercase tracking-wide text-muted-foreground">Description</p><p className="mt-1 whitespace-pre-wrap">{selectedRequest.description || "No description"}</p></div><div className="grid gap-3 sm:grid-cols-2"><div><p className="text-xs uppercase tracking-wide text-muted-foreground">Customer</p><p>{selectedRequest.customerName || `Customer #${selectedRequest.customerId}`}</p></div><div><p className="text-xs uppercase tracking-wide text-muted-foreground">Artisan</p><p>{selectedRequest.artisanName || `Artisan #${selectedRequest.artisanId}`}</p></div><div><p className="text-xs uppercase tracking-wide text-muted-foreground">Budget</p><p>{selectedRequest.budget != null ? `₦${selectedRequest.budget.toLocaleString()}` : "Not provided"}</p></div><div><p className="text-xs uppercase tracking-wide text-muted-foreground">Deadline</p><p>{selectedRequest.deadline ? new Date(selectedRequest.deadline).toLocaleDateString() : "Not provided"}</p></div></div>{selectedRequest.referenceImages?.length ? <div><p className="text-xs uppercase tracking-wide text-muted-foreground">Reference attachments</p><p>{selectedRequest.referenceImages.length} attachment(s) available</p></div> : null}{selectedRequest.artisanResponse ? <div className="rounded-lg border p-4"><p className="text-xs uppercase tracking-wide text-muted-foreground">Artisan response</p><p className="mt-1 whitespace-pre-wrap">{selectedRequest.artisanResponse}</p></div> : null}<div className="flex flex-wrap gap-2">{selectedRequest.status === "in_review" ? <Button disabled={sendingId === selectedRequest.id} onClick={() => { void sendToArtisan(selectedRequest.id); setSelectedRequest(null); }}>{sendingId === selectedRequest.id ? "Sending…" : "Send to artisan"}</Button> : null}</div></div> : null}</SheetContent></Sheet>
     </AdminLayout>
   );
 };

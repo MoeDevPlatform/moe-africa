@@ -33,3 +33,9 @@ Focused local checks passed with the redesign enabled on `http://127.0.0.1:8080`
 The latest focused correction adds Verification summary counts, explicit attached/unavailable file status, 10/20/50 pagination controls and an isolated 404 response check for the unavailable-file alert. It does not restore storage, alter review status or change simulator behavior.
 
 The consolidated usability pass also includes Custom Orders and Disputes in the route allowlist, adds category-to-product context, removes ordinary user-facing section keys and adds deterministic Test Order/Finance back destinations. These changes remain local and uncommitted; hosted acceptance and Product Owner review are still required.
+
+## Three-package structural pass (2026-12-31)
+
+Package A replaces the redesigned Test Orders' detached per-row controls with one accessible record-specific management drawer and compact references; Custom Orders requests now use a bounded management table with a detail drawer; Disputes provide structured desktop rows and compact mobile cases while retaining existing resolution handlers. Package B adds bounded 10/20/50 catalogue pagination to Section Details and replaces Behaviour's event badges with proportional event bars and a cohesive no-activity state. Package C standardizes Orders' default page size to 10 and separates Payment and Fulfilment columns, while adding structural regression assertions for the simulator drawer, Custom Orders table and settled Behaviour/Disputes views.
+
+`npm run build` and `git diff --check` pass. The isolated simulator Playwright test is currently blocked before page assertions by the development fixture login returning a non-2xx response; no hosted mutations were attempted. The broad authenticated route suite timed out while waiting on a hosted-backed route and is not treated as acceptance. Fresh screenshots for the new structural states remain pending authenticated fixture access.

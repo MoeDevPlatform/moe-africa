@@ -23,6 +23,7 @@ import {
   removeKeywordFrom,
 } from "@/lib/sectionKeywords";
 import { useAdminRedesign } from "@/lib/adminRedesign";
+import AdminListPagination from "@/components/admin/AdminListPagination";
 
 const SectionDetail = () => {
   const redesignEnabled = useAdminRedesign();
@@ -42,6 +43,9 @@ const SectionDetail = () => {
   const [savingKeywords, setSavingKeywords] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [algorithmItems, setAlgorithmItems] = useState<Array<{ id: string; name: string }>>([]);
+  const [cataloguePage, setCataloguePage] = useState(1);
+  const [cataloguePageSize, setCataloguePageSize] = useState(10);
+  const [workspace, setWorkspace] = useState<"curated" | "browse">("curated");
 
   const load = useCallback(() => {
     if (!sectionKey) return;
@@ -158,6 +162,8 @@ const SectionDetail = () => {
         })
       : catalogue.filter((c) => !q || c.label.toLowerCase().includes(q) || (c.artisanName || "").toLowerCase().includes(q));
   const curatedIds = new Set(items.map((i) => Number(i.itemId)));
+  const catalogueFiltered = visibleResults;
+  const catalogueVisible = catalogueFiltered.slice((cataloguePage - 1) * cataloguePageSize, cataloguePage * cataloguePageSize);
 
   const runSearch = async () => {
     if (query.trim().length < 2) return;
@@ -462,7 +468,8 @@ const SectionDetail = () => {
               </Card>
             )}
 
-            <Card>
+            {redesignEnabled ? <div className="flex flex-wrap gap-2 rounded-lg border bg-muted/20 p-1"><Button variant={workspace === "curated" ? "default" : "ghost"} onClick={() => setWorkspace("curated")}>Current curated items</Button><Button variant={workspace === "browse" ? "default" : "ghost"} onClick={() => setWorkspace("browse")}>Browse and add items</Button></div> : null}
+            <Card className={workspace === "browse" && redesignEnabled ? "hidden" : undefined}>
               <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle className="text-lg">Curated items</CardTitle>
                 <Button onClick={saveOrder} disabled={saving || items.length === 0}>
@@ -570,7 +577,7 @@ const SectionDetail = () => {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className={workspace === "browse" || !redesignEnabled ? undefined : "hidden"}>
               <CardHeader>
                 <CardTitle className="text-lg">
                   Add {itemType === "artisan" ? "artisan" : "product"}
@@ -578,12 +585,13 @@ const SectionDetail = () => {
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="flex gap-2">
-                  <Input
+                    <Input
                     data-testid={itemType === "artisan" ? "artisan-search" : "product-search"}
                     value={query}
                     onChange={(e) => {
                       setQuery(e.target.value);
                       setResults([]);
+                      setCataloguePage(1);
                     }}
                     placeholder={`Search ${itemType}s…`}
                     onKeyDown={(e) => {
@@ -610,7 +618,7 @@ const SectionDetail = () => {
                       No {itemType}s match. Press Search to look further.
                     </p>
                   )}
-                  {visibleResults.map((r) => {
+                  {catalogueVisible.map((r) => {
                     const already = curatedIds.has(r.id);
                     return (
                       <div
@@ -657,6 +665,7 @@ const SectionDetail = () => {
                     );
                   })}
                 </div>
+                {catalogueFiltered.length > 0 ? <AdminListPagination page={cataloguePage} pageSize={cataloguePageSize} totalItems={catalogueFiltered.length} onPageChange={setCataloguePage} onPageSizeChange={(size) => { setCataloguePageSize(size); setCataloguePage(1); }} pageSizes={[10, 20, 50]} label={itemType === "artisan" ? "artisans" : "products"} /> : null}
               </CardContent>
             </Card>
           </>

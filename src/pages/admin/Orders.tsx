@@ -106,7 +106,7 @@ const Orders = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(10);
   const [orders, setOrders] = useState<AdminOrderRow[]>([]);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
@@ -346,7 +346,8 @@ const Orders = () => {
                   <th className="px-4 py-3 font-semibold">Customer</th>
                   <th className="px-4 py-3 font-semibold">Artisan</th>
                   <th className="px-4 py-3 font-semibold">Amount</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3 font-semibold">Fulfilment</th>
+                  <th className="px-4 py-3 font-semibold">Payment</th>
                   <th className="px-4 py-3 text-right font-semibold">Actions</th>
                 </tr>
               </thead>
@@ -358,7 +359,8 @@ const Orders = () => {
                     <td className="px-4 py-4"><p>{order.customerName}</p><p className="mt-1 max-w-[14rem] truncate text-xs text-muted-foreground">{order.customerEmail}</p></td>
                     <td className="px-4 py-4">{order.providerName}</td>
                     <td className="px-4 py-4 whitespace-nowrap font-semibold">{formatPrice(order.price, order.currency)}</td>
-                    <td className="px-4 py-4"><div className="flex flex-wrap gap-1.5"><Badge className={statusBadgeClass(order.status)}>{order.status.replace("_", " ")}</Badge><Badge variant="outline" className={paymentBadgeClass(order.paymentStatus)}>{order.paymentStatus}</Badge></div></td>
+                    <td className="px-4 py-4"><Badge className={statusBadgeClass(order.status)}>{order.status.replace("_", " ")}</Badge></td>
+                    <td className="px-4 py-4"><Badge variant="outline" className={paymentBadgeClass(order.paymentStatus)}>{order.paymentStatus}</Badge></td>
                     <td className="px-4 py-4"><div className="flex justify-end"><Button variant="outline" size="sm" asChild><Link to={`/admin/orders/${order.id}`}>View order</Link></Button></div></td>
                   </tr>
                 ))}
