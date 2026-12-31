@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useAdminRedesign } from "@/lib/adminRedesign";
+import AdminContextBack from "@/components/admin/AdminContextBack";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Check, X, Loader2, Trash2 } from "lucide-react";
+import { Check, X, Loader2, Trash2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -226,11 +227,7 @@ const ArtisanDetailPage = () => {
   return (
     <AdminLayout>
       <div className={redesignEnabled ? "admin-page-redesign admin-artisan-detail-redesign space-y-6" : "space-y-6"}>
-        <Button asChild variant="ghost" size="sm" className="gap-2">
-          <Link to="/admin/artisans">
-            <ArrowLeft className="h-4 w-4" /> Back to artisans
-          </Link>
-        </Button>
+        <AdminContextBack fallback="/admin/artisans" label="Back to artisans" />
 
         {isLoading ? (
           <div className="space-y-4">

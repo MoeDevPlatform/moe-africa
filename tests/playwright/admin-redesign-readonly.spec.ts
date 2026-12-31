@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { adminLogin } from "../helpers/authFlows";
+import { authenticateOrderUi } from "../helpers/orderUiAuth";
 
 async function waitForSettled(page: import("@playwright/test").Page) {
   await expect(page.locator("main").first()).toBeVisible({ timeout: 30_000 });
@@ -242,7 +243,11 @@ test.describe("feature-flagged Admin redesign (read-only)", () => {
 
   test("flag disabled restores the existing shell", async ({ page }) => {
     test.skip(expectedState !== "disabled", "Run with VITE_ADMIN_REDESIGN_ENABLED=false");
-    await adminLogin(page);
+    if (process.env.PLAYWRIGHT_MOCK_AUTH === "1" || process.env.CI === "true") {
+      await authenticateOrderUi(page, { role: "admin", email: "admin@test.local", password: "password123" });
+    } else {
+      await adminLogin(page);
+    }
     for (const route of ["/admin/dashboard", "/admin/users", "/admin/products/performance", "/admin/orders?finance=overview"]) {
       await page.goto(route, { waitUntil: "domcontentloaded" });
       await expect(page.locator("[data-admin-redesign='disabled']")).toHaveCount(1);

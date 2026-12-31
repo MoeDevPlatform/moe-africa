@@ -32,6 +32,12 @@ Focused local checks passed with the redesign enabled on `http://127.0.0.1:8080`
 
 The latest focused correction adds Verification summary counts, explicit attached/unavailable file status, 10/20/50 pagination controls and an isolated 404 response check for the unavailable-file alert. It does not restore storage, alter review status or change simulator behavior.
 
+## Final closure pass (2026-12-31)
+
+Added `AdminContextBack` for deterministic detail-page fallbacks and reused it in User, Artisan, Product and Section details. The simulator fixture now runs in the existing isolated mock-auth mode and passes its record-specific drawer assertions. Current flag-off rollback also passes against a temporary local Vite instance using mock auth; the temporary server was stopped and the supported 8080 instance was not changed.
+
+Current evidence: `npm run build` PASS; `git diff --check` PASS; simulator UI fixture PASS with `PLAYWRIGHT_MOCK_AUTH=1`; flag-disabled shell regression PASS with the same isolated mode. Live authenticated regression remains dependent on the supported 8080 origin and authorised credentials. No production or hosted mutation was attempted.
+
 The consolidated usability pass also includes Custom Orders and Disputes in the route allowlist, adds category-to-product context, removes ordinary user-facing section keys and adds deterministic Test Order/Finance back destinations. These changes remain local and uncommitted; hosted acceptance and Product Owner review are still required.
 
 ## Three-package structural pass (2026-12-31)

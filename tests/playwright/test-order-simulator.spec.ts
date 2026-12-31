@@ -18,11 +18,11 @@ test.describe("safe test order simulator UI", () => {
 
     await page.goto("/admin/test-orders", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("test-orders-panel")).toBeVisible();
-    await expect(page.getByText("TEST-50-DEMO")).toBeVisible();
+    await expect(page.getByTestId("test-order-mobile-50").getByText("TEST-50-DEMO")).toBeVisible();
     await expect(page.locator("[aria-label^='Simulator controls']")).toHaveCount(0);
     await page.getByRole("button", { name: "Manage" }).click();
     await expect(page.getByTestId("test-order-management-drawer")).toBeVisible();
-    await expect(page.getByText("TEST-50-DEMO", { exact: true })).toBeVisible();
+    await expect(page.getByTestId("test-order-management-drawer").getByText("TEST-50-DEMO", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: /Customer order/ })).toHaveAttribute("href", "/marketplace/orders/50");
     await expect(page.getByRole("link", { name: /Artisan orders/ })).toHaveAttribute("href", "/artisan/dashboard?tab=orders&orderView=all");
     await expect(page.getByRole("button", { name: "Record simulated payout" })).toBeDisabled();

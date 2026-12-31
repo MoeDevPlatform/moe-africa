@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +16,7 @@ import {
   type AdminSectionItem,
 } from "@/lib/apiServices";
 import { toast } from "sonner";
-import { ArrowLeft, ChevronUp, GripVertical, Loader2, Plus, Trash2 } from "lucide-react";
+import { ChevronUp, GripVertical, Loader2, Plus, Trash2 } from "lucide-react";
 import {
   mergeKeywords,
   parseKeywordInput,
@@ -24,6 +24,7 @@ import {
 } from "@/lib/sectionKeywords";
 import { useAdminRedesign } from "@/lib/adminRedesign";
 import AdminListPagination from "@/components/admin/AdminListPagination";
+import AdminContextBack from "@/components/admin/AdminContextBack";
 
 const SectionDetail = () => {
   const redesignEnabled = useAdminRedesign();
@@ -363,11 +364,7 @@ const SectionDetail = () => {
     <AdminLayout>
       <div className={redesignEnabled ? "admin-page-redesign admin-section-detail-redesign space-y-6" : "space-y-6"}>
         <div className="flex items-start gap-4">
-          <Button variant="ghost" size="icon" asChild>
-            <Link to="/admin/sections">
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-          </Button>
+          <AdminContextBack fallback="/admin/sections" label="Back to sections" />
           <div className="flex-1">
             <h1 className="text-3xl font-display font-bold">
               {section?.label || sectionKey}

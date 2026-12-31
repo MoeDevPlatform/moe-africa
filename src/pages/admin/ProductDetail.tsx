@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useAdminRedesign } from "@/lib/adminRedesign";
+import AdminContextBack from "@/components/admin/AdminContextBack";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Check, X, Loader2, FileText, Trash2 } from "lucide-react";
+import { Check, X, Loader2, FileText, Trash2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -347,9 +348,7 @@ const ProductDetailPage = () => {
   return (
       <AdminLayout>
       <div className={redesignEnabled ? "admin-page-redesign admin-product-detail-redesign space-y-6" : "space-y-6"}>
-        <Button asChild variant="ghost" size="sm" className="gap-2">
-          <Link to="/admin/products"><ArrowLeft className="h-4 w-4" /> Back to products</Link>
-        </Button>
+        <AdminContextBack fallback="/admin/products" label="Back to products" />
 
         {isLoading ? (
           <div className="space-y-4">
