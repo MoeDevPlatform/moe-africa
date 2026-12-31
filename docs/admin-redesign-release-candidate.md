@@ -8,11 +8,14 @@ Release commit: `a731c5a16b837a41f51d722098bdd6e0bf5c0dc2` on `main`.
 
 This candidate contains the route-scoped Admin redesign corrections in `UserDetail.tsx` and the focused read-only regression coverage in `tests/playwright/admin-redesign-readonly.spec.ts`. Customer addresses are rendered as labelled fields instead of raw JSON. Finance query views, Order Details and Finance case routes remain held outside the redesign. Product Performance, User Details and Section Details receive mobile overflow assertions.
 
+The Dashboard command-centre package adds a marketplace overview hero, contextual quick actions, a compact attention queue and a verified marketplace-pulse panel while retaining existing revision, activity, curation and scoring data sources.
+
 ## Verification
 
 - `npm run build`: passed.
 - Redesign enabled (`VITE_ADMIN_REDESIGN_ENABLED=true`): focused route-isolation and responsive checks passed.
 - Redesign disabled (`VITE_ADMIN_REDESIGN_ENABLED=false`): rollback shell checks passed.
+- Dashboard desktop and mobile overflow checks: passed locally.
 - Screenshots are written to a local temporary directory only and are not part of the release candidate.
 
 ## Release controls

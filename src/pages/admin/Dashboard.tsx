@@ -15,6 +15,10 @@ import {
   MessageSquare,
   Activity,
   FileText,
+  ArrowRight,
+  CheckCircle2,
+  Clock3,
+  TrendingUp,
 } from "lucide-react";
 import {
   adminService,
@@ -255,10 +259,17 @@ const Dashboard = () => {
   return (
     <AdminLayout>
       <div className={redesignEnabled ? "admin-page-redesign admin-dashboard-redesign space-y-6" : "space-y-6"}>
-        <div>
-          <h1 className="text-3xl font-display font-bold text-foreground">Dashboard Overview</h1>
-          <p className="mt-1 text-muted-foreground">Marketplace activity and pending reviews</p>
-          {!redesignEnabled && <p className="text-xs text-muted-foreground/60 mt-1 font-mono">GET /admin/dashboard</p>}
+        <div className="admin-dashboard-hero grid gap-5 rounded-2xl border border-[#cbd9ce] bg-[#e8f0e9] p-5 md:grid-cols-[1fr_auto] md:items-end md:p-7">
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-[#587266]">Marketplace command centre</p>
+            <h1 className="text-3xl font-display font-bold text-foreground md:text-4xl">Good morning, Admin</h1>
+            <p className="mt-2 max-w-xl text-sm text-[#587266]">A focused view of marketplace health, review queues and the next actions that keep MOE moving.</p>
+            {!redesignEnabled && <p className="mt-1 text-xs text-muted-foreground/60 font-mono">GET /admin/dashboard</p>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild size="sm" className="bg-[#063d2c] hover:bg-[#0b513b]"><Link to="/admin/products"><Package className="mr-2 h-4 w-4" />Review products</Link></Button>
+            <Button asChild size="sm" variant="outline" className="border-[#9db7a5] bg-white/70"><Link to="/admin/artisans"><Users className="mr-2 h-4 w-4" />Manage artisans</Link></Button>
+          </div>
         </div>
 
         {error && !isLoading && (
@@ -272,7 +283,7 @@ const Dashboard = () => {
           </Card>
         )}
 
-        <div className="admin-kpi-grid grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <div className="admin-kpi-grid grid gap-6 md:grid-cols-2 lg:grid-cols-4" aria-label="Marketplace overview">
           {cards.map((stat) => (
             <Link key={stat.title} to={stat.href}>
               <Card className="border-border bg-card shadow-sm transition-shadow hover:shadow-md">
@@ -302,6 +313,25 @@ const Dashboard = () => {
             </Link>
           ))}
         </div>
+
+        <section className="admin-dashboard-priority grid gap-4 lg:grid-cols-[1.25fr_.75fr]" aria-label="Operational priorities">
+          <Card className="border-[#cbd9ce] bg-[#fffdf9] shadow-sm">
+            <CardHeader className="flex flex-row items-start justify-between gap-3 pb-3">
+              <div><CardTitle className="flex items-center gap-2 text-lg font-display"><Clock3 className="h-5 w-5 text-[#b7953e]" />Attention required</CardTitle><CardDescription>Work queues using the existing marketplace records.</CardDescription></div>
+              <span className="rounded-full bg-[#f7ead0] px-2.5 py-1 text-xs font-semibold text-[#765b1d]">{isLoading ? "—" : ((stats?.artisansByStatus.pending ?? 0) + (stats?.productsByStatus.pending ?? 0) + pendingRevisions.length + unreadMessages)} open</span>
+            </CardHeader>
+            <CardContent className="grid gap-2 sm:grid-cols-2">
+              <Link to="/admin/artisans?status=pending" className="group rounded-xl border border-[#d8ded8] bg-[#f7faf7] p-3 transition hover:border-[#9db7a5] hover:bg-[#eef5ef]"><div className="flex items-center justify-between"><span className="text-sm font-medium">Artisan approvals</span><ArrowRight className="h-4 w-4 text-[#587266] transition group-hover:translate-x-1" /></div><p className="mt-1 text-2xl font-display font-semibold">{isLoading ? "—" : stats?.artisansByStatus.pending ?? 0}</p><p className="text-xs text-[#587266]">Pending account reviews</p></Link>
+              <Link to="/admin/products?status=pending" className="group rounded-xl border border-[#d8ded8] bg-[#f7faf7] p-3 transition hover:border-[#9db7a5] hover:bg-[#eef5ef]"><div className="flex items-center justify-between"><span className="text-sm font-medium">Product approvals</span><ArrowRight className="h-4 w-4 text-[#587266] transition group-hover:translate-x-1" /></div><p className="mt-1 text-2xl font-display font-semibold">{isLoading ? "—" : stats?.productsByStatus.pending ?? 0}</p><p className="text-xs text-[#587266]">Pending catalogue reviews</p></Link>
+              <Link to="/admin/products?revisionStatus=pending" className="group rounded-xl border border-[#d8ded8] bg-[#f7faf7] p-3 transition hover:border-[#9db7a5] hover:bg-[#eef5ef]"><div className="flex items-center justify-between"><span className="text-sm font-medium">Product updates</span><ArrowRight className="h-4 w-4 text-[#587266] transition group-hover:translate-x-1" /></div><p className="mt-1 text-2xl font-display font-semibold">{isLoading ? "—" : pendingRevisions.length}</p><p className="text-xs text-[#587266]">Awaiting revision review</p></Link>
+              <Link to="/admin/messages" className="group rounded-xl border border-[#d8ded8] bg-[#f7faf7] p-3 transition hover:border-[#9db7a5] hover:bg-[#eef5ef]"><div className="flex items-center justify-between"><span className="text-sm font-medium">Unread messages</span><ArrowRight className="h-4 w-4 text-[#587266] transition group-hover:translate-x-1" /></div><p className="mt-1 text-2xl font-display font-semibold">{isLoading ? "—" : unreadMessages}</p><p className="text-xs text-[#587266]">Customer conversations</p></Link>
+            </CardContent>
+          </Card>
+          <Card className="border-[#cbd9ce] bg-[#063d2c] text-white shadow-sm">
+            <CardHeader className="pb-3"><CardTitle className="flex items-center gap-2 text-lg font-display text-white"><TrendingUp className="h-5 w-5 text-[#d9bd6a]" />Marketplace pulse</CardTitle><CardDescription className="text-[#c7d8cc]">Verified event activity from the last 24 hours.</CardDescription></CardHeader>
+            <CardContent>{eventsTeaser ? <div className="space-y-4"><div className="flex items-center justify-between border-b border-white/15 pb-3 text-xs text-[#c7d8cc]"><span>Total events</span><strong className="text-lg text-white">{eventsTeaser.last24h.toLocaleString()}</strong></div><div className="grid grid-cols-2 gap-3"><div className="rounded-lg bg-white/10 p-3"><p className="text-xs text-[#c7d8cc]">Product views</p><p className="mt-1 text-2xl font-display font-semibold">{eventsTeaser.productViews.toLocaleString()}</p></div><div className="rounded-lg bg-white/10 p-3"><p className="text-xs text-[#c7d8cc]">Searches</p><p className="mt-1 text-2xl font-display font-semibold">{eventsTeaser.searches.toLocaleString()}</p></div></div><Link to="/admin/behaviour" className="inline-flex items-center text-sm font-medium text-[#d9bd6a] hover:underline">Open behaviour analytics <ArrowRight className="ml-1 h-4 w-4" /></Link></div> : <p className="text-sm text-[#c7d8cc]">Marketplace event data is unavailable.</p>}</CardContent>
+          </Card>
+        </section>
 
         <div className="grid gap-6 md:grid-cols-2">
           <Card className="border-border bg-card">

@@ -71,6 +71,11 @@ test.describe("feature-flagged Admin redesign (read-only)", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await page.screenshot({ path: screenshotPath("moe-admin-redesign-users-mobile.png"), fullPage: true });
 
+    await page.goto("/admin/dashboard", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".admin-dashboard-redesign")).toBeVisible();
+    await waitForSettled(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
     await page.goto("/admin/products/performance", { waitUntil: "domcontentloaded" });
     await expect(page.locator(".admin-product-performance-redesign")).toBeVisible();
     await waitForSettled(page);
