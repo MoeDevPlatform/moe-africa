@@ -132,7 +132,7 @@ const Sections = () => {
                             Updated {new Date(s.updatedAt).toLocaleString()}
                           </p>
                         )}
-                        <p className="text-xs font-mono text-muted-foreground/70">{s.sectionKey}</p>
+                        <p className="text-xs font-medium text-primary">Manage section →</p>
                       </CardContent>
                     </Card>
                   </Link>

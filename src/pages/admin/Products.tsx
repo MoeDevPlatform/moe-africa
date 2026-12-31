@@ -122,7 +122,7 @@ const Products = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [pageSize, setPageSize] = useState(20);
   const [statusFilter, setStatusFilter] = useState<ProductStatus | "all">(initialStatus);
-  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState(() => params.get("category") || "all");
   const [audienceStatusFilter, setAudienceStatusFilter] = useState<"all" | "needs_review" | "classified">("all");
   const initialRevisionFilter = params.get("revisionStatus");
   const [revisionFilter, setRevisionFilter] = useState<"all" | "pending" | "none">(
@@ -508,6 +508,7 @@ const Products = () => {
             <p className="mt-1 text-muted-foreground">
               Approve, reject, draft, or permanently delete products — including in bulk
             </p>
+            {categoryFilter !== "all" ? <Link to="/admin/categories" className="mt-2 inline-flex items-center text-sm font-medium text-primary hover:underline">← Back to categories · {categoryFilter.replace(/_/g, " ")}</Link> : null}
           </div>
           <Button data-testid="add-product-btn" onClick={() => setAddOpen(true)} className="gap-2">
             <Plus className="h-4 w-4" />

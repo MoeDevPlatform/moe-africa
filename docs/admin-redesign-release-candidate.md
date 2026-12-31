@@ -31,3 +31,5 @@ The current uncommitted development pass extends the route allowlist to `/admin/
 Focused local checks passed with the redesign enabled on `http://127.0.0.1:8080` against the hosted API, including desktop/mobile rendering, Test Orders create-dialog cancellation, Verification review-sheet cancellation and 390px overflow. The endpoint limitations and missing-document storage issue remain open. These changes are not committed, pushed or deployed; the release candidate document must be updated with the eventual commit before any release promotion.
 
 The latest focused correction adds Verification summary counts, explicit attached/unavailable file status, 10/20/50 pagination controls and an isolated 404 response check for the unavailable-file alert. It does not restore storage, alter review status or change simulator behavior.
+
+The consolidated usability pass also includes Custom Orders and Disputes in the route allowlist, adds category-to-product context, removes ordinary user-facing section keys and adds deterministic Test Order/Finance back destinations. These changes remain local and uncommitted; hosted acceptance and Product Owner review are still required.

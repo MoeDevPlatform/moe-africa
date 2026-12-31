@@ -475,6 +475,13 @@
   font-size: 1.05rem;
   font-weight: 700;
 }
+/* Keep primary search controls readable while secondary filters wrap. */
+.admin-shell-hybrid .admin-page-redesign :is(input[data-testid$="-search"], input[aria-label^="Search"], input[placeholder^="Search"]) { min-width: min(320px, 100%); }
+.admin-shell-hybrid .admin-products-redesign input[data-testid="admin-product-search"],
+.admin-shell-hybrid .admin-artisans-redesign input[data-testid="admin-artisan-search"],
+.admin-shell-hybrid .admin-users-redesign input[placeholder*="Search name"],
+.admin-shell-hybrid .admin-custom-orders-redesign input[data-testid="admin-custom-order-search"],
+.admin-shell-hybrid .admin-disputes-redesign input[data-testid="admin-disputes-search"] { flex: 1 1 400px; width: min(100%, 520px); }
 .admin-shell-hybrid .admin-user-detail-redesign,
 .admin-shell-hybrid .admin-artisan-detail-redesign,
 .admin-shell-hybrid .admin-product-detail-redesign,

@@ -19,6 +19,7 @@ export const isAdminRedesignRoute = (pathname: string, search = "") => {
   if (pathname === "/admin/categories" || pathname === "/admin/sections" || pathname.startsWith("/admin/sections/")) return true;
   if (pathname === "/admin/behaviour" || pathname === "/admin/messages" || pathname.startsWith("/admin/messages/")) return true;
   if (pathname === "/admin/verification" || pathname === "/admin/test-orders") return true;
+  if (pathname === "/admin/custom-orders" || pathname === "/admin/disputes") return true;
   if (pathname === "/admin/settings") return true;
   void search;
   return false;

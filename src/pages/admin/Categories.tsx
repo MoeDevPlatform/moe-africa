@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { Link } from "react-router-dom";
 import { useAdminRedesign } from "@/lib/adminRedesign";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -341,10 +342,8 @@ const Categories = () => {
                     <div className={`flex h-14 w-14 items-center justify-center rounded-xl ${color} text-3xl transition-transform duration-300 group-hover:scale-110`}>
                       <Icon className="h-7 w-7 text-foreground" />
                     </div>
-                    <div>
-                      <h3 className="text-lg font-semibold text-foreground">
-                        {category.label}
-                      </h3>
+                    <Link to={`/admin/products?category=${encodeURIComponent(category.slug)}`} onClick={(event) => event.stopPropagation()} className="min-w-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <h3 className="text-lg font-semibold text-foreground">{category.label}</h3>
                       {category.products === null ? (
                         <div className="mt-1 h-4 w-20 rounded bg-muted animate-pulse" aria-label="Loading product count" />
                       ) : (
@@ -352,7 +351,8 @@ const Categories = () => {
                           {category.products} {category.products === 1 ? "product" : "products"}
                         </p>
                       )}
-                    </div>
+                      <span className="mt-2 inline-flex text-xs font-medium text-primary">View category products →</span>
+                    </Link>
                   </div>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>

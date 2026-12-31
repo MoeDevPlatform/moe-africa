@@ -92,15 +92,14 @@ const TestOrders = () => {
 
   const simulatorControls = (order: TestOrderSummary) => {
     const recorded = order.transfers.find((transfer) => transfer.status === "recorded");
-    return <div className="flex flex-wrap items-center gap-2 border-t pt-3" aria-label={`Simulator controls for ${order.testReference}`}>
+    return <div className="mt-3 rounded-lg border bg-muted/20 p-3" aria-label={`Simulator controls for ${order.testReference}`}><div className="mb-2 flex items-center justify-between gap-2"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Manage simulation · {order.testReference}</p><Badge variant="outline">Simulator only</Badge></div><div className="flex flex-wrap items-center gap-2">
       <Button variant="outline" size="sm" asChild><Link to={`/marketplace/orders/${order.id}`}>Customer order <ExternalLink className="ml-1 h-3 w-3" /></Link></Button>
       <Button variant="outline" size="sm" asChild><Link to="/artisan/dashboard?tab=orders&orderView=all">Artisan orders <ExternalLink className="ml-1 h-3 w-3" /></Link></Button>
       <Button variant="outline" size="sm" asChild><Link to="/admin/orders">Admin orders <ExternalLink className="ml-1 h-3 w-3" /></Link></Button>
       <Button size="sm" disabled={busy || order.initialPayoutStatus !== "amount_approved"} onClick={() => mutate(() => testOrdersService.recordPayout(order.id), "Simulated payout recorded")}>Record simulated payout</Button>
       <Button size="sm" disabled={busy || !recorded} onClick={() => recorded && mutate(() => testOrdersService.verifyPayout(order.id, recorded.id), "Simulated payout independently verified")}>Verify recorded payout</Button>
       <Select onValueChange={(scenario) => mutate(() => testOrdersService.setTimeScenario(order.id, scenario), "Test-time scenario applied")}><SelectTrigger className="w-[240px]"><SelectValue placeholder="Apply test-time scenario" /></SelectTrigger><SelectContent><SelectItem value="readiness_24h_due">24h readiness deadline due</SelectItem><SelectItem value="production_overdue">Production overdue</SelectItem><SelectItem value="delivery_review_72h_due">72h delivery review due</SelectItem></SelectContent></Select>
-      <Button variant="ghost" size="icon" disabled={busy} aria-label="Clean up test order" onClick={() => mutate(() => testOrdersService.cleanup(order.id), "Test order cleaned up")}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-    </div>;
+      <Button variant="ghost" size="icon" disabled={busy} aria-label="Clean up test order" onClick={() => mutate(() => testOrdersService.cleanup(order.id), "Test order cleaned up")}><Trash2 className="h-4 w-4 text-destructive" /></Button></div></div>;
   };
 
   if (allowed === false) {

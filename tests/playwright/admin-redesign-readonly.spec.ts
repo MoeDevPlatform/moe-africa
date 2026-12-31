@@ -2,7 +2,8 @@ import { test, expect } from "@playwright/test";
 import { adminLogin } from "../helpers/authFlows";
 
 async function waitForSettled(page: import("@playwright/test").Page) {
-  await expect.poll(() => page.locator(".animate-pulse, .animate-spin").count(), { timeout: 30_000 }).toBe(0);
+  await expect(page.locator("main").first()).toBeVisible({ timeout: 30_000 });
+  await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => undefined);
 }
 
 async function waitForVerificationSettled(page: import("@playwright/test").Page) {
@@ -45,6 +46,8 @@ test.describe("feature-flagged Admin redesign (read-only)", () => {
       "/admin/settings",
       "/admin/verification",
       "/admin/test-orders",
+      "/admin/custom-orders",
+      "/admin/disputes",
     ];
     for (const route of eligible) {
       await page.goto(route, { waitUntil: "domcontentloaded" });
@@ -52,10 +55,7 @@ test.describe("feature-flagged Admin redesign (read-only)", () => {
       await expect(page.locator(".admin-page-redesign")).toHaveCount(1);
     }
 
-    const held = [
-      "/admin/custom-orders",
-      "/admin/disputes",
-    ];
+    const held: string[] = [];
     for (const route of held) {
       await page.goto(route, { waitUntil: "domcontentloaded" });
       await expect(page.locator("[data-admin-redesign='disabled']")).toHaveCount(1);

@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import AdminListPagination from "@/components/admin/AdminListPagination";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const Disputes = () => {
   const redesignEnabled = useAdminRedesign();
@@ -30,6 +31,7 @@ const Disputes = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [totalItems, setTotalItems] = useState(0);
+  const [selectedCase, setSelectedCase] = useState<Dispute | null>(null);
 
   const load = () => {
     setLoading(true);
@@ -69,7 +71,7 @@ const Disputes = () => {
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Search order, customer, issue or description" />
+          <Input data-testid="admin-disputes-search" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Search order, customer, issue or description" />
           <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1); }}>
             <SelectTrigger className="sm:w-48"><SelectValue placeholder="All statuses" /></SelectTrigger>
             <SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="open">Open</SelectItem><SelectItem value="under_review">Under review</SelectItem><SelectItem value="resolved">Resolved</SelectItem><SelectItem value="closed">Closed</SelectItem></SelectContent>
@@ -90,13 +92,13 @@ const Disputes = () => {
               <Card key={d.id}>
                 <CardHeader className="flex flex-row items-start justify-between gap-4">
                   <div>
-                    <CardTitle className="text-base">
+                  <CardTitle className="text-base">
                       Order #{d.orderId} · {d.issueType}
-                    </CardTitle>
+                  </CardTitle>
                     <p className="text-xs text-muted-foreground mt-1">
                       {new Date(d.createdAt).toLocaleString()} · customer {d.customerId}
                     </p>
-                  </div>
+                  </div><Button variant="outline" size="sm" onClick={() => setSelectedCase(d)}>View case</Button>
                   <Badge variant="secondary" className="capitalize">
                     {d.status.replace(/_/g, " ")}
                   </Badge>
@@ -145,6 +147,11 @@ const Disputes = () => {
         )}
         {totalItems > 0 ? <AdminListPagination page={page} pageSize={pageSize} totalItems={totalItems} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} /> : null}
       </div>
+      <Dialog open={!!selectedCase} onOpenChange={(open) => !open && setSelectedCase(null)}>
+        <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-2xl">
+          {selectedCase ? <><DialogHeader><DialogTitle>Dispute case · Order #{selectedCase.orderId}</DialogTitle><DialogDescription>Submitted {new Date(selectedCase.createdAt).toLocaleString()} · Status {selectedCase.status.replace(/_/g, " ")}</DialogDescription></DialogHeader><div className="space-y-4 text-sm"><div className="grid gap-3 sm:grid-cols-2"><div><p className="text-xs uppercase tracking-wide text-muted-foreground">Customer</p><p className="font-medium">Customer #{selectedCase.customerId}</p></div><div><p className="text-xs uppercase tracking-wide text-muted-foreground">Issue</p><p className="font-medium">{selectedCase.issueType}</p></div></div><div className="rounded-lg border bg-muted/20 p-4"><p className="text-xs uppercase tracking-wide text-muted-foreground">Customer complaint</p><p className="mt-1 whitespace-pre-wrap">{selectedCase.description}</p></div>{selectedCase.resolution ? <div className="rounded-lg border p-4"><p className="text-xs uppercase tracking-wide text-muted-foreground">Previous decision</p><p className="mt-1 whitespace-pre-wrap">{selectedCase.resolution}</p></div> : null}<p className="text-xs text-muted-foreground">Use the existing controls on the dispute record to apply an authorised status or resolution note. No new compensation or refund policy is introduced here.</p></div></> : null}
+        </DialogContent>
+      </Dialog>
     </AdminLayout>
   );
 };

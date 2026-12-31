@@ -30,6 +30,7 @@
 - Document Verification uses the shared identity/status/review pattern and a structured review sheet. Missing or inaccessible stored files are presented as unavailable with an actionable explanation; no placeholder document, fabricated preview or status transition is introduced.
 - These are route-scoped presentation rules only. Simulator authorization, storage/proxy behavior, review permissions, audit history and all backend contracts remain authoritative. Exact spacing and token changes beyond the existing Admin foundation remain provisional.
 - Verification queues use a 10-record default with 10/20/50 controls where the assembled queue supports client pagination; summary counts and explicit file-availability labels make pending work scannable without implying that a missing stored object was reviewed successfully.
+- Custom Orders and Disputes use the same compact search/filter and responsive record language as other operational pages. Case actions remain in their existing controls; the dispute detail dialog is informational and does not introduce refund or compensation policy. Category cards navigate to the existing filtered Products workspace, and detail pages expose deterministic in-app back links rather than relying only on browser history.
 
 ## Admin redesign implementation standard
 - Eligible Admin lists render one responsive presentation per breakpoint: desktop tables at `min-width: 640px`, mobile record lists below that breakpoint. Empty, loading and error states belong to the active presentation only.
