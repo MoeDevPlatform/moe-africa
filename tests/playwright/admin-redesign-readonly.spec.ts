@@ -11,7 +11,7 @@ test.describe("feature-flagged Admin redesign (read-only)", () => {
   test.describe.configure({ timeout: 120_000 });
   const expectedState = process.env.ADMIN_REDESIGN_EXPECTED ?? "enabled";
 
-  test("keeps eligible pages redesigned and held workflows unchanged", async ({ page }) => {
+  test("keeps approved pages redesigned and held workflows unchanged", async ({ page }) => {
     test.skip(expectedState !== "enabled", "Run with the redesign flag enabled");
     await adminLogin(page);
 
@@ -26,6 +26,13 @@ test.describe("feature-flagged Admin redesign (read-only)", () => {
       "/admin/products/performance",
       "/admin/artisans/performance",
       "/admin/artisans/scores",
+      "/admin/orders",
+      "/admin/orders?finance=overview",
+      "/admin/orders?finance=pending",
+      "/admin/orders?finance=verification",
+      "/admin/orders?finance=history",
+      "/admin/orders/1",
+      "/admin/orders/1?financeCase=1",
       "/admin/categories",
       "/admin/sections",
       "/admin/sections/featured_picks",
@@ -40,13 +47,6 @@ test.describe("feature-flagged Admin redesign (read-only)", () => {
     }
 
     const held = [
-      "/admin/orders",
-      "/admin/orders?finance=overview",
-      "/admin/orders?finance=pending",
-      "/admin/orders?finance=verification",
-      "/admin/orders?finance=history",
-      "/admin/orders/1",
-      "/admin/orders/1?financeCase=1",
       "/admin/custom-orders",
       "/admin/disputes",
       "/admin/verification",
@@ -96,6 +96,23 @@ test.describe("feature-flagged Admin redesign (read-only)", () => {
     await waitForSettled(page);
     await page.screenshot({ path: screenshotPath("moe-admin-redesign-behaviour-desktop.png"), fullPage: true });
 
+    await page.goto("/admin/orders", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".admin-orders-redesign")).toBeVisible();
+    await waitForSettled(page);
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-orders-desktop.png"), fullPage: true });
+    await page.goto("/admin/orders?finance=overview", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".admin-finance-queues-redesign")).toBeVisible();
+    await waitForSettled(page);
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-finance-overview-desktop.png"), fullPage: true });
+    await page.goto("/admin/orders/1", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".admin-order-details-redesign")).toBeVisible();
+    await waitForSettled(page);
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-order-details-desktop.png"), fullPage: true });
+    await page.goto("/admin/orders/1?financeCase=1", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".admin-order-details-redesign")).toBeVisible();
+    await waitForSettled(page);
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-finance-case-desktop.png"), fullPage: true });
+
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/admin/users/1", { waitUntil: "domcontentloaded" });
     await expect(page.locator(".admin-user-detail-redesign")).toBeVisible();
@@ -107,6 +124,27 @@ test.describe("feature-flagged Admin redesign (read-only)", () => {
     await expect(page.locator(".admin-section-detail-redesign")).toBeVisible();
     await waitForSettled(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+    await page.goto("/admin/orders", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".admin-orders-redesign")).toBeVisible();
+    await waitForSettled(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-orders-mobile.png"), fullPage: true });
+    await page.goto("/admin/orders?finance=overview", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".admin-finance-queues-redesign")).toBeVisible();
+    await waitForSettled(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-finance-overview-mobile.png"), fullPage: true });
+    await page.goto("/admin/orders/1", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".admin-order-details-redesign")).toBeVisible();
+    await waitForSettled(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-order-details-mobile.png"), fullPage: true });
+    await page.goto("/admin/orders/1?financeCase=1", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".admin-order-details-redesign")).toBeVisible();
+    await waitForSettled(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await page.screenshot({ path: screenshotPath("moe-admin-redesign-finance-case-mobile.png"), fullPage: true });
 
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto("/admin/dashboard", { waitUntil: "domcontentloaded" });

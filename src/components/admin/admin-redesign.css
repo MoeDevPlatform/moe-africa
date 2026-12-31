@@ -338,6 +338,77 @@
   .admin-shell-hybrid .admin-dashboard-redesign .admin-secondary-insights > .grid { grid-column: auto; }
 }
 .admin-shell-hybrid .admin-context-bar a { color: var(--admin-forest); font-weight: 700; text-decoration: none; }
+
+/* Orders and Finance presentation pass. Business state and handlers remain in
+   their existing pages; these rules only improve density and hierarchy. */
+.admin-shell-hybrid .admin-orders-redesign > :first-child {
+  background: linear-gradient(120deg, #e8f0e9 0%, #fffdf9 72%);
+  border: 1px solid #cbd9ce;
+  border-radius: 1rem;
+  padding: 1.25rem 1.5rem;
+}
+.admin-shell-hybrid .admin-orders-redesign > :first-child > div:last-child {
+  border: 1px solid #cbd9ce;
+  border-radius: .75rem;
+  padding: .25rem;
+  background: rgba(255, 253, 249, .72);
+}
+.admin-shell-hybrid .admin-orders-redesign > :first-child > div:last-child button { min-height: 2.25rem; }
+.admin-shell-hybrid .admin-orders-redesign .admin-order-filters {
+  border: 1px solid var(--admin-border);
+  border-radius: .9rem;
+  background: rgba(255, 253, 249, .8);
+  padding: .75rem;
+}
+.admin-shell-hybrid .admin-orders-redesign [data-testid="admin-finance-context"] {
+  border-color: #cbd9ce;
+  background: #e8f0e9;
+  color: #315b48;
+}
+.admin-shell-hybrid .admin-orders-redesign > .space-y-4 > div {
+  border-color: #cbd9ce;
+  border-radius: .9rem;
+  box-shadow: 0 4px 14px rgba(6, 61, 44, .045);
+}
+.admin-shell-hybrid .admin-orders-redesign > .space-y-4 > div > div { padding: 1rem 1.1rem; }
+.admin-shell-hybrid .admin-orders-redesign > .space-y-4 > div h3 { color: var(--admin-forest-deep); font-size: 1rem; }
+.admin-shell-hybrid .admin-orders-redesign .finance-case-row {
+  border-color: #d8ded8;
+  border-radius: .75rem;
+  background: #fffdf9;
+  box-shadow: 0 3px 10px rgba(6, 61, 44, .035);
+}
+.admin-shell-hybrid .admin-orders-redesign .admin-orders-legacy-list { display: none; }
+.admin-orders-table-disabled,
+.admin-orders-mobile-list-disabled { display: none !important; }
+.admin-shell-hybrid .admin-finance-queues-redesign > div:first-child {
+  border-bottom: 1px solid var(--admin-border);
+  padding-bottom: .75rem;
+}
+.admin-shell-hybrid .admin-finance-queues-redesign > .p-4 {
+  border-color: #cbd9ce;
+  border-radius: .9rem;
+  box-shadow: 0 4px 14px rgba(6, 61, 44, .045);
+}
+.admin-shell-hybrid .admin-order-details-redesign > :first-child {
+  border-bottom: 1px solid var(--admin-border);
+  padding-bottom: 1rem;
+}
+.admin-shell-hybrid .admin-order-details-redesign > .grid > div {
+  border-color: #d8ded8;
+  border-radius: .9rem;
+  box-shadow: 0 4px 14px rgba(6, 61, 44, .045);
+}
+.admin-shell-hybrid .admin-order-details-redesign > .grid:first-of-type > div { background: #fffdf9; }
+.admin-shell-hybrid .admin-order-details-redesign .border-l-2 { border-color: #b7953e; }
+@media (max-width: 639px) {
+  .admin-shell-hybrid .admin-orders-redesign > :first-child { padding: 1rem; }
+  .admin-shell-hybrid .admin-orders-redesign > :first-child > div:last-child { display: grid; grid-template-columns: 1fr; }
+  .admin-shell-hybrid .admin-orders-redesign > .space-y-4 > div > div { padding: .9rem; }
+  .admin-shell-hybrid .admin-orders-redesign .finance-case-row { align-items: stretch; }
+  .admin-shell-hybrid .admin-orders-redesign .finance-case-row > div:last-child { width: 100%; }
+  .admin-shell-hybrid .admin-orders-redesign .finance-case-row > div:last-child > * { flex: 1 1 auto; }
+}
 @media (max-width: 1023px) {
   .admin-shell-hybrid aside { box-shadow: 18px 0 45px rgba(6,61,44,.16); }
   .admin-shell-hybrid main { overflow-x: hidden; }

@@ -202,7 +202,7 @@ const Orders = () => {
               {financeMode ? "Read-only oversight of funding, transfer and verification queues" : "Review and manage customer orders"}
             </p>
           </div>
-          <div className="flex gap-2">
+          {financeMode ? <div className="rounded-lg border border-primary/20 bg-card px-3 py-2 text-sm font-medium text-primary">Finance queues</div> : <div className="flex gap-2">
             <Button
               type="button"
               size="sm"
@@ -230,7 +230,7 @@ const Orders = () => {
             >
               Production & quality
             </Button>
-          </div>
+          </div>}
         </div>
 
         {financeMode ? (
@@ -316,11 +316,11 @@ const Orders = () => {
         </div>
 
         {/* States */}
-        {section === "orders" && loading ? (
+        {!financeMode && section === "orders" && loading ? (
           <div className="flex items-center justify-center py-20 text-muted-foreground">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading orders...
           </div>
-        ) : section === "orders" && error ? (
+        ) : !financeMode && section === "orders" && error ? (
           <Card>
             <CardContent className="p-10 text-center">
               <p className="text-destructive">{error}</p>
@@ -329,14 +329,54 @@ const Orders = () => {
               </Button>
             </CardContent>
           </Card>
-        ) : section === "orders" && orders.length === 0 ? (
+        ) : !financeMode && section === "orders" && orders.length === 0 ? (
           <Card>
             <CardContent className="p-10 text-center text-muted-foreground">
               No orders found.
             </CardContent>
           </Card>
-        ) : section === "orders" ? (
-          <div className="space-y-4">
+        ) : !financeMode && section === "orders" ? (
+          <>
+          <div className={`admin-orders-table ${redesignEnabled ? "" : "admin-orders-table-disabled"} hidden lg:block overflow-x-auto rounded-xl border border-border bg-card shadow-sm`}>
+            <table className="w-full text-left text-sm" data-testid="admin-orders-table">
+              <thead className="border-b border-border bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3 font-semibold">Order</th>
+                  <th className="px-4 py-3 font-semibold">Product</th>
+                  <th className="px-4 py-3 font-semibold">Customer</th>
+                  <th className="px-4 py-3 font-semibold">Artisan</th>
+                  <th className="px-4 py-3 font-semibold">Amount</th>
+                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3 text-right font-semibold">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {orders.map((order) => (
+                  <tr key={order.id} className="align-top transition-colors hover:bg-muted/20" data-testid={`admin-order-row-${order.id}`}>
+                    <td className="px-4 py-4"><Link className="font-semibold text-primary hover:underline" to={`/admin/orders/${order.id}`}>{order.orderNumber}</Link><p className="mt-1 text-xs text-muted-foreground">{new Date(order.createdAt).toLocaleDateString()}</p></td>
+                    <td className="px-4 py-4"><p className="font-medium">{order.productName}</p><p className="mt-1 text-xs text-muted-foreground">{order.isTestOrder ? "Simulated test order" : "Marketplace order"}</p></td>
+                    <td className="px-4 py-4"><p>{order.customerName}</p><p className="mt-1 max-w-[14rem] truncate text-xs text-muted-foreground">{order.customerEmail}</p></td>
+                    <td className="px-4 py-4">{order.providerName}</td>
+                    <td className="px-4 py-4 whitespace-nowrap font-semibold">{formatPrice(order.price, order.currency)}</td>
+                    <td className="px-4 py-4"><div className="flex flex-wrap gap-1.5"><Badge className={statusBadgeClass(order.status)}>{order.status.replace("_", " ")}</Badge><Badge variant="outline" className={paymentBadgeClass(order.paymentStatus)}>{order.paymentStatus}</Badge></div></td>
+                    <td className="px-4 py-4"><div className="flex justify-end gap-1"><Button variant="outline" size="sm" asChild><Link to={`/admin/orders/${order.id}`}>View</Link></Button><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Actions for ${order.orderNumber}`} disabled={updatingId === order.id}>{updatingId === order.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreVertical className="h-4 w-4" />}</Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-56"><DropdownMenuLabel>Set status</DropdownMenuLabel>{ORDER_STATUSES.map((s) => <DropdownMenuItem key={s} disabled={s === order.status} onClick={() => handleUpdate(order.id, { status: s })} className="capitalize">{s.replace("_", " ")}</DropdownMenuItem>)}<DropdownMenuSeparator /><DropdownMenuLabel>Payment status</DropdownMenuLabel>{PAYMENT_STATUSES.map((p) => <DropdownMenuItem key={p} disabled={p === order.paymentStatus} onClick={() => handleUpdate(order.id, { paymentStatus: p })} className="capitalize">{p}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu></div></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className={`admin-orders-mobile-list ${redesignEnabled ? "" : "admin-orders-mobile-list-disabled"} grid gap-3 lg:hidden`}>
+            {orders.map((order) => (
+              <Card key={order.id} className="border-border bg-card shadow-sm" data-testid={`admin-order-mobile-${order.id}`}>
+                <CardContent className="space-y-3 p-4">
+                  <div className="flex items-start justify-between gap-3"><div><Link className="font-semibold text-primary hover:underline" to={`/admin/orders/${order.id}`}>{order.orderNumber}</Link><p className="mt-1 text-xs text-muted-foreground">{new Date(order.createdAt).toLocaleDateString()}</p></div><Button variant="outline" size="sm" asChild><Link to={`/admin/orders/${order.id}`}>View</Link></Button></div>
+                  <div><p className="font-medium">{order.productName}</p><p className="text-sm text-muted-foreground">{order.customerName} · {order.providerName}</p></div>
+                  <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">{formatPrice(order.price, order.currency)}</span><span className="flex flex-wrap gap-1.5"><Badge className={statusBadgeClass(order.status)}>{order.status.replace("_", " ")}</Badge><Badge variant="outline" className={paymentBadgeClass(order.paymentStatus)}>{order.paymentStatus}</Badge></span></div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <div className="admin-orders-legacy-list space-y-4">
             {orders.map((order) => (
               <Card
                 key={order.id}
@@ -448,10 +488,11 @@ const Orders = () => {
               </Card>
             ))}
           </div>
+          </>
         ) : null}
 
         {/* Pagination */}
-        {redesignEnabled && section === "orders" && !loading && !error && orders.length > 0 && (
+        {redesignEnabled && !financeMode && section === "orders" && !loading && !error && orders.length > 0 && (
           <AdminListPagination
             page={page}
             pageSize={pageSize}
