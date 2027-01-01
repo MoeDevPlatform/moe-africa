@@ -7,6 +7,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import logo from "@/assets/logo.png";
+import NotificationCenter from "@/components/marketplace/NotificationCenter";
 import "./seller-centre.css";
 
 export type SellerNavTab = "overview" | "products" | "orders" | "custom-orders" | "inquiries" | "verification" | "performance" | "earnings" | "profile";
@@ -90,7 +91,8 @@ const SellerLayout = ({ enabled = true, profile, activeTab, onTabChange, onAddPr
       {navGroups.map((group) => <div className="seller-nav-group" key={group.label}>
         <p className="seller-nav-label">{group.label}</p>
         {group.items.map((item) => {
-          const active = activeTab === item.tab && (!item.orderView || new URLSearchParams(location.search).get("orderView") === item.orderView);
+          const currentOrderView = new URLSearchParams(location.search).get("orderView");
+          const active = activeTab === item.tab && (!item.orderView ? !(item.tab === "orders" && currentOrderView === "completed") : currentOrderView === item.orderView);
           const Icon = item.icon;
           return <button key={`${group.label}-${item.label}`} type="button" className={`seller-nav-item ${active ? "is-active" : ""}`} aria-current={active ? "page" : undefined} onClick={() => selectTab(item.tab, item.orderView)}><Icon className="h-4 w-4" aria-hidden="true" /><span>{item.label}</span></button>;
         })}
@@ -105,15 +107,15 @@ const SellerLayout = ({ enabled = true, profile, activeTab, onTabChange, onAddPr
       <div className="seller-brand"><img src={logo} alt="MOE" /><span>Seller Centre</span></div>
       <div className="seller-identity"><div className="seller-avatar">{avatar ? <img src={avatar} alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} /> : initials(businessName)}</div><div className="min-w-0"><strong>{businessName}</strong><span>{profile?.verified ? "Verified artisan" : profile?.status || "Artisan account"}</span></div></div>
       <div className="seller-sidebar-scroll">{renderNav()}</div>
-      <div className="seller-sidebar-footer"><Button variant="outline" className="w-full" asChild><Link to={profile?.id ? `/marketplace/provider/${profile.id}` : "/marketplace/artisans"}><Store className="mr-2 h-4 w-4" />View storefront</Link></Button><Button variant="ghost" className="w-full justify-start text-muted-foreground" onClick={() => { logout(); navigate("/"); }}><LogOut className="mr-2 h-4 w-4" />Sign out</Button></div>
+      <div className="seller-sidebar-footer"><div className="seller-sidebar-tools"><NotificationCenter /><Button variant="ghost" size="icon" aria-label="Account" onClick={() => selectTab("profile")}><UserRound className="h-4 w-4" /></Button></div><Button variant="outline" className="w-full" asChild><Link to={profile?.id ? `/marketplace/provider/${profile.id}` : "/marketplace/artisans"}><Store className="mr-2 h-4 w-4" />View storefront</Link></Button><Button variant="ghost" className="w-full justify-start text-muted-foreground" onClick={() => { logout(); navigate("/"); }}><LogOut className="mr-2 h-4 w-4" />Sign out</Button></div>
     </aside>
     <div className="seller-main">
-      <header className="seller-mobile-header"><Button ref={menuButtonRef} variant="ghost" size="icon" aria-label="Open Seller Centre navigation" onClick={() => setDrawerOpen(true)}><Menu className="h-5 w-5" /></Button><Link to="/artisan/dashboard?tab=overview" className="seller-mobile-brand"><img src={logo} alt="MOE" /><span>Seller Centre</span></Link><Button variant="ghost" size="icon" aria-label="Account" onClick={() => selectTab("profile")}><UserRound className="h-5 w-5" /></Button></header>
+      <header className="seller-mobile-header"><Button ref={menuButtonRef} variant="ghost" size="icon" aria-label="Open Seller Centre navigation" onClick={() => setDrawerOpen(true)}><Menu className="h-5 w-5" /></Button><Link to="/artisan/dashboard?tab=overview" className="seller-mobile-brand"><img src={logo} alt="MOE" /><span>Seller Centre</span></Link><div className="seller-mobile-tools"><NotificationCenter /><Button variant="ghost" size="icon" aria-label="Account" onClick={() => selectTab("profile")}><UserRound className="h-5 w-5" /></Button></div></header>
       <div className="seller-context"><span>Seller Centre</span><ChevronDown className="h-3.5 w-3.5" aria-hidden="true" /><strong>{navGroups.flatMap((group) => group.items).find((item) => item.tab === activeTab)?.label || "Dashboard"}</strong></div>
-      <main className="seller-content">{children}</main>
+       <div className="seller-content">{children}</div>
       <nav className="seller-bottom-nav" aria-label="Seller Centre mobile navigation">{[
         ["Home", "overview", Home], ["Orders", "orders", ShoppingBag], ["Products", "products", Package], ["Inbox", "inquiries", Inbox], ["More", "profile", Menu],
-      ].map(([label, tab, Icon]) => <button key={String(label)} type="button" className={activeTab === tab ? "is-active" : ""} onClick={() => selectTab(tab as SellerNavTab)}><Icon className="h-4 w-4" aria-hidden="true" /><span>{label}</span></button>)}</nav>
+      ].map(([label, tab, Icon]) => <button key={String(label)} type="button" className={label === "More" ? "" : activeTab === tab ? "is-active" : ""} onClick={() => label === "More" ? setDrawerOpen(true) : selectTab(tab as SellerNavTab)}><Icon className="h-4 w-4" aria-hidden="true" /><span>{label}</span></button>)}</nav>
     </div>
     {drawerOpen ? <div className="seller-mobile-drawer" role="dialog" aria-modal="true" aria-label="Seller Centre navigation"><div className="seller-mobile-drawer-head"><strong>Seller Centre</strong><Button variant="ghost" size="icon" aria-label="Close navigation" onClick={closeDrawer}><X className="h-5 w-5" /></Button></div>{renderNav(true)}</div> : null}
   </div>;

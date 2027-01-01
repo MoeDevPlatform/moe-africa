@@ -36,6 +36,7 @@ test.describe("Seller Centre Package A", () => {
   test("provides an overlay mobile drawer and bottom navigation without body overflow", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/artisan/dashboard?tab=overview", { waitUntil: "commit" });
+    await expect(page.getByTestId("seller-centre")).toBeVisible();
     const open = page.getByRole("button", { name: "Open Seller Centre navigation" });
     await open.click();
     await expect(page.getByRole("dialog", { name: "Seller Centre navigation" })).toBeVisible();

@@ -28,6 +28,8 @@
 .seller-nav-item.is-active { color: var(--seller-forest); background: var(--seller-forest-soft); font-weight: 700; box-shadow: inset 3px 0 0 var(--seller-forest); }
 .seller-add-product { margin: .5rem 0 1rem; border: 1px dashed #96b3a3; color: var(--seller-forest); }
 .seller-sidebar-footer { border-top: 1px solid var(--seller-border); padding: .85rem; display: grid; gap: .4rem; }
+.seller-sidebar-tools, .seller-mobile-tools { display: flex; align-items: center; gap: .25rem; }
+.seller-sidebar-tools { justify-content: flex-end; }
 .seller-main { min-width: 0; flex: 1; }
 .seller-context { max-width: 1400px; margin: 0 auto; padding: 1rem 2.5rem 0; color: var(--seller-muted); display: flex; align-items: center; gap: .4rem; font-size: .78rem; }
 .seller-context strong { color: #18342a; font-weight: 600; text-transform: capitalize; }
