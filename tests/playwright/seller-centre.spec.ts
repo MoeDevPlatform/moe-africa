@@ -3,10 +3,6 @@ import { authenticateOrderUi } from "../helpers/orderUiAuth";
 
 test.describe("Seller Centre Package A", () => {
   test.beforeEach(async ({ page }) => {
-    await page.route(/\/orders(\?.*)?$/, async (route) => {
-      if (route.request().method() !== "GET") return route.continue();
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: [{ id: 101, orderNumber: "MOE-101", productName: "Fixture woven basket", productImage: "", price: 12000, currency: "NGN", status: "confirmed", createdAt: new Date().toISOString(), readiness: { workflowStatus: "awaiting_response", msRemaining: 3600000 }, production: null }], total: 1, summary: { all: 1, new: 1, pending: 1, completed: 0 } }) });
-    });
     await authenticateOrderUi(page, {
       role: "artisan",
       email: "artisan@fixture.local",
@@ -19,6 +15,10 @@ test.describe("Seller Centre Package A", () => {
         { id: 43, name: "Fixture draft", category: "home", status: "draft", images: [] },
         { id: 44, name: "Fixture awaiting approval", category: "home", status: "pending", images: [] },
       ], pagination: { page: 1, pageSize: 20, totalPages: 1, totalItems: 4 } }) });
+    });
+    await page.route(/\/orders(?:\?.*)?$/, async (route) => {
+      if (route.request().method() !== "GET") return route.continue();
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: [{ id: 101, orderNumber: "MOE-101", productName: "Fixture woven basket", productImage: "", price: 12000, currency: "NGN", status: "confirmed", createdAt: new Date().toISOString(), readiness: { workflowStatus: "awaiting_response", msRemaining: 3600000 }, production: null }], total: 1, summary: { all: 1, new: 1, pending: 1, completed: 0 } }) });
     });
   });
 
@@ -38,6 +38,7 @@ test.describe("Seller Centre Package A", () => {
     await expect(page.getByText("Update rejected")).toBeVisible();
     await expect(page.getByText("Draft", { exact: true })).toBeVisible();
     await expect(page.getByText("Awaiting approval", { exact: true })).toBeVisible();
+    await page.getByText("About this update", { exact: true }).click();
     await expect(page.getByText("Published version remains visible while this update is reviewed.")).toBeVisible();
   });
 
@@ -71,5 +72,16 @@ test.describe("Seller Centre Package A", () => {
     await expect(page.getByRole("dialog", { name: "Seller Centre navigation" })).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await expect(page.getByRole("navigation", { name: "Seller Centre mobile navigation" })).toBeVisible();
+  });
+
+  test("keeps the shell within the viewport at all acceptance widths", async ({ page }) => {
+    for (const width of [1440, 1280, 1024, 390, 360]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/artisan/dashboard?tab=overview", { waitUntil: "commit" });
+      await expect(page.getByTestId("seller-overview")).toBeVisible();
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      const paddingLeft = await page.locator(".seller-content").evaluate((element) => Number.parseFloat(getComputedStyle(element).paddingLeft));
+      expect(paddingLeft).toBeGreaterThanOrEqual(width <= 760 ? 16 : 20);
+    }
   });
 });

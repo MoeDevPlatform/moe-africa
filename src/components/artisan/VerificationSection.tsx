@@ -154,7 +154,7 @@ const VerificationSection = () => {
               </SelectContent>
             </Select>
           </div>
-          <Progress value={score.percent} aria-label="Documentation verification" />
+          <Progress value={score.percent} aria-label="Documentation verification" data-testid="verification-progress" />
           <p className="text-sm text-muted-foreground">
             {score.approved} of {score.total} required documents approved · {score.pending} pending · {score.rejected} rejected.
             Each required document counts equally and only approved documents count. Other documents are optional and don't change the score.

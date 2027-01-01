@@ -69,7 +69,7 @@ function ProductStatusCell({ product }: { product: Product }) {
           <Badge key={label} variant="outline" className={`text-xs whitespace-nowrap ${badgeClass(label)}`}>{label}</Badge>
         ))}
       </div>
-      {showPublishedNote ? <span className="text-[11px] leading-4 text-muted-foreground">Published version remains visible while this update is reviewed.</span> : null}
+      {showPublishedNote ? <details className="seller-product-status"><summary>About this update</summary><span className="seller-product-status-note block">Published version remains visible while this update is reviewed.</span></details> : null}
     </div>
   );
 }
@@ -499,7 +499,7 @@ const ArtisanDashboard = () => {
         onAddProduct={() => setShowAddProduct(true)}
       >
 
-      <main className="flex-1 container mx-auto px-4 py-8">
+      <main className={`flex-1 ${SELLER_CENTRE_ENABLED ? "seller-page-main" : "container mx-auto px-4 py-8"}`}>
         {/* Header */}
         <div className={`page-heading flex flex-wrap items-center gap-4 mb-8 ${SELLER_CENTRE_ENABLED ? "hidden" : ""}`}>
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>

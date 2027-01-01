@@ -65,10 +65,14 @@ export const SellerErrorState = ({ message, onRetry }: { message: string; onRetr
   </Card>
 );
 
-export const SellerAttentionQueue = ({ items }: { items: Array<{ label: string; detail: string; href: string; tone?: "attention" | "waiting" }> }) => (
-  <Card className="seller-panel">
+export const SellerAttentionQueue = ({ items, loading = false, unavailable = false }: { items: Array<{ label: string; detail: string; href: string; tone?: "attention" | "waiting" }>; loading?: boolean; unavailable?: boolean }) => (
+  <Card className="seller-panel seller-attention-panel">
     <div className="seller-panel-heading"><div><p className="seller-eyebrow">Next actions</p><h2 className="seller-section-title">Attention required</h2></div><Inbox className="h-5 w-5 text-primary" aria-hidden="true" /></div>
-    {items.length === 0 ? (
+    {loading ? (
+      <div className="seller-quiet-row" role="status">Checking your outstanding actions…</div>
+    ) : unavailable ? (
+      <div className="seller-quiet-row seller-quiet-row-warning" role="status">Outstanding actions are temporarily unavailable. Open Orders or Verification to check manually.</div>
+    ) : items.length === 0 ? (
       <div className="seller-quiet-row"><CheckCircle2 className="h-4 w-4 text-primary" /> <span>Nothing needs your attention right now.</span></div>
     ) : (
       <div className="seller-attention-list">{items.map((item) => <Link key={`${item.href}-${item.label}`} to={item.href} className={`seller-attention-item seller-attention-${item.tone || "attention"}`}><span><strong>{item.label}</strong><small>{item.detail}</small></span><ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>)}</div>

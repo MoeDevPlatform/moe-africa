@@ -180,7 +180,7 @@ header nav button[class*="h-10 w-10"]:hover { background-color: hsl(var(--primar
 .dark .artisan-dashboard { background: hsl(var(--background)); }
 .dashboard-tabs [role="tab"] { flex: 0 0 auto; border-radius: 0; padding: 1rem 0.5rem; border-bottom: 2px solid transparent; background: transparent; box-shadow: none; }
 .dashboard-tabs [role="tab"][data-state="active"] { color: hsl(var(--primary)); border-bottom-color: hsl(var(--primary)); }
-.artisan-dashboard main > [data-orientation] > [role="tabpanel"] > div { border: 1px solid hsl(var(--border)); box-shadow: none; border-radius: var(--radius); }
+.artisan-dashboard:not(.artisan-dashboard-seller) main > [data-orientation] > [role="tabpanel"] > div { border: 1px solid hsl(var(--border)); box-shadow: none; border-radius: var(--radius); }
 .dashboard-product-row { grid-template-columns: 64px minmax(0, 1fr); align-items: center; }
 .dashboard-product-row > :nth-child(n+3) { grid-column: 2; }
 @media (min-width: 768px) { .dashboard-product-row { grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(80px, 0.7fr) 80px; column-gap: 1rem; } .dashboard-product-row > :nth-child(n+3) { grid-column: auto; } }
@@ -269,9 +269,9 @@ header nav button[class*="h-10 w-10"]:hover { background-color: hsl(var(--primar
 .marketplace-home .home-band { background: hsl(var(--primary) / 0.035); }
 .artisan-dashboard [data-testid="dashboard-stats"] > div { background: hsl(var(--card)); box-shadow: var(--shadow-sm); }
 .artisan-dashboard [data-testid="dashboard-stats"] > div:has(button):hover { border-color: hsl(var(--primary) / 0.4); }
-.artisan-dashboard main > [data-orientation] > [role="tabpanel"] > div { box-shadow: var(--shadow-sm); }
-.artisan-dashboard [role="tabpanel"] > div > div:first-child { padding: 1rem 1.25rem; }
-.artisan-dashboard [role="tabpanel"] > div > div:nth-child(2) { padding: 0 1.25rem 1.25rem; }
+.artisan-dashboard:not(.artisan-dashboard-seller) main > [data-orientation] > [role="tabpanel"] > div { box-shadow: var(--shadow-sm); }
+.artisan-dashboard:not(.artisan-dashboard-seller) [role="tabpanel"] > div > div:first-child { padding: 1rem 1.25rem; }
+.artisan-dashboard:not(.artisan-dashboard-seller) [role="tabpanel"] > div > div:nth-child(2) { padding: 0 1.25rem 1.25rem; }
 .dashboard-products [role="columnheader"] { font-size: 0.875rem; }
 .storefront-page main { padding-top: 0; }
 .storefront-contact { padding: 1.25rem; border-left: 3px solid hsl(var(--primary) / 0.4); background: hsl(var(--primary) / 0.04); }
