@@ -116,6 +116,18 @@ Products now has mutually exclusive loading, populated, successful-empty/search
 no-match and retryable API-error states. Failed requests clear stale rows and
 do not emit a duplicate toast plus inline error.
 
+The focused Products suite is now the permanent
+`tests/playwright/products-toolbar-focused.spec.ts` and covers Retry recovery,
+active-filter counts, reset, balanced desktop columns and full-width search.
+
+Product Performance was investigated independently: direct navigation completed
+with HTTP 200 in approximately 8 seconds and the route rendered. The broad
+route-sweep timeout was caused by the sequential test's cumulative navigation
+and unrelated background API/image requests against an unavailable local
+backend, not by a Product Performance route exception or fixture assertion.
+This remains a test-environment/suite-isolation limitation; it is not a new
+Products regression.
+
 The frontend repository is public (`MoeDevPlatform/moe-africa`). The 54 evidence
 screenshots remain under `docs/design-system/evidence/`, outside Vite's public
 and source asset paths; the production build contains no evidence screenshots
