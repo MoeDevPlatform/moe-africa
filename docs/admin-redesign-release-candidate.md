@@ -135,3 +135,6 @@ and source asset paths; the production build contains no evidence screenshots
 the sensitive operational content identified in the screenshot review are a
 confirmed privacy concern requiring separate review/redaction. No files or Git
 history were changed to address it in this task.
+
+Final housekeeping: the temporary Products regression filename is retired; the
+release suite is maintained at `tests/playwright/products-toolbar-focused.spec.ts`.
