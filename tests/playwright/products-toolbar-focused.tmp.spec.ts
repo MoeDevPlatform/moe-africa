@@ -34,6 +34,13 @@ test.describe("Products focused states and responsive filters", () => {
     await expect(page.getByText("Unable to load products")).toHaveCount(0);
   });
 
+  test("successful search with no matches has its own empty state", async ({ page }) => {
+    await openProducts(page, { data: [], pagination: { page: 1, pageSize: 20, totalPages: 1, totalItems: 0 } });
+    await page.getByTestId("admin-product-search").fill("missing product");
+    await expect(page.getByText("No products match your search.").first()).toBeVisible();
+    await expect(page.getByText("Unable to load products")).toHaveCount(0);
+  });
+
   test("API failure shows one retryable error state, not an empty result", async ({ page }) => {
     await openProducts(page, { message: "Products service unavailable" }, 503);
     await expect(page.getByRole("alert")).toContainText("Unable to load products");

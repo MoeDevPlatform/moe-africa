@@ -102,3 +102,24 @@ Rollback: restore the prior known-good Vercel deployment, or set the Production 
 - Hosted populated records for some management views may be insufficient; isolated fixtures are used for deterministic presentation checks.
 - High-risk mutations (financial actions, destructive account actions and order transitions) remain intentionally unverified in hosted acceptance.
 - A production smoke test is only reportable when authorised hosted credentials and the current deployment are available.
+
+## Products toolbar and state correction
+
+The Products search now owns a dedicated full-width row (46px high). Secondary
+controls use a six-column grid where the available content width permits it and
+fall back to two rows of three at narrower desktop/tablet widths. On mobile,
+`Filters (N)` opens an accessible expandable panel, while sorting remains beside
+the button; the panel includes reset and Done dismissal controls. This is the
+preferred reusable mobile Admin filter pattern for future pages.
+
+Products now has mutually exclusive loading, populated, successful-empty/search
+no-match and retryable API-error states. Failed requests clear stale rows and
+do not emit a duplicate toast plus inline error.
+
+The frontend repository is public (`MoeDevPlatform/moe-africa`). The 54 evidence
+screenshots remain under `docs/design-system/evidence/`, outside Vite's public
+and source asset paths; the production build contains no evidence screenshots
+(`0` matching evidence files in `dist`). The repository's public visibility and
+the sensitive operational content identified in the screenshot review are a
+confirmed privacy concern requiring separate review/redaction. No files or Git
+history were changed to address it in this task.
