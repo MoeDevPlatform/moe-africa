@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
-  BarChart3, Bell, BriefcaseBusiness, ChevronDown, ClipboardList, FileCheck2, Home,
+  BarChart3, Bell, BriefcaseBusiness, ChevronRight, ClipboardList, FileCheck2, Home,
   Inbox, LogOut, Menu, Package, Settings, ShoppingBag, Sparkles, Store, UserRound, Wallet, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -60,8 +60,6 @@ const SellerLayout = ({ enabled = true, profile, activeTab, onTabChange, onAddPr
   const businessName = profile?.businessName || user?.name || "Your storefront";
   const avatar = profile?.storeImageUrl || profile?.images?.[0] || user?.avatarUrl || "";
 
-  if (!enabled) return <>{children}</>;
-
   const selectTab = (tab: SellerNavTab, orderView?: string) => {
     const params = new URLSearchParams(location.search);
     params.set("tab", tab);
@@ -86,6 +84,8 @@ const SellerLayout = ({ enabled = true, profile, activeTab, onTabChange, onAddPr
     return () => { document.body.style.overflow = previousOverflow; document.removeEventListener("keydown", onKeyDown); };
   }, [drawerOpen]);
 
+  if (!enabled) return <>{children}</>;
+
   const renderNav = (mobile = false) => (
     <nav className={mobile ? "seller-mobile-nav-list" : "seller-sidebar-nav"} aria-label="Seller Centre">
       {navGroups.map((group) => <div className="seller-nav-group" key={group.label}>
@@ -104,14 +104,18 @@ const SellerLayout = ({ enabled = true, profile, activeTab, onTabChange, onAddPr
   return <div className="seller-centre" data-testid="seller-centre">
     {drawerOpen ? <button type="button" className="seller-drawer-scrim" aria-label="Close navigation" onClick={closeDrawer} /> : null}
     <aside className={`seller-sidebar ${drawerOpen ? "is-open" : ""}`} aria-label="Seller Centre sidebar">
-      <div className="seller-brand"><img src={logo} alt="MOE" /><span>Seller Centre</span></div>
+      <Link to="/artisan/dashboard?tab=overview" className="seller-brand" aria-label="Seller Centre dashboard"><img src={logo} alt="MOE" /><span>Seller Centre</span></Link>
       <div className="seller-identity"><div className="seller-avatar">{avatar ? <img src={avatar} alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} /> : initials(businessName)}</div><div className="min-w-0"><strong>{businessName}</strong><span>{profile?.verified ? "Verified artisan" : profile?.status || "Artisan account"}</span></div></div>
       <div className="seller-sidebar-scroll">{renderNav()}</div>
       <div className="seller-sidebar-footer"><div className="seller-sidebar-tools"><NotificationCenter /><Button variant="ghost" size="icon" aria-label="Account" onClick={() => selectTab("profile")}><UserRound className="h-4 w-4" /></Button></div><Button variant="outline" className="w-full" asChild><Link to={profile?.id ? `/marketplace/provider/${profile.id}` : "/marketplace/artisans"}><Store className="mr-2 h-4 w-4" />View storefront</Link></Button><Button variant="ghost" className="w-full justify-start text-muted-foreground" onClick={() => { logout(); navigate("/"); }}><LogOut className="mr-2 h-4 w-4" />Sign out</Button></div>
     </aside>
     <div className="seller-main">
       <header className="seller-mobile-header"><Button ref={menuButtonRef} variant="ghost" size="icon" aria-label="Open Seller Centre navigation" onClick={() => setDrawerOpen(true)}><Menu className="h-5 w-5" /></Button><Link to="/artisan/dashboard?tab=overview" className="seller-mobile-brand"><img src={logo} alt="MOE" /><span>Seller Centre</span></Link><div className="seller-mobile-tools"><NotificationCenter /><Button variant="ghost" size="icon" aria-label="Account" onClick={() => selectTab("profile")}><UserRound className="h-5 w-5" /></Button></div></header>
-      <div className="seller-context"><span>Seller Centre</span><ChevronDown className="h-3.5 w-3.5" aria-hidden="true" /><strong>{navGroups.flatMap((group) => group.items).find((item) => item.tab === activeTab)?.label || "Dashboard"}</strong></div>
+      <nav className="seller-context" aria-label="Breadcrumb">
+        <Link to="/artisan/dashboard?tab=overview" className="seller-breadcrumb-link">Seller Centre</Link>
+        <ChevronRight className="h-3.5 w-3.5 seller-breadcrumb-chevron" aria-hidden="true" />
+        <span aria-current="page">{navGroups.flatMap((group) => group.items).find((item) => item.tab === activeTab && !item.orderView)?.label || "Dashboard"}</span>
+      </nav>
        <div className="seller-content">{children}</div>
       <nav className="seller-bottom-nav" aria-label="Seller Centre mobile navigation">{[
         ["Home", "overview", Home], ["Orders", "orders", ShoppingBag], ["Products", "products", Package], ["Inbox", "inquiries", Inbox], ["More", "profile", Menu],

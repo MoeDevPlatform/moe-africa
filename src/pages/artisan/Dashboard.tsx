@@ -39,6 +39,41 @@ const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB
 const IMAGE_PLACEHOLDER = "/placeholder.svg";
 const SELLER_CENTRE_ENABLED = import.meta.env.VITE_SELLER_CENTRE_ENABLED === "true";
 
+const productStatusLabel = (status?: Product["status"]) => ({
+  draft: "Draft",
+  pending: "Awaiting approval",
+  approved: "Approved",
+  rejected: "Rejected",
+}[status ?? ""] ?? null);
+
+function ProductStatusCell({ product }: { product: Product }) {
+  const baseLabel = productStatusLabel(product.status);
+  const revisionLabel = product.revisionStatus === "pending"
+    ? "Update under review"
+    : product.revisionStatus === "rejected"
+      ? "Update rejected"
+      : null;
+  const showPublishedNote = product.status === "approved" && product.revisionStatus === "pending";
+  const badgeClass = (label: string) => {
+    if (label === "Approved") return "bg-primary/10 text-primary border-primary/20";
+    if (label === "Rejected" || label === "Update rejected") return "bg-destructive/10 text-destructive border-destructive/20";
+    if (label === "Update under review" || label === "Awaiting approval") return "border-amber-300 bg-amber-100 text-amber-900";
+    return "bg-accent/20 text-accent-foreground border-accent/40";
+  };
+
+  if (!baseLabel && !revisionLabel) return <span className="text-muted-foreground">—</span>;
+  return (
+    <div className="flex min-w-[150px] flex-col items-start gap-1.5">
+      <div className="flex flex-wrap gap-1.5">
+        {[baseLabel, revisionLabel].filter((label): label is string => Boolean(label)).map((label) => (
+          <Badge key={label} variant="outline" className={`text-xs whitespace-nowrap ${badgeClass(label)}`}>{label}</Badge>
+        ))}
+      </div>
+      {showPublishedNote ? <span className="text-[11px] leading-4 text-muted-foreground">Published version remains visible while this update is reviewed.</span> : null}
+    </div>
+  );
+}
+
 const normCat = (s: string) => s.trim().toLowerCase();
 
 /** Normalize profile categories from API (array, comma-separated, or legacy single category). */
@@ -663,12 +698,7 @@ const ArtisanDashboard = () => {
                         <div role="cell" className="font-medium break-words">{product.name}</div>
                         <div role="cell" className="text-sm text-muted-foreground capitalize break-words">{product.category.replace(/_/g, " ")}</div>
                         <div role="cell" className="text-sm">{product.priceRange?.min != null ? <>₦{product.priceRange.min.toLocaleString()} – ₦{(product.priceRange.max ?? product.priceRange.min).toLocaleString()}</> : <span className="italic">Price on request</span>}</div>
-                        <div role="cell" className="flex flex-wrap gap-1">
-                          {product.status === "approved" && product.revisionStatus === "pending" ? <>
-                            <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">Approved</Badge>
-                            <Badge variant="secondary" className="border-amber-300 bg-amber-100 text-amber-900">Awaiting Approval</Badge>
-                          </> : product.status ? <Badge variant="outline" className={`capitalize text-xs ${product.status === "approved" ? "bg-primary/10 text-primary border-primary/20" : product.status === "rejected" ? "bg-destructive/10 text-destructive border-destructive/20" : "bg-accent/20 text-accent-foreground border-accent/40"}`}>{product.status}</Badge> : <span className="text-muted-foreground">—</span>}
-                        </div>
+                        <div role="cell"><ProductStatusCell product={product} /></div>
                         <div role="cell" className="flex gap-1">
                           <Button variant="ghost" size="icon" title="Edit" aria-label={`Edit ${product.name}`} data-testid="edit-product-btn" onClick={() => openEditProduct(product)}><Pencil className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="icon" title="Delete" aria-label={`Delete ${product.name}`} className="text-destructive hover:text-destructive" onClick={() => handleDeleteProduct(product.id)}><Trash2 className="h-4 w-4" /></Button>

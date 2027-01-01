@@ -261,7 +261,15 @@ const ArtisanOrdersPanel = ({
       </p>
 
       {loading ? (
-        <Skeleton className="h-48 w-full" data-testid="artisan-orders-loading" />
+        <Card className="p-6" data-testid="artisan-orders-loading" role="status" aria-label="Loading orders">
+          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+            <Skeleton className="h-9 w-9 rounded-lg" />
+            <span>Loading orders…</span>
+          </div>
+          <div className="mt-5 space-y-3" aria-hidden="true">
+            {[0, 1, 2].map((row) => <Skeleton key={row} className="h-12 w-full" />)}
+          </div>
+        </Card>
       ) : error ? (
         <Card className="p-8 text-center" data-testid="artisan-orders-error">
           <p className="text-destructive">{error}</p>
