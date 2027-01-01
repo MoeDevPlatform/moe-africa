@@ -17,7 +17,7 @@ test.describe("Products focused states and responsive filters", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openProducts(page, { data: [product], pagination: { page: 1, pageSize: 20, totalPages: 1, totalItems: 1 } });
     await expect(page.getByTestId("admin-product-search")).toBeVisible();
-    await expect(page.getByText("Fixture Product")).toBeVisible();
+    await expect(page.getByLabel("Product records").getByText("Fixture Product")).toBeVisible();
     await expect(page.getByRole("button", { name: /^Filters/ })).toBeVisible();
     await expect(page.getByTestId("admin-product-sort-mobile")).toBeVisible();
     await page.getByRole("button", { name: /^Filters/ }).click();
@@ -30,7 +30,7 @@ test.describe("Products focused states and responsive filters", () => {
 
   test("successful empty response is distinct from a failed response", async ({ page }) => {
     await openProducts(page, { data: [], pagination: { page: 1, pageSize: 20, totalPages: 1, totalItems: 0 } });
-    await expect(page.getByText("No products are available in the catalogue.")).toBeVisible();
+    await expect(page.getByText("No products are available in the catalogue.").first()).toBeVisible();
     await expect(page.getByText("Unable to load products")).toHaveCount(0);
   });
 
