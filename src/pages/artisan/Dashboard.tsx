@@ -29,12 +29,15 @@ import ArtisanEarningsPanel from "@/components/artisan/ArtisanEarningsPanel";
 import ProfileCompletionCard from "@/components/artisan/ProfileCompletionCard";
 import ArtisanOrdersPanel from "@/components/artisan/ArtisanOrdersPanel";
 import ArtisanCustomOrdersPanel from "@/components/artisan/ArtisanCustomOrdersPanel";
+import SellerLayout, { type SellerNavTab } from "@/components/artisan/SellerLayout";
+import SellerDashboardOverview from "@/components/artisan/SellerDashboardOverview";
 import { countries, getStatesByCountry } from "@/data/countryStateData";
 
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 // Match backend upload limit (backend_MoeV1.md / products controller): 5MB.
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB
 const IMAGE_PLACEHOLDER = "/placeholder.svg";
+const SELLER_CENTRE_ENABLED = import.meta.env.VITE_SELLER_CENTRE_ENABLED === "true";
 
 const normCat = (s: string) => s.trim().toLowerCase();
 
@@ -91,7 +94,7 @@ function categoriesEqual(a: string[], b: string[]): boolean {
 const ArtisanDashboard = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const requestedTab = searchParams.get("tab") || "products";
+  const requestedTab = searchParams.get("tab") || (SELLER_CENTRE_ENABLED ? "overview" : "products");
   const orderView = (["all", "new", "pending", "completed"].includes(searchParams.get("orderView") || "")
     ? searchParams.get("orderView")
     : "all") as ArtisanOrderView;
@@ -450,12 +453,20 @@ const ArtisanDashboard = () => {
   };
 
   return (
-    <div className="artisan-dashboard min-h-screen flex flex-col">
-      <Navbar />
+    <div className={`artisan-dashboard min-h-screen flex flex-col ${SELLER_CENTRE_ENABLED ? "artisan-dashboard-seller" : ""}`}>
+      {!SELLER_CENTRE_ENABLED && <Navbar />}
+
+      <SellerLayout
+        enabled={SELLER_CENTRE_ENABLED}
+        profile={artisanProfile}
+        activeTab={requestedTab as SellerNavTab}
+        onTabChange={() => undefined}
+        onAddProduct={() => setShowAddProduct(true)}
+      >
 
       <main className="flex-1 container mx-auto px-4 py-8">
         {/* Header */}
-        <div className="page-heading flex flex-wrap items-center gap-4 mb-8">
+        <div className={`page-heading flex flex-wrap items-center gap-4 mb-8 ${SELLER_CENTRE_ENABLED ? "hidden" : ""}`}>
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
@@ -485,7 +496,7 @@ const ArtisanDashboard = () => {
 
         {/* Item 10 — admin approval workflow notice */}
         {artisanProfile?.status !== "approved" && (
-          <div className="mb-6 rounded-lg border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-foreground flex items-start gap-2">
+          <div className={`mb-6 rounded-lg border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-foreground flex items-start gap-2 ${SELLER_CENTRE_ENABLED ? "hidden" : ""}`}>
             <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
             <span>
               New artisan accounts and product listings require admin approval before appearing publicly on the marketplace.
@@ -495,7 +506,7 @@ const ArtisanDashboard = () => {
 
         {/* Quick Stats */}
         <div
-          className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 mb-6"
+          className={`grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 mb-6 ${SELLER_CENTRE_ENABLED ? "hidden" : ""}`}
           data-testid="dashboard-stats"
         >
           {[
@@ -559,12 +570,21 @@ const ArtisanDashboard = () => {
           }}
           className="w-full"
         >
-          <div className="flex flex-wrap gap-3 mb-6">
+          {SELLER_CENTRE_ENABLED ? (
+            <TabsContent value="overview" className="mt-0">
+              <SellerDashboardOverview
+                profile={artisanProfile}
+                productsCount={products.length}
+                onAddProduct={() => setShowAddProduct(true)}
+              />
+            </TabsContent>
+          ) : null}
+          <div className={`flex flex-wrap gap-3 mb-6 ${SELLER_CENTRE_ENABLED ? "hidden" : ""}`}>
             <Button onClick={() => setShowAddProduct(true)}><Plus className="h-4 w-4 mr-2" />Add Product</Button>
             <Button variant="outline" disabled={!artisanProfile} onClick={() => { document.querySelector<HTMLButtonElement>('[role="tab"][data-state][id$="trigger-profile"]')?.click(); requestAnimationFrame(() => { if (!editingProfile) document.getElementById("business-profile-edit")?.click(); }); }}><Pencil className="h-4 w-4 mr-2" />Edit Business Profile</Button>
             <Button variant="outline" disabled={!artisanProfile?.id} onClick={() => { if (artisanProfile?.id) navigate(`/marketplace/provider/${artisanProfile.id}`); }}><ExternalLink className="h-4 w-4 mr-2" />View Public Profile</Button>
           </div>
-          <TabsList className="dashboard-tabs w-full justify-start overflow-x-auto h-auto gap-4 mb-6 bg-transparent p-0 rounded-none border-b">
+          <TabsList className={`dashboard-tabs w-full justify-start overflow-x-auto h-auto gap-4 mb-6 bg-transparent p-0 rounded-none border-b ${SELLER_CENTRE_ENABLED ? "hidden" : ""}`}>
             <TabsTrigger value="products" className="flex items-center gap-2 flex-1">
               <Package className="h-4 w-4" /> My Products
             </TabsTrigger>
@@ -1126,8 +1146,9 @@ const ArtisanDashboard = () => {
           </TabsContent>
         </Tabs>
       </main>
+      </SellerLayout>
 
-      <Footer />
+      {!SELLER_CENTRE_ENABLED && <Footer />}
 
       <AddProductModal
         open={showAddProduct}
