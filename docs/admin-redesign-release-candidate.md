@@ -2,7 +2,10 @@
 
 Status: Product Owner-authorised frontend release candidate. Production deployment remains a separate approval and deployment operation.
 
-Release commit: `c30754e` on `main` (also present on `origin/main`). The historical `release/admin-redesign-rc` pointer at `a731c5a` is stale and must not be promoted.
+Implementation baseline: `c30754e` on `main`. The current `main`/`origin/main`
+tip is `3051cd2`, which also contains the structural regression fixtures and
+documentation update. The historical `release/admin-redesign-rc` pointer at
+`a731c5a` is stale and must not be promoted.
 
 ## Authorised visual scope
 
@@ -43,9 +46,52 @@ Verified locally:
 - Flag-disabled rollback — passed in the existing mock-auth local setup.
 - No hosted mutations were performed.
 
+## Regression housekeeping
+
+The former monolithic route sweep has been replaced by independently executable
+route groups. Each group uses `domcontentloaded` plus a deterministic shell or
+transparent unavailable-state assertion; it does not wait for `networkidle`.
+Screenshot capture is intentionally separate and remains opt-in so capture
+latency cannot hide a functional failure. The flag-off rollback test is retained
+as a separate check.
+
+The current focused run passed 9 checks: three redesign route groups, five
+isolated structural-fixture checks (Custom Orders, Disputes, Behaviour, Section
+Details pagination and Orders), and the simulator safety check. The separate
+flag-disabled rollback run passed. Two tests were skipped by design (rollback
+and screenshot capture in the redesign-enabled run).
+
+## Visual/media evidence review
+
+The cumulative release history contains 54 committed PNG screenshots under
+`docs/design-system/evidence/`. Their filenames and Git history establish when
+they entered the repository, but do not provide independently verifiable
+provenance for whether each capture is synthetic, hosted, or genuine
+operational evidence. They are therefore classified as **provenance requiring
+manual review** rather than being assumed privacy-safe:
+
+- Phase 2, Phase 3 and Phase 4 captures: likely hosted/operational review
+  evidence, but not machine-provenance verified.
+- `moe-admin-redesigned-*` and `moe-admin-refined-*`: likely design/redesign
+  evidence, but still unverified because the images contain populated records.
+- No screenshot is classified as definitively synthetic without an accompanying
+  provenance record.
+
+Representative captures visibly contain names, email-like identifiers, user or
+  order IDs, order references, amounts, message text and Finance/Test Order
+  operational details. Treat all 54 files as sensitive operational evidence:
+they require manual privacy review/redaction before public distribution or
+external hosting. They were not deleted, modified or re-encoded, and existing
+documentation references remain intact.
+
 ## Deployment and rollback
 
-Promote exactly `c30754e` from `main` through the existing Vercel workflow. Set `VITE_ADMIN_REDESIGN_ENABLED=true` only in the approved Production environment after Product Owner visual acceptance; keep development/preview values explicit. Run the focused authenticated smoke checks against the deployed URL before considering release acceptance.
+Promote the reviewed `main` tip (currently `3051cd2`, plus any approved
+housekeeping commit) through the existing Vercel workflow; never promote the
+stale release branch. Set `VITE_ADMIN_REDESIGN_ENABLED=true` only in the
+approved Production environment after Product Owner visual acceptance; keep
+development/preview values explicit. Run the focused authenticated smoke checks
+against the deployed URL before considering release acceptance.
 
 Rollback: restore the prior known-good Vercel deployment, or set the Production flag to `false` and redeploy the prior known-good commit. No backend migration or configuration change is required.
 

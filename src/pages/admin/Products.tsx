@@ -516,8 +516,9 @@ const Products = () => {
           </Button>
         </div>
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
-          <div className="relative flex-1">
+        <div className="admin-products-toolbar">
+          <div className="admin-products-search-row">
+            <div className="relative w-full">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Search product or artisan…"
@@ -526,7 +527,9 @@ const Products = () => {
               onChange={(e) => setSearch(e.target.value)}
               className="pl-10 border-input bg-card"
             />
+            </div>
           </div>
+          <div className="admin-products-filter-grid">
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
             <SelectTrigger className="w-full sm:w-48 bg-card" data-testid="admin-product-category-filter">
               <SelectValue placeholder="Category" />
@@ -638,6 +641,7 @@ const Products = () => {
               Clear filters
             </Button>
           ) : null}
+          </div>
         </div>
         {createdSummary ? (
           <p className="text-sm text-muted-foreground" data-testid="admin-product-created-summary">

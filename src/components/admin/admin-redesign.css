@@ -483,6 +483,38 @@
 .admin-shell-hybrid .admin-custom-orders-redesign input[data-testid="admin-custom-order-search"],
 .admin-shell-hybrid .admin-disputes-redesign input[data-testid="admin-disputes-search"] { flex: 1 1 400px; width: min(100%, 520px); }
 
+/* Products has enough secondary controls that its primary search must occupy
+   a dedicated row. Keeping filters in a separate grid prevents fixed
+   SelectTrigger widths from shrinking the search field to a narrow flex item. */
+.admin-shell-hybrid .admin-products-redesign .admin-products-toolbar {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
+}
+.admin-shell-hybrid .admin-products-redesign .admin-products-search-row,
+.admin-shell-hybrid .admin-products-redesign .admin-products-search-row > div {
+  width: 100%;
+  min-width: 0;
+}
+.admin-shell-hybrid .admin-products-redesign .admin-products-search-row input[data-testid="admin-product-search"] {
+  width: 100%;
+  min-width: 0;
+  height: 2.875rem;
+}
+.admin-shell-hybrid .admin-products-redesign .admin-products-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: .75rem;
+  align-items: center;
+  min-width: 0;
+}
+.admin-shell-hybrid .admin-products-redesign .admin-products-filter-grid [role="combobox"],
+.admin-shell-hybrid .admin-products-redesign .admin-products-filter-grid input[type="date"] {
+  width: 100%;
+  min-width: 0;
+}
+
 .admin-shell-hybrid .admin-test-orders-table tbody td:first-child > span { display: inline-block; max-width: 13rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .admin-shell-hybrid .admin-user-detail-redesign,
 .admin-shell-hybrid .admin-artisan-detail-redesign,
@@ -500,6 +532,7 @@
   .admin-shell-hybrid .admin-page-redesign > :first-child { padding-bottom: .75rem; }
   .admin-shell-hybrid .admin-page-redesign > :first-child h1 { font-size: 1.65rem; }
   .admin-shell-hybrid .admin-page-redesign :is(.rounded-lg.border, .rounded-md.border) { box-shadow: 0 3px 12px rgba(6, 61, 44, .04); }
+  .admin-shell-hybrid .admin-products-redesign .admin-products-filter-grid { grid-template-columns: 1fr; }
 }
 
 /* Phase 3 operational pages: shared hierarchy and responsive presentation. */
