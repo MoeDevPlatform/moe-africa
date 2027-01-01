@@ -71,7 +71,10 @@ export const SellerAttentionQueue = ({ items, loading = false, unavailable = fal
     {loading ? (
       <div className="seller-quiet-row" role="status">Checking your outstanding actions…</div>
     ) : unavailable ? (
-      <div className="seller-quiet-row seller-quiet-row-warning" role="status">Outstanding actions are temporarily unavailable. Open Orders or Verification to check manually.</div>
+      <>
+        {items.length > 0 ? <div className="seller-attention-list">{items.map((item) => <Link key={`${item.href}-${item.label}`} to={item.href} className={`seller-attention-item seller-attention-${item.tone || "attention"}`}><span><strong>{item.label}</strong><small>{item.detail}</small></span><ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>)}</div> : null}
+        <div className="seller-quiet-row seller-quiet-row-warning" role="status">Some outstanding actions are temporarily unavailable. Open Verification to check required documents.</div>
+      </>
     ) : items.length === 0 ? (
       <div className="seller-quiet-row"><CheckCircle2 className="h-4 w-4 text-primary" /> <span>Nothing needs your attention right now.</span></div>
     ) : (

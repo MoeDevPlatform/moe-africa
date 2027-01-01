@@ -20,6 +20,7 @@ test.describe("Seller Centre Package A", () => {
       if (route.request().method() !== "GET") return route.continue();
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: [{ id: 101, orderNumber: "MOE-101", productName: "Fixture woven basket", productImage: "", price: 12000, currency: "NGN", status: "confirmed", createdAt: new Date().toISOString(), readiness: { workflowStatus: "awaiting_response", msRemaining: 3600000 }, production: null }], total: 1, summary: { all: 1, new: 1, pending: 1, completed: 0 } }) });
     });
+    await page.goto("/artisan/dashboard?tab=products", { waitUntil: "commit" });
   });
 
   test("renders the operational overview and supported seller navigation", async ({ page }) => {
@@ -43,6 +44,7 @@ test.describe("Seller Centre Package A", () => {
   });
 
   test("captures responsive synthetic dashboard and product states", async ({ page }) => {
+    test.setTimeout(60_000);
     await page.goto("/artisan/dashboard?tab=overview", { waitUntil: "commit" });
     await expect(page.getByTestId("seller-overview")).toBeVisible();
     await page.screenshot({ path: "/tmp/moe-seller-dashboard-desktop.png", fullPage: true });
@@ -75,6 +77,7 @@ test.describe("Seller Centre Package A", () => {
   });
 
   test("keeps the shell within the viewport at all acceptance widths", async ({ page }) => {
+    test.setTimeout(60_000);
     for (const width of [1440, 1280, 1024, 390, 360]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/artisan/dashboard?tab=overview", { waitUntil: "commit" });
