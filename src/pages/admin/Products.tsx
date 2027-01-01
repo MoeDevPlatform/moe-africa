@@ -120,6 +120,7 @@ const Products = () => {
     totalItems: 0,
   });
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [pageSize, setPageSize] = useState(20);
   const [statusFilter, setStatusFilter] = useState<ProductStatus | "all">(initialStatus);
   const [categoryFilter, setCategoryFilter] = useState(() => params.get("category") || "all");
@@ -132,6 +133,7 @@ const Products = () => {
   const [createdPreset, setCreatedPreset] = useState<CreatedPreset>("any");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [filterPanelOpen, setFilterPanelOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -327,6 +329,14 @@ const Products = () => {
   const createdSummary = describeCreatedRange(createdRange.dateFrom, createdRange.dateTo);
   const createdFrom = createdBounds.from?.toISOString();
   const createdTo = createdBounds.to?.toISOString();
+  const activeFilterCount = [
+    categoryFilter !== "all",
+    statusFilter !== "all",
+    revisionFilter !== "all",
+    audienceStatusFilter !== "all",
+    sort !== "newest",
+    createdPreset !== "any",
+  ].filter(Boolean).length;
 
   const load = (
     page = 1,
@@ -340,6 +350,7 @@ const Products = () => {
     revisionStatus = revisionFilter,
   ) => {
     setIsLoading(true);
+    setLoadError(null);
     adminService
       .listProducts({
         page,
@@ -367,7 +378,11 @@ const Products = () => {
         );
         setSelected(new Set());
       })
-      .catch((e: any) => toast.error(e?.message || "Failed to load products"))
+      .catch((e: any) => {
+        setRows([]);
+        setPagination({ page, pageSize, totalPages: 1, totalItems: 0 });
+        setLoadError(e?.message || "Failed to load products");
+      })
       .finally(() => setIsLoading(false));
   };
 
@@ -382,6 +397,11 @@ const Products = () => {
   }, [statusFilter, debouncedSearch, categoryFilter, sort, createdFrom, createdTo, audienceStatusFilter, revisionFilter, pageSize]);
 
   const filtered = rows;
+  const emptyMessage = debouncedSearch
+    ? "No products match your search."
+    : activeFilterCount > 0
+      ? "No products match these filters."
+      : "No products are available in the catalogue.";
 
   const allFilteredSelected =
     filtered.length > 0 && filtered.every((r) => selected.has(r.id));
@@ -529,7 +549,30 @@ const Products = () => {
             />
             </div>
           </div>
-          <div className="admin-products-filter-grid">
+          <div className="admin-products-mobile-controls">
+            <Button
+              type="button"
+              variant="outline"
+              aria-expanded={filterPanelOpen}
+              aria-controls="admin-products-filter-panel"
+              onClick={() => setFilterPanelOpen((open) => !open)}
+            >
+              Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+            </Button>
+            <div className="admin-products-mobile-sort">
+              <Select value={sort} onValueChange={(value) => setSort(value as "newest" | "oldest" | "name")}>
+                <SelectTrigger className="w-full bg-card" data-testid="admin-product-sort-mobile">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-card">
+                  <SelectItem value="newest">Newest first</SelectItem>
+                  <SelectItem value="oldest">Oldest first</SelectItem>
+                  <SelectItem value="name">Name A–Z</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div id="admin-products-filter-panel" className="admin-products-filter-grid" data-open={filterPanelOpen ? "true" : "false"}>
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
             <SelectTrigger className="w-full sm:w-48 bg-card" data-testid="admin-product-category-filter">
               <SelectValue placeholder="Category" />
@@ -575,16 +618,18 @@ const Products = () => {
               <SelectItem value="classified">Audience classified</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={sort} onValueChange={(value) => setSort(value as "newest" | "oldest" | "name")}>
-            <SelectTrigger className="w-full sm:w-48 bg-card" data-testid="admin-product-sort">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="bg-card">
-              <SelectItem value="newest">Newest first</SelectItem>
-              <SelectItem value="oldest">Oldest first</SelectItem>
-              <SelectItem value="name">Name A–Z</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="admin-products-desktop-sort">
+            <Select value={sort} onValueChange={(value) => setSort(value as "newest" | "oldest" | "name")}>
+              <SelectTrigger className="w-full bg-card" data-testid="admin-product-sort">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-card">
+                <SelectItem value="newest">Newest first</SelectItem>
+                <SelectItem value="oldest">Oldest first</SelectItem>
+                <SelectItem value="name">Name A–Z</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
           <Select
             value={createdPreset}
             onValueChange={(value) => setCreatedPreset(value as CreatedPreset)}
@@ -636,11 +681,15 @@ const Products = () => {
                 setCreatedPreset("any");
                 setDateFrom("");
                 setDateTo("");
+                setFilterPanelOpen(false);
               }}
             >
               Clear filters
             </Button>
           ) : null}
+          <Button type="button" variant="ghost" className="admin-products-filter-done" onClick={() => setFilterPanelOpen(false)}>
+            Done
+          </Button>
           </div>
         </div>
         {createdSummary ? (
@@ -709,6 +758,14 @@ const Products = () => {
                 <Skeleton key={i} className="h-10 w-full" />
               ))}
             </div>
+          ) : loadError ? (
+            <div className="p-10 text-center" role="alert">
+              <p className="font-medium text-destructive">Unable to load products</p>
+              <p className="mt-1 text-sm text-muted-foreground">{loadError}</p>
+              <Button type="button" variant="outline" className="mt-4" onClick={() => load(pagination.page)}>
+                Retry
+              </Button>
+            </div>
           ) : (
             <Table>
               <TableHeader>
@@ -734,7 +791,7 @@ const Products = () => {
                 {filtered.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={9} className="text-center text-muted-foreground py-12">
-                      No products match these filters.
+                      {emptyMessage}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -852,9 +909,9 @@ const Products = () => {
           )}
         </Card>
 
-        {!isLoading && (
+        {!isLoading && !loadError && (
           <div className="admin-products-mobile-list" aria-label="Product records">
-            {filtered.length === 0 ? <div className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground">No products match these filters.</div> : filtered.map((row) => (
+            {filtered.length === 0 ? <div className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground">{emptyMessage}</div> : filtered.map((row) => (
               <article key={row.id} className="rounded-lg border bg-card p-4 shadow-sm">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -882,7 +939,7 @@ const Products = () => {
           </div>
         )}
 
-        {pagination.totalItems > 0 && <AdminListPagination page={pagination.page} pageSize={pagination.pageSize} totalItems={pagination.totalItems} onPageChange={(next) => load(next)} onPageSizeChange={(size) => { setPageSize(size); }} label="products" />}
+        {!loadError && pagination.totalItems > 0 && <AdminListPagination page={pagination.page} pageSize={pagination.pageSize} totalItems={pagination.totalItems} onPageChange={(next) => load(next)} onPageSizeChange={(size) => { setPageSize(size); }} label="products" />}
       </div>
 
       <Dialog
