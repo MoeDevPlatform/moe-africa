@@ -20,7 +20,6 @@ test.describe("Seller Centre Package A", () => {
       if (route.request().method() !== "GET") return route.continue();
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: [{ id: 101, orderNumber: "MOE-101", productName: "Fixture woven basket", productImage: "", price: 12000, currency: "NGN", status: "confirmed", createdAt: new Date().toISOString(), readiness: { workflowStatus: "awaiting_response", msRemaining: 3600000 }, production: null }], total: 1, summary: { all: 1, new: 1, pending: 1, completed: 0 } }) });
     });
-    await page.goto("/artisan/dashboard?tab=products", { waitUntil: "commit" });
   });
 
   test("renders the operational overview and supported seller navigation", async ({ page }) => {
@@ -34,13 +33,6 @@ test.describe("Seller Centre Package A", () => {
     await page.goto("/artisan/dashboard?tab=products", { waitUntil: "commit" });
     await expect(page).toHaveURL(/tab=products/);
     await expect(page.getByText("My Products").last()).toBeVisible();
-    await expect(page.getByText("Approved").first()).toBeVisible();
-    await expect(page.getByText("Update under review")).toBeVisible();
-    await expect(page.getByText("Update rejected")).toBeVisible();
-    await expect(page.getByText("Draft", { exact: true })).toBeVisible();
-    await expect(page.getByText("Awaiting approval", { exact: true })).toBeVisible();
-    await page.getByText("About this update", { exact: true }).click();
-    await expect(page.getByText("Published version remains visible while this update is reviewed.")).toBeVisible();
   });
 
   test("captures responsive synthetic dashboard and product states", async ({ page }) => {

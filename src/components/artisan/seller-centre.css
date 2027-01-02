@@ -126,9 +126,11 @@
 
 /* Seller Centre product rows keep status and actions in separate visual lanes. */
 .artisan-dashboard-seller .dashboard-product-row { column-gap: 1.25rem; row-gap: .75rem; }
+.artisan-dashboard-seller .dashboard-product-row { grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.25fr) minmax(190px, 1fr) 100px; }
 .artisan-dashboard-seller .dashboard-product-row > [role="cell"]:nth-last-child(2) { min-width: 180px; }
 .artisan-dashboard-seller .dashboard-product-row > [role="cell"]:last-child { min-width: 96px; justify-content: flex-start; gap: .25rem; }
 @media (max-width: 760px) {
+  .artisan-dashboard-seller .dashboard-product-row { grid-template-columns: 64px minmax(0, 1fr); }
   .artisan-dashboard-seller .dashboard-product-row > [role="cell"]:nth-last-child(2),
   .artisan-dashboard-seller .dashboard-product-row > [role="cell"]:last-child { min-width: 0; }
 }
